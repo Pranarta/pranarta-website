@@ -7,19 +7,17 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
-    return [{ source: '/jeu', destination: '/jeu/index.html' }]
-  },
-  async redirects() {
-    return [{ source: '/jeux', destination: '/jeu', permanent: false }]
+    // Both entry points serve the same document. Asset and API paths stay under /jeu/.
+    return ['/jeux', '/jeu'].map(source => ({ source, destination: '/jeu/index.html' }))
   },
   async headers() {
-    return [{
-      source: '/jeu/:path*',
+    return ['/jeux', '/jeu/:path*'].map(source => ({
+      source,
       headers: [
         { key: 'Referrer-Policy', value: 'same-origin' },
         { key: 'Content-Security-Policy', value: "base-uri 'none'; connect-src 'self'; frame-src 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'" },
       ],
-    }]
+    }))
   },
 }
 

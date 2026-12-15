@@ -1,4 +1,4 @@
-import { text as tr, en, failure, params } from "./messages.mjs";
+import { text as tr, en, failure, params } from "./messages.mjs?v=12";
 const slot = params.get("slot");
 const personal = /^[a-f0-9]{32}$/.test(slot) ? ":" + slot : ":guest";
 import { RETINUE, normalizeRetinue } from "./retinue.mjs?v=6";
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 if (window.parent !== window) {
   document.querySelector("#brand a").addEventListener("click", event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (window.parent.location.pathname !== "/jeu") return;
+    if (!["/jeu", "/jeux"].includes(window.parent.location.pathname)) return;
     event.preventDefault();
     window.parent.location.hash = "play/emporium";
   });
@@ -489,7 +489,7 @@ $("start").onclick = () =>
   action("start", { difficulty: Number($("difficulty").value) });
 $("retry").onclick = () => action("start", { difficulty: state.difficulty });
 function invitation() {
-  const url = new URL("https://pranarta.com/jeu");
+  const url = new URL("https://pranarta.com/jeux");
   url.searchParams.set("salon", session.code);
   if (en) url.searchParams.set("lang", "en");
   return url.href;

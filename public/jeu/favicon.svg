@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 54">
- <defs>
-  <linearGradient id="glass" x2=".28" y2="1"><stop stop-color="#ecffff"/><stop offset=".18" stop-color="#88fff0"/><stop offset=".71" stop-color="#36efc3"/><stop offset="1" stop-color="#00b6c0"/></linearGradient>
-  <path id="shell" d="M18 5h28c8 0 13 9 15 27 2 15-7 18-17 8l-5-5H25l-5 5C9 51 0 46 3 31 6 13 10 5 18 5Z"/>
- </defs>
- <g transform="rotate(-10 32 27)">
-  <use href="#shell" y="3" fill="#146b89"/>
-  <use href="#shell" fill="url(#glass)" stroke="#aefff9" stroke-width="1"/>
-  <path d="M14 21h13m-6.5-6.5v13" stroke="#071831" stroke-width="5.3" stroke-linecap="round"/>
-  <g fill="#071831"><circle cx="40" cy="24" r="3.6"/><circle cx="48" cy="17" r="3.6"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 46">
+ <g transform="rotate(15 35 17)">
+  <rect x="22" y="4" width="26" height="26" rx="6" fill="#b95939"/>
+  <g fill="#fff5df"><circle cx="29" cy="11" r="2.1"/><circle cx="41" cy="11" r="2.1"/><circle cx="41" cy="23" r="2.1"/><circle cx="29" cy="23" r="2.1"/></g>
+ </g>
+ <g transform="rotate(-13 19 27)">
+  <rect x="4" y="11" width="30" height="30" rx="7" stroke="#fff9ed" stroke-width="2.5" fill="#1a5047"/>
+  <g fill="#fff9ed"><circle cx="12" cy="19" r="2.3"/><circle cx="19" cy="26" r="2.3"/><circle cx="26" cy="33" r="2.3"/></g>
  </g>
 </svg>

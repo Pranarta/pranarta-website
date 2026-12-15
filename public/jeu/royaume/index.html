@@ -89,7 +89,7 @@ const emporiumResource = (() => {
     <h1>War of Emporium</h1>
     <p id="status" role="status">Ouverture du royaume…</p>
     <progress id="progress" aria-label="Chargement du jeu"></progress>
-    <div id="actions" hidden><button id="again" type="button">Réessayer</button><a href="/jeu?mode=coop&amp;lang=fr" target="_top">Ouvrir la coop en ligne</a></div>
+    <div id="actions" hidden><button id="again" type="button">Réessayer</button><a href="/jeux?mode=coop&amp;lang=fr" target="_top">Ouvrir la coop en ligne</a></div>
     <a id="credits" href="./licences.txt" target="_blank" rel="noopener">Crédits du jeu</a>
     <noscript>Activez JavaScript pour entrer dans le royaume.</noscript>
   </main>
@@ -106,7 +106,7 @@ const emporiumResource = (() => {
       byId("credits").textContent="Game credits";
       const coop=document.querySelector("#actions a");
       coop.textContent="Open online co-op";
-      coop.href="/jeu?mode=coop&lang=en";
+      coop.href="/jeux?mode=coop&lang=en";
     }
   </script>
 </body>

@@ -2,15 +2,30 @@ import {toggleView,closeView} from './plein-ecran.js?v=2'
 import {catalog,ico} from './data.js?v=203'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest} from './club.js?v=203'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
+// Old bookmarks and shared links keep their query and game fragment.
+if (location.pathname==='/jeu') history.replaceState(history.state,'','/jeux'+location.search+location.hash)
 const qs=new URLSearchParams(location.search)
-let lang=(qs.get('lang')||storage['jeux:lang'])==='en'?'en':'fr'
+const languageKey='jeux:lang'
+const requested=qs.get('lang')
+const preferred=navigator.languages?.[0]||navigator.language||'fr'
+const lang=[requested,storage[languageKey]].find(code=>code==='fr'||code==='en')||
+ (/^en(?:-|$)/i.test(preferred)?'en':'fr')
 const t=(f,e)=>lang==='en'?e:f
-const games=catalog(t), ids=Object.keys(games), slideIDs=['kart','orbites','emporium','chrono']
+const games=catalog(t)
+const calm=['entrelacs','sudoku','clairbois','backgammon','handpan','orbites','code','sprint','prisme','pomme']
+const ids=[...new Set([...calm,...Object.keys(games)])].filter(k=>Object.hasOwn(games,k))
+const themes={
+ light:{name:t('Clair','Light'),detail:t('Papier crème et encre verte','Cream paper and green ink'),color:'#f9f8f2'},
+ night:{name:t('Nuit','Night'),detail:t('Fond bleu nuit, texte ivoire','Midnight blue with ivory text'),color:'#141f2b'},
+ matrix:{name:'Matrix',detail:t('Pluie de code 3D animée','Animated 3D code rain'),color:'#030906'}
+}
+const themeKey='jeux:family:appearance:v1'
+let theme=Object.hasOwn(themes,storage[themeKey])?storage[themeKey]:'light'
 const play=t('Jouer','Play'),sign=t('Se connecter','Sign in'),ch=t('Défis','Challenges'),start=t('Défier','Challenge'),favs=t('Favoris','Favorites')
 const num=n=>(+n).toLocaleString(lang)
 const pic=id=>'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
-let slide=0,q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
+let q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
 const route=()=>location.hash.slice(1).split('/')
 // A game can resize the page or change orientation. Remember the tile, not only scrollY.
 let shelf=null
@@ -120,20 +135,116 @@ async function shareGame(duelPath){
   block.querySelector('.qr').innerHTML=qr.createSvgTag({scalable:true,cellSize:6})
  }catch{block.querySelector('.qr').hidden=true;block.querySelector('p').hidden=true}
 }
+function applyTheme(){
+ document.body.dataset.theme=theme
+ document.body.classList.toggle('code-rain',theme==='matrix')
+ $('meta[name="theme-color"]').content=themes[theme].color
+ const toggle=$('[data-do=theme]')
+ if(toggle)toggle.title=t('Thème actuel · ','Current theme · ')+themes[theme].name
+ if(theme==='matrix'&&!document.body.classList.contains('played')){
+   import('./rain.js?v=205').catch(()=>{
+     if(theme!=='matrix')return
+     chooseTheme('night')
+     toast(t('Pluie indisponible. Le thème Nuit est actif.','Rain unavailable. Night theme is on.'))
+   })
+ }
+}
+function chooseTheme(id){
+ if(!Object.hasOwn(themes,id))return
+ theme=id
+ try{storage.setItem(themeKey,id)}catch{}
+ applyTheme()
+ if(modal.open)modal.close()
+}
+function themesPanel(){
+ const label=t('Thème','Theme')
+ info(label,`<div class="theme-options" role="group" aria-label="${label}">${Object.entries(themes).map(([id,item])=>
+   `<button type="button" data-do="chooseTheme/${id}" data-theme-choice="${id}" aria-pressed="${theme===id}">
+     <span class="swatch" aria-hidden="true">Aa</span>
+     <span><b>${item.name}</b><small>${item.detail}</small></span>
+     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+   </button>`).join('')}</div>`)
+ modal.querySelector('[aria-pressed=true]').focus()
+}
+const themeButton=`<button type="button" class="theme-button" data-do="theme" aria-haspopup="dialog">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></svg>${t('Thème','Theme')}${ico('down')}</button>`
 function nav(){
  const [page,game]=route(),isPlay=page==='play',notice=myMatches().filter(m=>m.to===me&&!m.declined&&m.results[me]==null).length
  document.body.classList.toggle('played',isPlay)
  document.body.classList.toggle('night-game',isPlay&&['orbites','chrono','kart','crash','emporium','pomme','ricochet','prisme'].includes(game))
- const tabs=[['','pad',t('Jeux','Games')],['scores','cup','Scores'],['matches','swords',ch],['favs','heart',favs]]
- top.innerHTML=`<div class="wrap head"><a class="brand" href="#"><img src="/jeu/favicon.svg?v=200" alt=""><span>Jeux <b>vous en prie</b></span></a><nav>${tabs.map(([r,icon,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${ico(icon)}${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}<button class="pass-mobile" data-do="phone" aria-label="${t('Partager sur mobile','Share on mobile')}" title="${t('Partager sur mobile','Share on mobile')}">${ico('phone')}<span>${t('Sur mobile','On mobile')}</span></button></nav><div class="actions">${isPlay?aBtn('share',t('Partager le jeu','Share game'),'phone','small-share'):''}<button type="button" class="comfort"  data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${t('Affichage confort','Large print')}" aria-label="${t('Affichage confort','Large print')}">A<span>+</span></button><label class="language">${ico('globe')}${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="pill" data-do="account">${online?ico('user'):ico('copy')}<span>${online?(players.get(me)||sign):t('Partager','Share')}</span></button></div></div>`
+ const tabs=[['',t('Jeux','Games')],['scores','Scores'],['matches',ch],['favs',favs]]
+ const share=t('Partager','Share')
+ const comfort=t('Agrandir le texte','Larger text')
+ top.innerHTML=`<div class="wrap head">
+   <a class="brand" href="#"><img src="/jeu/favicon.svg?v=205" alt=""><span>Jeux <b>vous en prie</b></span></a>
+   <nav aria-label="${t('Navigation principale','Main navigation')}">
+   ${tabs.map(([r,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}
+   ${isPlay?'':themeButton}</nav>
+   <div class="actions">
+     <button type="button" class="comfort" data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${comfort}" aria-label="${comfort}">A<span>+</span></button>
+     <label class="language">${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label>
+     <button type="button" class="pill share" data-do="phone" aria-label="${share}" title="${share}">${ico('share')}<span>${share}</span></button>
+     ${online?`<button class="pill" data-do="account" title="${players.get(me)||sign}" aria-label="${players.get(me)||sign}">${ico('user')}<span>${players.get(me)||sign}</span></button>`:''}
+   </div>
+ </div>`
+ applyTheme()
  $('#lang').value=lang
- $('#lang').onchange=e=>{const dest=new URL(location.href);dest.searchParams.set('lang',e.target.value);storage['jeux:lang']=e.target.value;location.replace(dest)}
+ $('#lang').onchange=e=>{
+   const dest=new URL(location.href)
+   dest.searchParams.set('lang',e.target.value)
+   try{storage.setItem(languageKey,e.target.value)}catch{}
+   location.replace(dest)
+ }
 }
-const like=id=>{const yes=get('favorites',[]).includes(id);return aBtn('heart',yes?t('Retirer des favoris','Remove favorite'):t('Ajouter aux favoris','Add favorite'),'like/'+id,yes?'like active':'like')}
+function like(id){
+ const yes=get('favorites',[]).includes(id)
+ const hint=yes?t('Retirer des favoris','Remove from favorites'):t('Ajouter aux favoris','Add to favorites')
+ const label=hint+' · '+games[id].name
+ return `<button type="button" class="like${yes?' active':''}" data-do="like/${id}" title="${hint}" aria-label="${label}" aria-pressed="${yes}">${ico('heart')}</button>`
+}
+// The first slide stays still until a visitor chooses a different game.
+const spotIds=['backgammon','handpan','orbites','kart','emporium','chrono']
+let slide=0
 function hero(){
- const id=slideIDs[slide],g=games[id],block=$('#spot')
- block.className='hero '+(id==='kart'?'kart':'other')
- block.innerHTML=`<img src="${id==='kart'?'/jeu/art/studio/riviera.webp':pic(id)}" fetchpriority="high" alt=""><div class="trail"></div><div class="copy"><div class="featured">${ico('star')}${t('À la une','Featured game')}</div><h1>${id==='kart'?'Turbo <em>Kart</em>':g.name}</h1><p>${g.desc}</p><div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${t('Jouer maintenant','Play now')}</a>${like(id)}</div></div><div class="dots">${slideIDs.map((k,i)=>`<button data-do="slide/${i}" class="${slide===i?'sel':''}" aria-label="${games[k].name}"></button>`).join('')}</div><div class="cyclebuttons">${aBtn('left',t('Précédent','Previous'),'slide/'+((slide+slideIDs.length-1)%slideIDs.length),'cycle')}${aBtn('right',t('Suivant','Next'),'slide/'+((slide+1)%slideIDs.length),'cycle')}</div>`
+ const block=$('#spot'),id=spotIds[slide],game=games[id]
+ const terrace=id==='backgammon'
+ const art=terrace?'/jeu/art/terrasse.webp':id==='kart'?'/jeu/art/studio/riviera.webp':pic(id)
+ const summary=terrace?t('En solo contre l’ordinateur ou à deux sur le même écran.','Play against the computer or take turns on the same screen.'):
+  id==='handpan'?t('Écoute les trois démos ou enregistre ton propre mix.','Listen to three demos or record your own mix.'):game.desc
+ const label=t('À l’honneur','In the spotlight')
+ block.className='hero'+(terrace?'':' alternate')
+ block.setAttribute('aria-label',label)
+ block.innerHTML=`<img src="${art}" fetchpriority="high" alt="">
+ <div class="copy">
+   <div class="featured">${ico('star')}${label}</div>
+   <h1 aria-live="polite">${game.name}</h1>
+   <p>${summary}</p>
+   <div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${id==='handpan'?t('Ouvrir le studio','Open studio'):t('Jouer maintenant','Play now')}</a>${like(id)}</div>
+ </div>
+ <div class="browse">
+   ${aBtn('left',t('Jeu précédent','Previous game'),'slide/prev')}
+   ${aBtn('right',t('Jeu suivant','Next game'),'slide/next')}
+ </div>`
+}
+function changeSlide(step){
+ const focused=document.activeElement?.dataset.do
+ slide=(slide+step+spotIds.length)%spotIds.length
+ hero()
+ if(focused?.startsWith('slide/'))document.querySelector(`#spot [data-do="${focused}"]`)?.focus({preventScroll:true})
+}
+function featuredGames(){
+ hero()
+ const spot=$('#spot')
+ let start
+ spot.ontouchstart=e=>{
+   start=e.touches.length===1&&!e.target.closest('button,a')?e.touches[0]:null
+ }
+ spot.ontouchend=e=>{
+   if(!start)return
+   const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
+   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)changeSlide(dx>0?-1:1)
+   start=null
+ }
 }
 const empty=(title,desc,action='')=>`<div class="empt"><h3>${title}</h3><p>${desc}</p>${action}</div>`
 function grid(){
@@ -142,24 +253,27 @@ function grid(){
  const show=ids.filter(id=>(!fav||saved.includes(id))&&(!cat||games[id].cat===cat)&&norm(games[id].name+' '+games[id].type).includes(norm(q.trim())))
  $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt="" decoding="async" loading="lazy">${id==='orbites'?`<span class="fresh">${t('Nouveau','New')}</span>`:''}</a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
  $('.shelf .total').textContent=show.length
- $('.categories').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('sel',i===cat);b.setAttribute('aria-pressed',i===cat)})
-}
-const tilt=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)')
-function shine(event){
- if(!tilt.matches||event.pointerType!=='mouse')return
- const tile=event.target.closest('.tilepic')
- if(!tile)return
- const bounds=tile.getBoundingClientRect()
- const x=(event.clientX-bounds.left)/bounds.width,y=(event.clientY-bounds.top)/bounds.height
- tile.style.setProperty('--beam',Math.round(100*x)+'% '+Math.round(100*y)+'%')
- tile.style.setProperty('--pitch',(2.5-y*5).toFixed(2)+'deg')
- tile.style.setProperty('--yaw',(x*5-2.5).toFixed(2)+'deg')
+ $('.categories').querySelectorAll('button').forEach(b=>{
+   const selected=b.dataset.do==='cat/'+cat
+   b.classList.toggle('sel',selected)
+   b.setAttribute('aria-pressed',String(selected))
+ })
 }
 function home(fav){
  const cats=[t('Tous','All'), 'Action',t('Lettres','Words'),t('Logique','Logic'),t('Plateau','Board'),t('Musique','Music')]
- main.innerHTML=`<div class="wrap">${fav?'':'<section id="spot"></section>'}<div class="shelf"><h2>${fav?favs:t('Tous les jeux','All games')}<span class="total"></span></h2><div class="categories">${cats.map((n,i)=>`<button data-do="cat/${i}">${n}</button>`).join('')}</div><label class="search">${ico('search')}<input type="search" aria-label="${t('Rechercher un jeu','Search games')}" placeholder="${t('Recherche','Search')}"></label></div><div class="grid"></div><footer class="foot"><div class="row"><b>${t("La pub est au piquet.","Ads are in time-out.")}</b><div class="group"><button data-do="share">${t("Copier le lien","Copy site link")}</button> · <button data-do="about">${t('À propos et confidentialité','About and privacy')}</button> · <button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer></div>`
- $('.grid').onpointermove=shine
- if(!fav){hero();let x;$('#spot').ontouchstart=e=>x=e.touches[0].clientX;$('#spot').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60){slide=(slide+(dx>0?slideIDs.length-1:1))%slideIDs.length;hero()}}}
+ const search=t('Rechercher un jeu','Find a game')
+ main.innerHTML=`<div class="wrap">
+ ${fav?'':'<section id="spot"></section>'}
+ <div class="shelf">
+   <h2>${fav?favs:t('Tous les jeux','All games')}<span class="total" aria-live="polite"></span></h2>
+   <div class="categories" role="group" aria-label="${t('Catégories','Categories')}">
+   ${[...new Set([0,4,2,3,5,1,...cats.keys()])].filter(i=>cats[i]).map(i=>`<button data-do="cat/${i}">${cats[i]}</button>`).join('')}</div>
+   <label class="search">${ico('search')}<input type="search" aria-label="${search}" placeholder="${search}"></label>
+ </div>
+ <div class="grid"></div>
+ <footer class="foot"><div class="row"><b>${t('Jeux gratuits et sans publicité','Free, ad-free games')}</b><div class="group"><button data-do="share">${t('Copier le lien','Copy site link')}</button><button data-do="about">${t('À propos et confidentialité','About and privacy')}</button><button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer>
+ </div>`
+ if(!fav)featuredGames()
  $('.search input').value=q;$('.search input').oninput=e=>{q=e.target.value;grid()};grid()
 }
 function closeProfile(){
@@ -311,7 +425,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:coop?202:200})
+ const params=new URLSearchParams({slot,lang,v:205})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -411,13 +525,20 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]')
  if(!b){if(e.target.closest('dialog a'))modal.close();return}
  const [action,arg,id]=b.dataset.do.split('/')
- if(action==='slide'){slide=Number(arg);hero()}
+ if(action==='slide')changeSlide(arg==='next'?1:-1)
+ if(action==='theme')themesPanel()
+ if(action==='chooseTheme')chooseTheme(arg)
  if(action==='comfort'){const enabled=storage['jeux:comfort']!=='1';storage['jeux:comfort']=enabled?'1':'0';document.documentElement.classList.toggle('large',enabled);b.setAttribute('aria-pressed',enabled);toast(enabled?t('Affichage confort activé','Large print on'):t('Affichage standard','Standard view'))}
  if(action==='like'){
  const saved=get('favorites',[]),had=saved.includes(arg)
  put('favorites',had?saved.filter(k=>k!==arg):[...saved,arg])
  if(route()[0]==='favs')grid()
- else document.querySelectorAll(`[data-do="like/${arg}"]`).forEach(btn=>btn.outerHTML=like(arg))
+ else document.querySelectorAll(`[data-do="like/${arg}"]`).forEach(btn=>{
+   btn.classList.toggle('active',!had)
+   btn.setAttribute('aria-pressed',String(!had))
+   btn.title=had?t('Ajouter aux favoris','Add to favorites'):t('Retirer des favoris','Remove from favorites')
+   btn.setAttribute('aria-label',btn.title+' · '+games[arg].name)
+ })
  sound('tap')}
  if(action==='cat'){cat=+arg;grid()}
  if(action==='reset'){cat=0;q='';home(route()[0]==='favs')}
