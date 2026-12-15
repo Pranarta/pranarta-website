@@ -1,3 +1,6 @@
+import {advanceRivals} from './driving/pack.js?v=201'
+import {circuitMap} from './driving/riviera.js?v=201'
+
 // Turbo Kart · Côte d'Azur
 // The simulation runs at a fixed 120 Hz. Scenery and effects have separate RNGs.
 const LAP=920, LENGTH=LAP*3, DT=1/120, HALF=6.4, PI=Math.PI, TAU=PI*2
@@ -60,9 +63,9 @@ const profile=(()=>{
  return {x,heading,curvature,height}
 })()
 const levels=[
- {speed:35,peak:49,rival:31.2,gap:1.55,assist:.46,grip:.65,turnLoss:3.1,bonus:.80,par:118,accel:8.7},
- {speed:40,peak:54,rival:41.8,gap:1.35,assist:0,grip:1,turnLoss:2.4,bonus:1,par:108,accel:10.3},
- {speed:46,peak:61,rival:49.6,gap:.86,assist:0,grip:1.16,turnLoss:1.15,bonus:1.12,par:95,accel:12.3}
+ {speed:35,peak:49,rival:37.9,gap:1.1,assist:.32,grip:.65,turnLoss:3.1,bonus:.80,par:118,accel:8.7},
+ {speed:40,peak:54,rival:48.5,gap:.95,assist:0,grip:1,turnLoss:2.4,bonus:1,par:108,accel:10.3},
+ {speed:46,peak:61,rival:54.8,gap:.68,assist:0,grip:1.16,turnLoss:1.15,bonus:1.12,par:95,accel:12.3}
 ]
 const supplies=['nitro','gust','shield','slick','gust','nitro','shield']
 function newRace(seed=0,difficulty=1) {
@@ -93,7 +96,7 @@ function newRace(seed=0,difficulty=1) {
  }))
  return {s:0,x:0,v:0,steer:0,lateral:0,slip:0,clock:0,lap:0,lapTimes:[],
    boost:0,bonus:'',reserve:'',charge:0,drift:0,drifts:0,coins:0,bump:0,
-   level,difficulty, shield:0, comet:0, spin:0, gust:null, traps:[], nextTrap:6,
+   level,difficulty,finishLine:LENGTH,warning:null,shield:0, comet:0, spin:0, gust:null, traps:[], nextTrap:6,
    hits:0, block:0, recovery:0,rank:6,cars,pickups,done:false,score:0,braking:false,shoulder:false}
 }
 
@@ -145,9 +148,10 @@ function useBonus(r,emit) {
        if (a.s>=r.s && (!front || a.s<front.s)) front=a
        else if (a.s<r.s && (!back || a.s>back.s))back=a
      }
-     const target=front||back
+     // A tornado sent during a warning interrupts the rival winding up.
+     const target=r.warning?.source||front||back
      if (target) {
-       r.gust={s:r.s,x:r.x,t:0,start:r.s,origin:r.x,target,duration:clamp(abs(target.s-r.s)/86,.34,1.3)}
+       r.gust={s:r.s,x:r.x,t:0,start:r.s,origin:r.x,target,duration:r.warning ? .42 : clamp(abs(target.s-r.s)/86,.34,1.3)}
        emit('cast',target.name)
        return
      }
@@ -304,13 +308,21 @@ function tick(r,k,emit=()=>{}) {
      a.boost=mode===2?1.8:1.06
      a.nextBoost=a.s+550-mode*122+a.id*17
    }
-   if (mode && !a.spin && a.s>=a.nextTrap && delta>18 && delta<85 && r.clock>r.nextTrap) {
+   if (mode && !r.warning && !a.spin && a.s>=a.nextTrap && a.s-r.s>25 && a.s-r.s<85 && r.clock>r.nextTrap) {
      spill(r,a,a.id)
      r.nextTrap=r.clock+(mode===2?4.7:8)
      a.nextTrap=a.s+740+a.id*56
    }
-   if (delta<-.6 && delta>-(9+7*mode) && abs(a.x-r.x)<.38) {
-     target+=a.x>r.x?.37:-.37
+   // Draft on the player's line, then commit to the open side for the pass.
+   // Use race distance so lapped cars don't receive a free catch-up boost.
+   const behind=r.s-a.s
+   if(mode && !a.spin && behind>6 && behind<32 && r.v>24){
+     if(behind>13)target=lerp(target,r.x,mode===2?.75:.52)
+     if(abs(a.x-r.x)<.36)maxV+=mode===2?2.65:1.9
+   }
+   if (delta<-.6 && delta>-(mode?13:9) && abs(a.x-r.x)<.38) {
+     const pass=r.x>.45?-1:r.x<-.45?1:a.x>r.x?1:-1
+     target=mode ? r.x+pass*.49 : target+pass*.37
      if(mode===2) maxV+=1.3
    }
    for (const other of r.cars) if (other!==a && !other.time) {
@@ -352,6 +364,7 @@ function tick(r,k,emit=()=>{}) {
  hazards(r,emit)
  r.rank=1
  for(const a of r.cars)if(a.time || a.s>r.s)r.rank++
+ advanceRivals(r,dt,emit)
  if (floor(r.s/LAP)>r.lap) {
    r.lap++
    r.lapTimes.push(r.clock-r.lapTimes.reduce((a,t)=>a+t,0))
@@ -362,7 +375,7 @@ function tick(r,k,emit=()=>{}) {
    } else emit('lap')
  }
 }
-export const simulation={LAP,LENGTH,bend,newRace,tick,points,DT,levels}
+export const simulation={LAP,LENGTH,bends,bend,newRace,tick,points,DT,levels}
 // Prepainted vector scenery. Rendering a frame only needs quads and cached sprites.
 function surface(w,h,paint,scale=1) {
  const canvas=document.createElement('canvas')
@@ -1020,6 +1033,23 @@ function renderer(canvas) {
        }
      }
    }
+   if(r.warning){
+     const warn=r.warning,u=clamp(warn.age/warn.duration,0,1)
+     const left=max(-1,warn.x-warn.width)*HALF,right=min(1,warn.x+warn.width)*HALF
+     const edge=r.shield?'#76fff5':'#ffd492'
+     // The highlighted strip is locked to the road, not the camera. Its
+     // boundaries use the exact same lateral coordinates as the hit test.
+     for(let j=17;j>=0;j--){
+       const a=slices[j],b=slices[j+1]
+       if(a.y<b.y||b.y>h+3)continue
+       c.globalAlpha=clamp((28-b.d)/16,.08,.95)
+       strip(a,b,left,right,r.shield?'#27c5de85':u>.72?'#ff3036b5':'#ff2b518c')
+       strip(a,b,left,left+.10,edge)
+       strip(a,b,right-.10,right,edge)
+       if(indexAt%2===j%2)strip(a,b,left+.10,right-.10,'#ffecdb24')
+     }
+     c.globalAlpha=1
+   }
    rect(c,0,0,w,h,shade)
    visible.length=0
    for(const p of fixed) {
@@ -1098,7 +1128,7 @@ function renderer(canvas) {
          c.font='700 '+textSize+'px Outfit, sans-serif'
          c.textAlign='center'
          const width=c.measureText(a.name).width+14
-         box(c,q.x-width*.5,cy-size*.82-28,width,21,6,'#091b36db')
+         box(c,q.x-width*.5,cy-size*.82-28,width,21,6,r.warning?.source===a?'#c42042':'#091b36db')
          c.fillStyle='#fff'
          c.fillText(a.name,q.x,cy-size*.82-13)
          polygon(c,colors[a.id][0],q.x-4,cy-size*.82-6,q.x+4,cy-size*.82-6,q.x,cy-size*.82-1)
@@ -1130,6 +1160,27 @@ function renderer(canvas) {
      c.rotate(t*12)
      oval(c,0,0,size*.51,size*.51,'#ee91ff7f')
      c.drawImage(assets.items.gust,-size*.5,-size*.5,size,size)
+     c.restore()
+   }
+   if(r.warning){
+     const warn=r.warning,u=clamp(warn.age/warn.duration,0,1)
+     const q=project(26*(1-u),warn.x*HALF)
+     const diameter=q.k*HALF*warn.width*1.72
+     // A small travelling vortex reaches the locked stripe at impact.
+     c.save()
+     c.translate(q.x,q.y)
+     oval(c,0,0,diameter*.62,diameter*.14,'#5e043e7c')
+     c.translate(0,-diameter*.59)
+     c.lineWidth=max(1,diameter*.035)
+     c.lineCap='round'
+     c.strokeStyle=r.shield?'#66fff0':'#ffdad0'
+     for(let k=0;k<3;k++){
+       const angle=k*2.08+(reduced.matches?0:u*8)
+       c.beginPath()
+       c.ellipse(0,0,diameter*.60,diameter*.38,-.3,angle,angle+1.66)
+       c.stroke()
+     }
+     c.drawImage(assets.items.gust,-diameter*.5,-diameter*.5,diameter,diameter)
      c.restore()
    }
    rect(c,0,0,w*.50,h,sunGlow)
@@ -1327,6 +1378,7 @@ const css=`
 .tkart .tk-result{display:flex;justify-content:center;gap:10px;align-items:center;border-top:1px solid #fff4;font-size:1rem;padding:10px 0;flex-wrap:wrap;font-weight:700}
 .tkart .tk-result b{font-size:1.25rem;color:var(--tone)}
 .tkart .tk-wrap{display:flex;justify-content:center;gap:clamp(10px,2.4cqw,34px);align-items:center;flex-wrap:wrap;color:#464856;font-size:.9rem;padding:13px 0;font-weight:550}
+.night-game .tkart .tk-wrap{color:#c3d3ec}.night-game .tkart kbd{color:#d6e5fa;background:#172b44;border-color:#385070}
 .tkart .tk-wrap>span{display:flex;align-items:center;gap:5px}
 .tkart kbd{font:inherit;font-weight:650;font-size:.86rem;border-radius:6px;background:#fff;border:1px solid #d5d9e3;border-bottom-width:3px;display:inline-flex;padding:4px 7px;align-items:center;justify-content:center}
 .tkart .tk-touch{display:none;align-items:center;gap:8px;margin-top:10px}
@@ -1396,7 +1448,7 @@ const css=`
  .tkart .tk-center .tk-title{font-size:2rem;margin:7px 0 10px}
  .tkart .tk-center button{min-height:38px}
  .tkart .tk-center .tk-result{padding:5px 0}
- .tkart .tk-center .tk-help{font-size:.87rem;margin:7px 0}
+ .tkart .tk-center .tk-help{font-size:.87rem;margin:7px auto}
 }
 @media(prefers-reduced-motion:reduce){
  .tkart *{animation:none!important}
@@ -1514,6 +1566,71 @@ const css=`
 .tkart .tk-primary{background:linear-gradient(105deg,#ffdc55,#ffac16);box-shadow:0 3px #b9500a,0 6px 18px #30100040}
 .tkart .tk-label{color:#fff3bd;letter-spacing:.11em}
 .tkart .tk-screen:not(.tk-center) .tk-help{color:#fffcf2;text-shadow:0 2px 6px #041226}
+
+/* The HUD measures its own available height, including native fullscreen. */
+.tkart .tk-hud{container-type:size}
+.tkart canvas.tk-map{
+ position:absolute;right:17px;top:72px;width:clamp(112px,min(18cqw,42cqh),230px);height:auto;aspect-ratio:1.55;
+ background:linear-gradient(147deg,#06162cec,#102648ce);border-radius:15px;
+ box-shadow:inset 0 0 0 1px #daecff52,0 5px 16px #01143635
+}
+.tkart .tk-threat{position:absolute;top:5%;left:50%;transform:translateX(-50%);overflow:hidden;
+ white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 17px 11px 11px;
+ border:1px solid #ffbdac;border-radius:13px;
+ background:linear-gradient(120deg,#a5143b,#440e2dfa 65%);color:white;box-shadow:0 4px 14px #23032355}
+.tkart .tk-threat img{width:39px;height:39px;filter:drop-shadow(0 3px 4px #38022277)}
+.tkart .tk-threat div{display:grid;line-height:1.14;gap:2px}
+.tkart .tk-threat span{font-size:clamp(13px,1.3cqw,17px);font-weight:550}
+.tkart .tk-threat b{font-size:clamp(16px,1.6cqw,23px);font-weight:800}
+.tkart .tk-threat i{height:5px;width:100%;position:absolute;bottom:0;left:0;transform-origin:left center;background:#ffb331}
+.tkart .tk-threat.tk-safe{border-color:#affff5;background:linear-gradient(120deg,#03485c,#042038f7 65%)}
+.tkart .tk-threat.tk-safe i{background:#45ffde}
+.tkart .tk-threat.tk-safe b{color:#67ffeb}
+.tkart .tk-pilot-key{display:flex;gap:5px 11px;margin:12px auto;justify-content:center;flex-wrap:wrap;font-size:.81rem;line-height:1.3}
+.tkart .tk-pilot-key span{display:inline-flex;align-items:center;gap:4px}
+.tkart .tk-pilot-key i{width:10px;height:10px;border-radius:50%}
+.tkart .tk-pilot-key span:first-child i{border-radius:0;clip-path:polygon(0 0,100% 50%,0 100%,23% 50%)}
+.tkart .tk-center .tk-info .tk-rule{margin:8px auto 15px;line-height:1.28;color:#f1f8ff;text-wrap:pretty;font-size:.93rem}
+@container(max-width:900px){
+ .tkart canvas.tk-map{right:12px;top:64px}
+ .tkart .tk-threat{top:10px;padding:6px 13px 10px 8px;gap:6px}
+ .tkart .tk-threat img{width:30px;height:30px}
+}
+@container(max-width:610px){
+ .tkart canvas.tk-map{right:9px;top:61px;width:clamp(100px,30cqw,148px);border-radius:10px}
+ .tkart .tk-threat{top:64px;left:5%;transform:none}
+ .tkart .tk-threat div{min-width:100px}
+ .tkart .tk-hud:has(.tk-threat:not([hidden])) .tk-status{display:none}
+ .tkart .tk-call,.tkart .tk-call:not(.tk-big){width:64%;top:26%;font-size:clamp(17px,5.1cqw,24px)}
+ .tkart .tk-call.tk-big{font-size:clamp(46px,12cqw,69px);top:22%;left:4%}
+ .tkart .tk-hud .tk-status{top:60px}
+}
+@container(max-height:350px){
+ .tkart canvas.tk-map{top:57px;right:11px;width:clamp(97px,39cqh,141px)}
+ .tkart .tk-hud .tk-status{top:60px}
+ .tkart .tk-hud .tk-threat{left:50%;top:6px;transform:translateX(-50%);padding:4px 10px 8px 6px}
+ .tkart .tk-hud .tk-threat img{width:25px;height:25px}
+ .tkart .tk-hud .tk-threat b{font-size:15px}
+ .tkart .tk-hud .tk-threat span{font-size:12px}
+ .tkart .tk-hud .tk-call{width:55%;left:22%;top:10%}
+ .tkart .tk-hud .tk-call.tk-big{top:24%;font-size:44px}
+}
+@container(min-width:455px) and (max-width:610px) and (max-height:270px){
+ /* Keep the spare item clear of the map on short landscape screens. */
+ .tkart .tk-hud .tk-pockets{flex-direction:row;align-items:flex-end}
+ .tkart .tk-pockets .tk-reserve{display:grid;min-width:44px;padding:3px}
+}
+@container(max-width:500px) and (max-height:350px){
+ .tkart .tk-hud .tk-threat{left:10px;top:59px;transform:none}
+ .tkart .tk-hud .tk-call{top:29%;font-size:16px;left:3%;width:61%}
+ .tkart .tk-hud .tk-call.tk-big{font-size:36px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .tkart .tk-center .tk-info:has(.tk-pilot-key){width:min(96%,540px);padding:9px 14px}
+ .tkart .tk-center .tk-info .tk-rule{font-size:.83rem;margin:5px 0 9px}
+ .tkart .tk-center .tk-pilot-key{margin:4px 0}
+ .tkart .tk-center .tk-info:has(.tk-pilot-key) .tk-title{font-size:1.65rem;margin:6px}
+}
 @container(min-width:745px){.tkart .tk-screen:not(.tk-center){background:linear-gradient(102deg,#061221fa,#0a1e35d9 26%,#0a1e35aa 39%,#0a1e3500 58%)}}
 `
 const icons={
@@ -1544,14 +1661,14 @@ export function mount(root,api) {
  const inventory=t('Bonus','Items')
  const names=[t('Balade','Cruise'),'Sport','Expert']
  const descriptions=[
-   t('Conduite assistée et rivaux tranquilles. Aucun piège adverse.','Steering assist and relaxed rivals. No rival oil spills.'),
-   t('Rivaux rapides, dépassements et flaques d’huile à éviter.','Quick rivals, overtakes and oil spills to dodge.'),
-   t('Vitesse maximale. Les rivaux coupent les virages et anticipent les pièges.','Top speed. Rivals take tight lines and anticipate traps.')
+   t('Direction assistée. Une rafale à esquiver si tu joues la tête.','Steering assist. Dodge one gust if you race up front.'),
+   t('Les rivaux attaquent. Sors de la bande rouge ou active le bouclier.','Rivals attack. Steer out of the red stripe or use a shield.'),
+   t('Rivaux très rapides. Une seconde pour esquiver les rafales.','Fast rivals. Just one second to dodge each gust.')
  ]
  const itemLabels={
    nitro:['Turbo',t('Accélère pendant 2,35 s.','Boost for 2.35 seconds.')],
-   shield:[t('Bouclier','Shield'),t('Ignore l’huile et les chocs pendant 5,5 s.','Ignore oil and collisions for 5.5 seconds.')],
-   gust:[t('Tornade','Tornado'),t('Fais tourner le pilote devant ou ton poursuivant si tu mènes.','Spin the rival ahead, or the one behind if you lead.')],
+   shield:[t('Bouclier','Shield'),t('Bloque les rafales, l’huile et les chocs pendant 5,5 s.','Block gusts, oil and collisions for 5.5 seconds.')],
+   gust:[t('Tornade','Tornado'),t('Vise le rival devant toi ou ton poursuivant si tu mènes. Interrompt aussi une attaque en cours.','Spin the rival ahead, or the one behind if you lead. Also interrupts a rival’s attack.')],
    slick:[t('Huile','Oil'),t('Laisse une flaque glissante derrière toi.','Drop a slippery puddle behind you.')],
    comet:[t('Comète','Comet'),t('Dès la 4ᵉ place, rattrape le groupe sous protection et attire les pièces.','In fourth or lower, speed up with protection and attract coins.')]
  }
@@ -1566,6 +1683,8 @@ export function mount(root,api) {
      <div class="tk-tools"><div class="tk-clock">0:00.00</div>
        <button class="tk-circle" type="button" data-action="pause" aria-label="${pauseLabel}">${icon('pause')}</button>
      </div>
+     <canvas class="tk-map" role="img" aria-label="${t('Mini-carte · flèche jaune pour toi, points de couleur pour les rivaux','Minimap · yellow arrow for you, colored dots for rivals')}"></canvas>
+     <div class="tk-threat" role="status" hidden><div><span></span><b></b></div><i></i></div>
      <div class="tk-meter">
        <div class="tk-speed"><b class="tk-num">0</b><small>km/h</small></div>
        <div class="tk-cap"><i></i></div>
@@ -1599,6 +1718,8 @@ export function mount(root,api) {
  const progress=$('.tk-progress b'),dots=[...view.querySelectorAll('.tk-progress i')]
  const boost=$('.tk-boost'),pocket=$('[data-key=use]')
  const graphics=renderer(canvas)
+ const map=circuitMap($('.tk-map'),LAP,bends,bend,colors)
+ const threat=$('.tk-threat'),attacker=$('.tk-threat span'),cue=$('.tk-threat b'),fuse=$('.tk-threat i')
  const seed=api.seed>>>0
  const preferred=api.load?.()?.difficulty
  let difficulty=!seed && [0,1,2].includes(preferred)?preferred:1
@@ -1607,6 +1728,8 @@ export function mount(root,api) {
  const reserve=$('.tk-reserve'),ttl=$('.tk-ttl')
  const itemIcon={}
  for(const name in itemLabels)itemIcon[name]=`<img draggable="false" alt="" src="${graphics.items[name].toDataURL()}">`
+ threat.insertAdjacentHTML('afterbegin',itemIcon.gust)
+ let side=0,interrupted=false
  let mode='ready',beforePause='race',countdown=0,time=0,left=0,message='',messageUntil=0,stamp=0,raf=0
  let sound=null,engine=null,volume=null,stopped=false,dirty=true
  const key={},pointers=new Map()
@@ -1671,6 +1794,19 @@ export function mount(root,api) {
    }
  }
  function paintUI() {
+   map.paint(r)
+   const warning=r.warning
+   threat.hidden=!warning
+   call.hidden=!!warning
+   if(warning){
+     const outside=abs(r.x-warning.x)>=warning.width
+     const protectedNow=r.shield>0
+     threat.classList.toggle('tk-safe',outside||protectedNow)
+     set(attacker,warning.source.name+t(' attaque',' attacks'))
+     set(cue,protectedNow?t('Bouclier actif','Shielded'):outside?t('Hors de portée','In the clear'):
+       side>0?t('À droite ! →','Right! →'):t('← À gauche !','← Left!'))
+     fuse.style.transform=`scaleX(${max(0,1-warning.age/warning.duration)})`
+   }
    set(rank,r.rank)
    set(clock,elapsed(r.clock))
    set(lap,(min(2,r.lap)+1)+'/3')
@@ -1705,7 +1841,7 @@ export function mount(root,api) {
    menu.hidden=!(idle||paused||done)
    hud.hidden=!menu.hidden
    menu.classList.toggle('tk-center',!idle)
-   if (menu.hidden) { menu.innerHTML='';paintUI();return }
+   if (menu.hidden) { menu.innerHTML='';map.resize();paintUI();return }
    const primary=(action,str)=>`<button type="button" data-action="${action}" class="tk-primary">${icon('play')}${str}</button>`
    const title=(label,heading,body)=>`<div class="tk-info"><div class="tk-label"><i class="tk-checker"></i>${label}</div><h2 class="tk-title">${heading}</h2>${body}</div>`
    if(guide) {
@@ -1724,18 +1860,31 @@ export function mount(root,api) {
    } else if (paused) {
      menu.innerHTML=title('Riviera · '+names[r.difficulty],pauseLabel,
        `<p class="tk-help">${lapLabel} ${r.lap+1}/3 · ${elapsed(r.clock)}</p>
+         <div class="tk-pilot-key">${[t('Toi','You'),...rivals].map((n,i)=>`<span><i style="background:${colors[i][0]}"></i>${n}</span>`).join('')}</div>
+         <p class="tk-rule">${t('Le rival qui attaque est cerclé de rouge sur la carte. Quitte la bande rouge, active un bouclier ou riposte avec une tornade.','A red ring marks the attacker on your map. Leave the red stripe, use a shield or counter with a tornado.')}</p>
          <div class="tk-choice">${primary('resume',t('Reprendre','Resume'))}<button type="button" data-action="guide" class="tk-alt">${inventory}</button><button type="button" data-action="menu" class="tk-alt">${restart}</button></div>`)
    } else {
      const place=en ? ['1st','2nd','3rd','4th','5th','6th'][r.rank-1] : r.rank===1?'1re':r.rank+'e'
      menu.innerHTML=title(place+' place · '+elapsed(r.clock),r.score.toLocaleString(en?'en-US':'fr-FR')+' pts',
        `<div class="tk-result"><span>${t('Pièces','Coins')} <b>${r.coins}</b></span><span>${t('Dérapages','Drifts')} <b>${r.drifts}</b></span></div>
          <div class="tk-result"><span>${t('Meilleur tour','Best lap')}</span> <b>${elapsed(min(...r.lapTimes))}</b></div>
-         <span class="tk-note">${names[r.difficulty]} · ${scoreFactor(r.difficulty)} · ${r.hits} ${t('impacts','hits')}</span>
+         <span class="tk-note">${names[r.difficulty]} · ${scoreFactor(r.difficulty)} · ${r.hits} ${t('impacts','hits')}${r.attacks?` · ${t('Rafales évitées','Gusts avoided')} ${r.guards+r.evades}/${r.attacks}`:''}</span>
          <div class="tk-choice">${primary('start',t('Rejouer','Race again'))}${seed?'':`<button type="button" data-action="menu" class="tk-alt">${t('Difficulté','Difficulty')}</button>`}</div>`)
    }
  }
  function events(name,detail) {
    switch (name) {
+     case 'threat':{
+       // Commit to one direction, preferring clear space away from the kerb.
+       const lane=r.warning.x
+       side=abs(lane)>.24 ? -Math.sign(lane) : Math.sign(r.lateral)||Math.sign(bend(r.s+22))||1
+       interrupted=false
+       api.sound('bad')
+       break
+     }
+     case 'dodged':say(interrupted?t('Contre réussi !','Countered!'):t('Esquivé !','Dodged!'),.82);api.sound('good');break
+     case 'guarded':say(t('Rafale bloquée !','Gust blocked!'),.85);api.sound('good');break
+     case 'blown':say(detail+t(' te ralentit !',' slows you!'),1);api.sound('hit');break
      case 'gold': api.sound('tap');break
      case 'charged': api.sound('tap');break
      case 'boost': say('Turbo !');api.sound('good');break
@@ -1748,7 +1897,7 @@ export function mount(root,api) {
      case 'comet':say(t('Comète !','Comet!'));api.sound('turbo');break
      case 'slick':say(t('Huile déposée','Oil dropped'));api.sound('tap');break
      case 'cast':say(t('Tornade · ','Tornado · ')+detail,.7);api.sound('turbo');break
-     case 'hit':say(detail+t(' dérape !',' spins out!'));api.sound('good');break
+     case 'hit':interrupted=detail===r.warning?.source.name;say(detail+t(' dérape !',' spins out!'));api.sound('good');break
      case 'block':say(t('Protégé !','Blocked!'),.64);api.sound('tap');break
      case 'skid':say(t('Flaque d’huile !','Oil spill!'));api.sound('hit');break
      case 'lap': say(r.lap===2?t('Dernier tour !','Final lap!'):t('Tour 2','Lap 2'),1.8);api.sound('good');break
@@ -1899,7 +2048,7 @@ export function mount(root,api) {
    else key[k]=pressed
  }
  const blur=()=>pause(true)
- const resize=()=>{graphics.resize();dirty=true}
+ const resize=()=>{graphics.resize();if(!hud.hidden){map.resize();map.paint(r,true)}dirty=true}
  const observer=new ResizeObserver(resize)
  observer.observe(canvas)
  const listeners=[

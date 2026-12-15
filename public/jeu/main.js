@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=200'
+import {catalog,ico} from './data.js?v=201'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=200'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 const qs=new URLSearchParams(location.search)
@@ -34,7 +34,7 @@ function restoreShelf(state){
 if(!location.hash&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
 document.documentElement.lang=lang
 document.documentElement.classList.toggle('large',storage['jeux:comfort']==='1')
-function toast(s){const el=$('.toast');el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)}
+function toast(s,kind=''){const el=$('.toast');el.dataset.kind=kind;el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)}
 function aBtn(icon,label,cmd,css='round'){return `<button type="button" class="${css}" title="${label}" aria-label="${label}" data-do="${cmd}">${ico(icon)}</button>`}
 function info(label,body){modal.innerHTML=`<div class="row"><h2 id="modalname">${label}</h2>${aBtn('close',t('Fermer','Close'),'close')}</div>${body}`;modal.setAttribute('aria-labelledby','modalname');if(!modal.open)modal.showModal()}
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}})
@@ -301,7 +301,7 @@ function record(id,match,value){
  queue.push({op:'score',game:id,value,match:match?.id||'',ticket:crypto.randomUUID()})
  put('queue',queue);sync()
  }
- if(record||match)toast((record?t('Nouveau record','New record'):t('Résultat du défi','Challenge score'))+' · '+num(value))
+ if(record||match)toast((record?t('Nouveau record','New record'):t('Résultat du défi','Challenge score'))+' · '+num(value),'score')
 }
 async function war(el,match,coop,token){
  const iframe=document.createElement('iframe')
@@ -351,7 +351,7 @@ async function gamePage(id,param,token){
   shareGame(linkPath(duel,score))
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v=200')
+ const module=await import('./'+id+'.js?v='+(['kart','pomme'].includes(id)?201:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

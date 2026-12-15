@@ -12,8 +12,18 @@ function random(seed){
     return ((a^a>>>14)>>>0)/4294967296
   }
 }
-function create(seed){
+// Solo offers any terrain at any pace. Index 1 on each axis preserves the
+// original scoring, random stream and timings used by shared challenges.
+const rockCells=[
+  [3,2],[4,2],[3,3], [12,2],[13,2],[13,3],
+  [8,3],[8,4], [1,6],[15,6], [8,8],[8,9],
+  [3,9],[3,10],[4,10], [13,9],[12,10],[13,10]
+].map(([x,y])=>cell(x,y))
+const tempos=[[320,160],[212,83],[158,70],[114,56]]
+function create(seed,difficulty=1,pace=1){
   return {
+    difficulty,pace,rocks:new Set(difficulty===2?rockCells:[]),
+    value:100+[-25,0,50][difficulty]+[-25,0,25,50][pace],
     body:[cell(6,6),cell(5,6),cell(4,6),cell(3,6),cell(3,7),cell(3,8)],
     dir:0,turns:[],apple:cell(11,6),gold:0,score:0,count:0,over:'',random:random(seed)
   }
@@ -23,15 +33,21 @@ function queue(s,dir){
   s.turns.push(dir)
   return true
 }
-function speed(s){return Math.max(83,212-4*Math.min(22,s.count)-Math.max(0,s.count-22)*1.5)}
+function speed(s){
+  const [start,limit]=tempos[s.pace]
+  const ramp=Math.min(1,(4*Math.min(22,s.count)+1.5*Math.max(0,s.count-22))/129)
+  return start-(start-limit)*ramp
+}
 function next(s){
   const [x,y]=center(s.body[0]),[dx,dy]=vectors[s.dir]
+  if(s.difficulty===0)return cell((Math.floor(x)+dx+W)%W,(Math.floor(y)+dy+H)%H)
   return x+dx<0||y+dy<0||x+dx>=W||y+dy>=H?-1:s.body[0]+dx+dy*W
 }
 function advance(s){
   if(s.over)return 0
   const head=next(s)
   if(head===-1){s.over='fence';return 0}
+  if(s.rocks.has(head)){s.over='rock';return 0}
   const index=s.body.indexOf(head)
   // Moving into the vacated tip of the tail is legal.
   if(index>=0&&index<s.body.length-1){s.over='tail';return 0}
@@ -42,15 +58,15 @@ function advance(s){
     if(s.gold)s.gold--
     return 0
   }
-  const points=s.gold?500:100
+  const points=s.value*(s.gold?5:1)
   s.score+=points
   s.count++
   s.gold=0
-  if(s.body.length===W*H){s.over='full';s.apple=-1;return points}
+  if(s.body.length+s.rocks.size===W*H){s.over='full';s.apple=-1;return points}
   // One draw per apple. Occupied cells do not change any future draws.
   const occupied=new Set(s.body)
   s.apple=Math.floor(s.random()*W*H)
-  while(occupied.has(s.apple))s.apple=(s.apple+1)%(W*H)
+  while(occupied.has(s.apple)||s.rocks.has(s.apple))s.apple=(s.apple+1)%(W*H)
   if(s.count%5===4)s.gold=goldLife
   return points
 }
@@ -160,7 +176,20 @@ function orchardTree(c,x,y,s,rnd){
   c.restore()
 }
 // Painted once per resize, with a transparent second canvas for all arcade motion.
-function landscape(c,w,h,ox,oy,u){
+function rock(c,x,y){
+  c.save();c.translate(x,y)
+  oval(c,.02,.28,.54,.27,'#38572b80')
+  path(c,'M-.46 .25L-.45 -.13L-.2 -.42L.19 -.45L.44 -.19L.48 .22L.27 .41L-.24 .4Z',
+       grad(c,0,-.4,0,.4,['#afb2c6','#777491','#48435b']),'#433c52',.067)
+  path(c,'M-.43 -.11L-.18 -.41L.17 -.42L.29 -.24L.06 -.05L-.28 -.03Z','#d4d1de')
+  path(c,'M.06 -.05L.29 -.24L.43 -.17L.44 .19L.2 .29Z','#585671')
+  path(c,'M-.41 -.07L-.3 .01L-.31 .23L-.4 .2Z','#adabc4')
+  path(c,'M-.21 -.31L.01 -.36L-.08 -.26Z','#fff8e4')
+  leaf(c,.16,.37,.31,-.82,'#395f29')
+  leaf(c,.16,.37,.21,-.37,'#a1c03a')
+  c.restore()
+}
+function landscape(c,w,h,ox,oy,u,state){
   const rnd=random(8411)
   c.lineCap='round'
   c.fillStyle=grad(c,0,0,0,h*.53,['#4fb8e5','#ace4ef','#ffefaa']);c.fillRect(0,0,w,h)
@@ -270,6 +299,21 @@ function landscape(c,w,h,ox,oy,u){
     for(let i=0;i<8;i++)leaf(c,x+(rnd()-.5)*.49,y,.23+rnd()*.28,rnd()*TAU,'#4c9939')
     blossom(c,x,y,.27,'#fffbea');blossom(c,x+.38,y+.05,.14,'#fff8dd')
   }
+  if(state.difficulty===0){
+    // Paired luminous rails show where the head will reappear.
+    for(let edge=0;edge<4;edge++){
+      c.save();c.translate(W/2,H/2);c.rotate(edge*Math.PI/2)
+      const length=edge%2?H:W
+      c.translate(-length/2,-(edge%2?W:H)/2)
+      box(c,0,-.43,length,.44,.08,grad(c,0,-.43,0,0,['#055969','#35ebdf','#057484']))
+      for(let x=.5;x<length;x+=2){
+        line(c,x-.16,-.11,x,-.3,.07,'#eaffff')
+        line(c,x+.16,-.11,x,-.3,.07,'#eaffff')
+      }
+      c.restore()
+    }
+  }
+  for(const id of state.rocks)rock(c,...center(id))
   c.restore()
 }
 function serpent(c,s,t,time){
@@ -277,12 +321,36 @@ function serpent(c,s,t,time){
   const pts=s.body.map(center)
   const [cx,cy]=pts[0]
   const x=cx+t*dx,y=cy+t*dy
+  // Unroll the chain before interpolation so crossing an edge never draws
+  // a diagonal across the orchard. Clip copies to the tiles it intersects.
+  const tiles=[[0,0]]
+  if(s.difficulty===0){
+    const visit=(a,b)=>{
+      if(!tiles.some(([u,v])=>a===u&&b===v))tiles.push([a,b])
+    }
+    visit(Math.floor((cx+dx)/W),Math.floor((cy+dy)/H))
+    for(let i=1;i<pts.length;i++){
+      const u=Math.round((pts[i-1][0]-pts[i][0])/W)
+      const v=Math.round((pts[i-1][1]-pts[i][1])/H)
+      pts[i][0]+=u*W;pts[i][1]+=v*H
+      if(u||v)visit(u,v)
+    }
+    c.save();c.beginPath();c.rect(0,0,W,H);c.clip()
+  }
   if(next(s)!==s.apple){
     const tip=pts.at(-1),near=pts.at(-2)
     tip[0]+=t*(near[0]-tip[0])
     tip[1]+=t*(near[1]-tip[1])
   }
   pts.unshift([x,y])
+  for(const [a,b] of tiles){
+    c.save();c.translate(-a*W,-b*H)
+    drawSerpent(c,s,t,time,pts,x,y)
+    c.restore()
+  }
+  if(s.difficulty===0)c.restore()
+}
+function drawSerpent(c,s,t,time,pts,x,y){
   const curve=new Path2D()
   curve.moveTo(x,y)
   for(let i=1;i<pts.length-1;i++){
@@ -302,7 +370,7 @@ function serpent(c,s,t,time){
     oval(c,ox+.105,oy-.204,.052,.051,'#ebffe3')
   }
   c.save();c.translate(x,y);c.rotate(s.dir*Math.PI/2)
-  const blink=time%4.5>4.34||s.over==='fence'||s.over==='tail'
+  const blink=time%4.5>4.34||!!s.over&&s.over!=='full'
   const bite=next(s)===s.apple
   if(!blink&&(bite||time%2.6<.43)){
     const tongue=.76+Math.sin(time*28)*.07
@@ -341,7 +409,7 @@ const styles=[
 '.croque *{box-sizing:border-box}.croque canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}',
 '.croque .cp-play{touch-action:none;position:absolute;inset:0;outline:none}',
 '.croque .cp-play:focus-visible{outline:3px solid #ffffff99;outline-offset:-3px}',
-'.croque [hidden]{display:none!important}.croque button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;border:0;display:grid;place-items:center}',
+'.croque [hidden]{display:none!important}.croque button{font:inherit;color:inherit;transition:scale .13s;cursor:pointer;touch-action:manipulation;user-select:none;border:0;display:grid;place-items:center}',
 '.croque button:focus-visible{outline:3px solid #fff;outline-offset:3px}.croque button svg{display:block;width:1.55em;height:1.55em}',
 '.croque .cp-info{position:absolute;top:11px;width:calc(100% - 24px);max-width:620px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;line-height:1}',
 '.croque .cp-stat,.croque .cp-pause{background:var(--cream);height:54px;border-radius:16px;box-shadow:0 3px #8e632c41,0 1px 5px #25491617;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 15px}',
@@ -355,13 +423,22 @@ const styles=[
 '.croque .cp-dpad{display:flex;gap:7px}.croque .cp-dpad button{width:57px;height:48px;color:var(--cream);background:#185744;box-shadow:inset 0 1px 0 #ffffff46,0 5px #103933,0 8px 10px #12382c35;border-radius:14px;touch-action:none}',
 '.croque .cp-dpad button svg{width:28px;height:28px}.croque .cp-dpad button:active,.croque .cp-dpad button.cp-held,.croque .cp-pause:active{translate:0 3px;box-shadow:0 2px #0f3f37;background:#20745c}',
 '.croque .cp-hint{background:#0e4339d9;color:#fff9e6;font-size:.91rem;line-height:1.2;padding:10px 15px;font-weight:600;border-radius:14px}',
-'.croque .cp-cover{position:absolute;left:50%;transform:translateX(-50%);width:var(--bw);top:var(--by);height:var(--bh);pointer-events:none;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:inline-size}',
-'.croque .cp-welcome{position:absolute;top:9%;width:100%;display:grid;justify-items:center;gap:min(1.3cqw,10px)}',
-'.croque .cp-title{font:400 min(12cqw,5.3rem)/1.07 Lilita,Outfit,sans-serif;letter-spacing:-.045em;color:#ed4026;-webkit-text-stroke:min(1.7cqw,12px) #fff7dd;paint-order:stroke fill;text-shadow:0 min(1.5cqw,9px) #794323;transform:rotate(-3deg)}',
-'.croque .cp-swipe{position:absolute;bottom:2.6%;font-size:min(3.9cqw,.95rem);font-weight:710;color:#174536;display:none}.croque .cp-intro .cp-swipe{display:block}@media(hover:hover) and (pointer:fine){.croque .cp-intro .cp-swipe{display:none}}',
-'.croque .cp-note{font-size:clamp(.83rem,3.8cqw,1.1rem);color:#174a33;font-weight:750;line-height:1.15;display:flex;align-items:center;justify-content:center;gap:.32em;padding-top:.45em}',
-'.croque .cp-note svg{width:1.43em;height:1.43em}.croque .cp-action{pointer-events:auto;font-weight:800;font-size:min(6cqw,1.45rem);line-height:1.16;padding:.65em 1.55em;border-radius:99px;color:#fff;background:linear-gradient(#ff6036,#e3371c);box-shadow:0 5px #992e1c,0 7px 10px #5a351d44,inset 0 2px #ff9163;display:flex;gap:.36em}',
-'.croque .cp-action:hover{filter:brightness(1.07)}.croque .cp-action svg{width:1em;height:1em}.croque .cp-cover.cp-intro .cp-action{position:absolute;top:65%}',
+'.croque .cp-cover{position:absolute;left:50%;transform:translateX(-50%);width:var(--bw);top:var(--by);height:var(--bh);pointer-events:none;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:size}',
+'.croque .cp-cover.cp-intro{top:calc(var(--by) - var(--air));height:calc(var(--bh) + var(--air)*2)}',
+'.croque .cp-welcome{position:absolute;top:2.5%;width:100%;display:grid;justify-items:center;gap:min(2cqw,15px)}',
+'.croque .cp-title{font:400 min(8.7cqw,4rem)/1.07 Lilita,Outfit,sans-serif;letter-spacing:-.04em;color:#ed4026;-webkit-text-stroke:min(1.35cqw,10px) #fff7dd;paint-order:stroke fill;text-shadow:0 min(1.35cqw,8px) #794323;transform:rotate(-3deg)}',
+'.croque .cp-options{width:min(92%,435px);padding:clamp(4px,1.3cqw,8px);border-radius:clamp(11px,3.8cqw,19px);color:#144238;background:linear-gradient(165deg,#fffef0,#fff3cb);box-shadow:inset 0 2px #ffffee,0 3px #ab7136,0 6px 12px #20392636;font-size:clamp(11px,3.85cqw,17px);line-height:1.04}',
+'.croque .cp-tempo,.croque .cp-note{position:absolute;bottom:min(18.5%,86px)}.croque .cp-note,.croque .cp-locked{padding:.35em .8em;border-radius:20px;background:#fffbd4;box-shadow:0 2px #69863645;font-size:clamp(11px,4cqw,18px);font-weight:750;color:#164135}',
+'.croque .cp-cover:not(.cp-intro)>.cp-tempo,.croque .cp-cover:not(.cp-intro)>.cp-note{display:none}',
+'.croque .cp-label{display:flex;align-items:center;justify-content:space-between;font-weight:840;gap:3px;padding:0 .45em .28em;min-height:1.5em}',
+'.croque .cp-rule{font-size:.92em;color:#4f6238;font-weight:620}.croque .cp-values{display:flex;gap:.22em;align-items:center;font-variant-numeric:tabular-nums}.croque .cp-values svg{width:1.3em;height:1.3em}.croque .cp-values b+svg{margin-left:.5em}',
+'body:has(.croque[data-mode=run]) .toast[data-kind=score]{display:none}',
+'.croque .cp-choices{display:flex;pointer-events:auto;background:#ede2bb;border-radius:.85em;box-shadow:inset 0 2px 3px #72532333}',
+'.croque .cp-choices button{font-weight:750;flex:1;min-width:0;padding:0;height:clamp(33px,10.8cqw,46px);border-radius:.76em;background:transparent;color:#38513f;line-height:1.1}',
+'@media(hover:hover){.croque .cp-choices button:hover{background:#fffae5}}.croque .cp-choices button[aria-pressed=true]{color:white;background:linear-gradient(170deg,#248460,#105545);box-shadow:inset 0 1px 2px #89e8ac,0 2px #0c403c,0 3px 4px #1c4d3245}',
+'.croque .cp-choices button:focus-visible,.croque .cp-other:focus-visible{outline:3px solid #163949;outline-offset:1px}',
+'.croque .cp-action{pointer-events:auto;font-weight:800;font-size:min(6cqw,1.45rem);line-height:1.16;padding:.65em 1.55em;border-radius:99px;color:#fff;background:linear-gradient(#ff6036,#e3371c);box-shadow:0 5px #992e1c,0 7px 10px #5a351d44,inset 0 2px #ff9163;display:flex;gap:.36em}',
+'.croque .cp-action:hover{filter:brightness(1.07)}.croque .cp-action svg{width:1em;height:1em}.croque .cp-cover.cp-intro .cp-action{position:absolute;bottom:2.5%;font-size:clamp(15px,5.2cqw,23px);padding:.46em 1.8em}',
 '.croque .cp-overlay{background:var(--cream);width:min(90%,375px);padding:clamp(14px,4cqw,27px);border-radius:24px;box-shadow:0 6px #9e6b36,0 16px 55px #18382666;display:grid;gap:clamp(6px,1.9cqw,14px);justify-items:center}',
 '.croque .cp-cover:not(.cp-intro):before{content:"";position:absolute;inset:0;background:#0d41274d;z-index:-1}',
 '.croque .cp-overlay h2{color:#174636;font:400 clamp(1.5rem,7.6cqw,2.4rem)/1.07 Lilita,Outfit,sans-serif}.croque .cp-overlay p{font-size:min(4.5cqw,1.03rem);font-weight:620}.croque .cp-overlay .cp-result{font-size:min(6.5cqw,1.55rem);font-weight:850;color:#c03218}',
@@ -389,9 +466,11 @@ const styles=[
 '.croque .cp-track i.cp-filled{background:linear-gradient(#fe7450,#e03027);box-shadow:inset 0 1px #ffa566,0 1px #963715}',
 '.croque .cp-dpad button,.croque .cp-pause{background:linear-gradient(166deg,#31886a,#185744 65%,#0d4d46);box-shadow:inset 0 2px #ffffff57,inset 0 0 0 1px #bde9894d,0 5px #0e3932,0 8px 11px #173a2661}',
 '.croque .cp-action{background:linear-gradient(#ff9663,#ff532e 42%,#e82f1e);box-shadow:inset 0 2px #ffe4a8,inset 0 -1px #ad2913,0 4px #a33616,0 6px #722c19,0 11px 15px #53281561;text-shadow:0 2px #b63819}',
-'.croque .cp-note{padding:.2em .8em;border-radius:20px;background:#faffcdad;box-shadow:0 2px #69863645}',
+'.croque .cp-actions{display:flex;align-items:center;justify-content:center;gap:clamp(6px,3cqw,18px);width:100%;pointer-events:auto}.croque .cp-other{font-size:min(4.7cqw,17px);font-weight:800;min-height:44px;background:transparent;border-radius:10px;padding:0 .5em;text-decoration:underline;text-underline-offset:.2em;color:#185744}',
+'.croque .cp-overlay{width:min(96%,410px);padding:clamp(8px,3cqw,25px);gap:min(1.7cqw,13px)}.croque .cp-overlay .cp-action{font-size:min(5.4cqw,21px);padding:.6em 1em}.croque .cp-overlay .cp-mode{font-weight:790;color:#175444}',
+'@container(max-width:310px){.croque .cp-title{display:none}.croque .cp-welcome{top:5%}.croque .cp-tempo{bottom:18.8%}.croque .cp-options{width:96%;font-size:clamp(10.5px,4.35cqw,13px);padding:3px}.croque .cp-choices button{height:12cqw}.croque .cp-cover.cp-intro .cp-action{font-size:5.3cqw;padding:.43em 1.5em}.croque .cp-overlay h2{font-size:7.5cqw}}',
+'@container(max-width:310px) and (min-height:312px){.croque .cp-title{display:block}.croque .cp-choices button{height:42px}}',
 '.croque .cp-intro .cp-action{overflow:hidden}.croque .cp-intro .cp-action:after{content:"";position:absolute;inset:-10% 110% -10% auto;width:30%;pointer-events:none;background:linear-gradient(90deg,#ffffff00,#ffffff46,#ffffff00);transform:skewX(-24deg)}',
-'.croque .cp-swipe{color:#143d27;text-shadow:0 1px #fffcc8}',
 '@media(prefers-reduced-motion:no-preference){.croque .cp-intro .cp-action:after{animation:cp-ready 5s ease-in-out infinite}.croque .cp-active{animation:cp-ripe 1.5s ease-in-out infinite}@keyframes cp-ready{70%{transform:translateX(0) skewX(-24deg)}100%{transform:translateX(530%) skewX(-24deg)}}@keyframes cp-ripe{50%{filter:brightness(1.13)}}}'
 ].join('\n')
 const svg=inner=>'<svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">'+inner+'</svg>'
@@ -405,12 +484,27 @@ export function mount(root,api){
   const en=api.lang==='en',t=(fr,english)=>en?english:fr
   const duel=api.seed>>>0
   const saved=api.load?.()
+  const difficulties=t(['Facile','Classique','Expert'],['Easy','Classic','Expert'])
+  const paces=t(['Lente','Normale','Rapide','Turbo'],['Slow','Normal','Fast','Turbo'])
+  const rules=t(['Traverse les bords','Évite la clôture','Évite aussi les rochers'],['Cross the edges','Avoid the fence','Watch for rocks too'])
+  const difficultyLabel=t('Difficulté','Difficulty'),paceLabel=t('Vitesse','Speed')
+  let difficulty=!duel&&Number.isInteger(saved?.difficulty)&&difficulties[saved.difficulty]?saved.difficulty:1
+  let pace=!duel&&Number.isInteger(saved?.pace)&&paces[saved.pace]?saved.pace:1
   let best=Number.isInteger(saved?.best)&&saved.best>=0&&saved.best<=999999?saved.best:0
   let submitted=!!duel&&saved?.submitted===duel
+  const save=()=>api.save?.({best,difficulty,pace,submitted:submitted?duel:0})
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const directions=t(['Droite','Bas','Gauche','Haut'],['Right','Down','Left','Up'])
   const start=t('Jouer','Play'),resume=t('Reprendre','Resume')
   const boardLabel=t('Verger. Glisse ou utilise les flèches pour tourner.','Orchard. Swipe or use the arrow keys to turn.')
+  const choices=(key,label,options)=>'<div class="cp-choices" role="group" aria-label="'+label+'">'+
+    options.map((name,i)=>'<button type="button" data-'+key+'="'+i+'">'+name+'</button>').join('')+'</div>'
+  const values='<span class="cp-values">'+fruitIcon(false)+'<b class="cp-value"></b>'+fruitIcon(true)+'<b class="cp-jackpot"></b></span>'
+  const settings=duel?'<div class="cp-locked">'+t('Défi · Classique · Normale','Challenge · Classic · Normal')+'</div>':
+    '<div class="cp-options"><div class="cp-label">'+difficultyLabel+'<span class="cp-rule" aria-live="polite"></span></div>'+
+    choices('difficulty',difficultyLabel,difficulties)+'</div>'
+  const rhythm=duel?'<div class="cp-note">'+values+'</div>':
+    '<div class="cp-options cp-tempo"><div class="cp-label">'+paceLabel+values+'</div>'+choices('pace',paceLabel,paces)+'</div>'
   const panel=document.createElement('section')
   panel.className='croque'
   panel.innerHTML='<style>'+styles+'</style>'+
@@ -423,8 +517,9 @@ export function mount(root,api){
     '<div class="cp-foot"><div class="cp-hint">'+t('Flèches · Espace pour la pause','Arrows · Space to pause')+'</div>'+
     '<div class="cp-dpad">'+[2,3,1,0].map(d=>'<button type="button" data-dir="'+d+'" aria-label="'+directions[d]+'">'+arrow(d)+'</button>').join('')+'</div></div>'+
     '<div class="cp-cover cp-intro"><div class="cp-welcome"><h2 class="cp-title">'+t('Croque-Pomme','Apple Dash')+'</h2>'+
-    '<p class="cp-note">'+fruitIcon(false)+' +100 &nbsp; '+fruitIcon(true)+' +500</p></div>'+
-    '<div class="cp-swipe">'+t('Glisse pour tourner','Swipe to turn')+'</div><div class="cp-overlay" hidden><h2></h2><p class="cp-result"></p><p class="cp-message"></p></div>'+
+    settings+'</div>'+rhythm+
+    '<div class="cp-overlay" hidden><h2></h2><p class="cp-result"></p><p class="cp-mode"></p><p class="cp-message"></p>'+
+    '<div class="cp-actions"><button type="button" class="cp-other"></button></div></div>'+
     '<button class="cp-action" type="button"></button></div>'
   root.replaceChildren(panel)
   const $=q=>panel.querySelector(q)
@@ -434,7 +529,9 @@ export function mount(root,api){
   const track=$('.cp-track'),steps=$('.cp-steps'),dots=[...track.children]
   const cover=$('.cp-cover'),action=$('.cp-action'),pauseBtn=$('.cp-pause'),overlay=$('.cp-overlay')
   const buttons=directions.map((_,d)=>$('[data-dir="'+d+'"]'))
-  let state=create(duel||1),mode='ready',fraction=0,last=0,clock=0,raf=0,pop=null,pointer=null,ox,oy,u,dpr,w,h,dead=false
+  const other=$('.cp-other')
+  const selectors=Array.from(panel.querySelectorAll('[data-difficulty],[data-pace]'))
+  let state=create(duel||1,difficulty,pace),mode='ready',fraction=0,last=0,clock=0,raf=0,pop=null,pointer=null,ox,oy,u,dpr,w,h,dead=false
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:abort.signal})
   const abort=new AbortController()
   const tone=key=>api.sound?.(key)
@@ -450,11 +547,13 @@ export function mount(root,api){
     const room=footer.offsetHeight===0?w*.59:w-6
     u=Math.min(room/(W+1.12),(bottom-top)/(H+1.21))
     ox=(w-W*u)/2;oy=top+(bottom-top-H*u)/2
+    const air=Math.max(0,Math.min(96,oy-top-5))
+    panel.style.setProperty('--air',air+'px')
     panel.style.setProperty('--bw',W*u+'px')
     panel.style.setProperty('--bh',H*u+'px')
     panel.style.setProperty('--by',oy+'px')
     bg.setTransform(dpr,0,0,dpr,0,0)
-    landscape(bg,w,h,ox,oy,u)
+    landscape(bg,w,h,ox,oy,u,state)
     paint()
   }
   function hud(){
@@ -485,14 +584,25 @@ export function mount(root,api){
     let label=start
     if(intro){
       cover.append(action)
+      for(const b of selectors){
+        const selected=b.hasAttribute('data-pace')?Number(b.dataset.pace)===pace:Number(b.dataset.difficulty)===difficulty
+        b.setAttribute('aria-pressed',String(selected))
+      }
+      if(!duel)$('.cp-rule').textContent=rules[difficulty]
+      $('.cp-value').textContent='+'+state.value
+      $('.cp-jackpot').textContent='+'+state.value*5
       if(submitted)label=practice
     }else{
       const full=state.over==='full'
-      $('.cp-overlay h2').textContent=paused?'Pause':full?t('Verger conquis !','Orchard cleared!'):state.over==='tail'?t('Aïe, la queue !','Oops, your tail!'):t('Oups, la clôture !','Oops, the fence!')
+      const outcomes={tail:t('Aïe, la queue !','Oops, your tail!'),rock:t('Aïe, un rocher !','Ouch, a rock!'),fence:t('Oups, la clôture !','Oops, the fence!'),stop:t('Partie terminée','Game over')}
+      $('.cp-overlay h2').textContent=paused?'Pause':full?t('Verger conquis !','Orchard cleared!'):outcomes[state.over]
       $('.cp-result').textContent=state.score+' pts · '+state.count+' '+(state.count===1?t('pomme','apple'):t('pommes','apples'))
+      $('.cp-mode').textContent=difficulties[difficulty]+' · '+paces[pace]
       $('.cp-message').textContent=paused?t('Une pomme d’or tous les 5 fruits. Tu as 32 pas pour la croquer.','Every fifth apple is golden. Eat it within 32 steps.'):duel?t('Seul le premier score compte pour le défi.','Only the first score counts for this challenge.'):t('Record','Best')+' · '+best
       label=paused?resume:duel?practice:t('Rejouer','Play again')
-      overlay.append(action)
+      other.hidden=!!duel
+      other.textContent=paused?t('Terminer','End run'):t('Réglages','Settings')
+      $('.cp-actions').prepend(action)
     }
     action.innerHTML=playIcon+label
   }
@@ -562,30 +672,29 @@ export function mount(root,api){
         if(points){
           const [x,y]=center(state.body[0])
           pop={x,y,points,time:clock}
-          tone(points===500?'win':'good')
+          tone(points===state.value*5?'win':'good')
         }
         hud()
-        if(state.over){
-          fraction=0
-          mode='end'
-          best=Math.max(best,state.score)
-          const send=!submitted
-          if(duel)submitted=true
-          api.save?.({best,submitted:duel})
-          view();paint()
-          if(send)api.score(Math.min(999999,state.score))
-          tone(state.over==='full'?'win':'tap')
-          return
-        }
+        if(state.over){finish();return}
       }
       fraction=remain/speed(state)
     }
     paint();schedule()
   }
+  function finish(){
+    fraction=0;mode='end';pointer=null
+    best=Math.max(best,state.score)
+    const send=!submitted
+    if(duel)submitted=true
+    save()
+    view();paint()
+    if(send)api.score(Math.min(999999,state.score))
+    tone(state.over==='full'?'win':'tap')
+  }
   function begin(dir=0){
     if(mode==='run'||dead)return
     if(mode!=='pause'){
-      state=create(duel||crypto.getRandomValues(new Uint32Array(1))[0])
+      state=create(duel||crypto.getRandomValues(new Uint32Array(1))[0],difficulty,pace)
       if(dir!==2)state.dir=dir
       fraction=0;pop=null
     }
@@ -603,6 +712,22 @@ export function mount(root,api){
     if(mode==='ready'){begin(d);return}
     if(mode==='run'&&queue(state,d))tone('tap')
   }
+  function preview(){
+    mode='ready';state=create(1,difficulty,pace)
+    fraction=0;last=0;pop=null
+    view();resize();schedule()
+  }
+  for(const b of selectors)on(b,'click',()=>{
+    if(mode!=='ready'||duel)return
+    if(b.hasAttribute('data-pace'))pace=Number(b.dataset.pace)
+    else difficulty=Number(b.dataset.difficulty)
+    save();preview();tone('tap')
+  })
+  on(other,'click',()=>{
+    if(duel)return
+    if(mode==='pause'){state.over='stop';finish()}
+    else if(mode==='end'){preview();$('.cp-choices [aria-pressed=true]').focus({preventScroll:true})}
+  })
   on(action,'click',()=>begin())
   on(pauseBtn,'click',()=>mode==='run'?pause():begin())
   buttons.forEach((button,d)=>{
