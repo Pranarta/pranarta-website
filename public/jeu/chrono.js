@@ -1,3 +1,4 @@
+import { prototype as raceCar } from './driving/apex.js'
 // Chrono Rush · Skyways. Authoring units are metres, seconds and degrees.
 // Each bend has smooth transitions. The ribbon's tangent drives both physics
 // and projection. The projected camera never feeds back into the clock.
@@ -176,73 +177,13 @@ function gradient(c,x1,y1,x2,y2,...colors){
  colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v))
  return grad
 }
-function carSprite(ghost){
- const out=surface(390,480),c=out.getContext('2d')
- c.translate(195,0)
- const body=gradient(c,0,100,0,415,'#fff085','#ffbb17','#ff7500','#de3614')
- const dark=gradient(c,0,135,0,255,'#69c1e3','#203b5e','#061221')
- fill(c,'#060e1e',-186,73,-25,28,25,28,186,73,186,96,55,107,76,275,114,421,-114,421,-76,275,-55,107,-186,96)
- fill(c,body,-182,56,-82,35,0,14,82,35,182,56,182,81,62,70,0,55,-62,70,-182,81)
- for(const side of [-1,1]){
-   c.save()
-   c.scale(side,1)
-   for(const [x,y,w,h] of [[115,44,55,107],[115,298,67,140]]){
-     fill(c,'#172337',16,y+26,x+12,y+50,x+12,y+72,16,y+68)
-     fill(c,'#65748a',16,y+26,x+12,y+50,x+12,y+56,16,y+31)
-     c.fillStyle=gradient(c,0,y,0,y+h,'#151921','#555561','#303340','#0e1016','#111222')
-     c.strokeStyle='#090d16';c.lineWidth=4
-     c.beginPath();c.roundRect(x,y,w,h,16);c.fill();c.stroke()
-     c.strokeStyle='#111627';c.lineWidth=3
-     for(let i=1;i<4;i++){c.beginPath();c.moveTo(x+w*i/4,y+3);c.lineTo(x+w*i/4,y+h-5);c.stroke()}
-     c.fillStyle='#ffae2c';c.fillRect(x+4,y+h*.32,2,h*.33)
-   }
-   fill(c,body,22,157,92,190,115,264,83,320,99,385,6,365)
-   fill(c,'#fff9de',36,171,93,207,104,235,42,197)
-   fill(c,'#bc270b',57,209,94,236,108,264,87,291,70,274)
-   fill(c,'#431f22',81,258,101,267,87,285)
-   fill(c,'#fff3a0',26,206,76,278,86,355,49,323)
-   c.restore()
- }
- fill(c,body,-25,1,25,1,46,99,67,202,48,293,82,387,-82,387,-48,293,-67,202,-46,99)
- fill(c,'#fff7dd',-12,3,12,3,28,233,50,365,-50,365,-28,233)
- fill(c,'#fa4710',-8,3,8,3,20,211,37,358,-37,358,-20,211)
- oval(c,0,187,48,78,'#0e2032')
- oval(c,0,168,43,50,dark)
- fill(c,'#b1eafa',-38,161,-26,132,5,121,34,132,0,137,-26,154)
- oval(c,0,221,34,37,'#17233b')
- oval(c,0,215,30,34,gradient(c,0,200,0,249,'#e2f5fc','#559dcc','#135b98'))
- fill(c,'#f9fcff',-6,184,6,184,10,244,0,248,-10,244)
- fill(c,'#0f1824',-28,181,28,181,29,203,0,198,-29,203)
- fill(c,'#fff7df',-36,340,0,258,36,340)
- fill(c,'#f3430b',-26,337,0,274,26,337)
- fill(c,'#0d162a',-119,336,119,336,107,452,-107,452)
- fill(c,'#455166',-101,386,101,386,81,408,-81,408)
- for(let i=-3;i<4;i++)c.fillRect(i*26-5,410,10,51)
- for(const x of [-64,64]){
-   oval(c,x,418,25,22,'#697481')
-   oval(c,x,418,19,17,'#050a14')
-   oval(c,x,418,10,9,'#ff6300')
- }
- fill(c,'#071323',-168,329,0,347,168,329,160,394,0,407,-160,394)
- fill(c,'#fffdf1',-166,317,0,333,166,317,161,374,0,387,-161,374)
- fill(c,'#f64916',-166,345,0,364,166,345,161,375,0,389,-161,375)
- for(const x of [-169,153]){c.fillStyle='#fb8d0d';c.fillRect(x,312,16,84)}
- c.fillStyle='#101e32'
- c.textAlign='center'
- c.font='900 italic 33px Arial'
- c.fillText('07',0,361)
- if(ghost){
-   c.globalCompositeOperation='source-atop';c.fillStyle='#00e9ffbd';c.fillRect(-195,0,390,480)
- }
- return out
-}
 function skybox(index){
  const bg=surface(2880,900),c=bg.getContext('2d')
  let seed=2980+index*159
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const palettes=[
-   ['#0581ed','#97e4ff','#f2fbff','#698dbb'],
-   ['#1759b1','#8bdcfc','#fcf8de','#5e91b2'],
+   ['#1465bb','#85cdf5','#ffeabb','#789ebb'],
+   ['#103274','#87bfd5','#dcf9ed','#5e91b2'],
    ['#24265f','#e37882','#ffe49d','#394270']
  ][index]
  c.fillStyle=gradient(c,0,0,0,900,...palettes);c.fillRect(0,0,2880,900)
@@ -253,34 +194,65 @@ function skybox(index){
    const x=rand()*2880,y=rand()*190
    for(let j=0;j<7;j++)oval(c,x+rand()*120,y+rand()*18,90*rand(),3+rand()*7,'#ffffff3c')
  }
- for(let layer=0;layer<3;layer++){
-   const tints=layer===0?['#a0ddee','#83b6d2','#e1fbfe']:layer===1?['#699fc9','#4569a2','#c9edff']:['#387d95','#215079','#97ca71']
-   const base=390+176*layer
-   for(let x=-100;x<3080;x+=130+rand()*117){
-     const peak=base-112-rand()*(155+layer*66)
-     const span=176+rand()*115
-     fill(c,tints[0],x,peak,x+span,base+74,x-span,base+74)
-     fill(c,tints[1],x,peak,x-25,peak+69,x+12,peak+108,x-56,base-24,x-70,base+75,x+span,base+75)
-     fill(c,tints[2],x,peak,x+span*.45,mix(peak,base+74,.45),x+14,peak+68,x+12,peak+98,x-8,peak+57,x-63,peak+94,x-span*.53,mix(peak,base+74,.53))
-     if(layer===2){
-       fill(c,'#aacb55',x-11,peak+26,x-88,peak+175,x-64,peak+104)
-       fill(c,'#384b6b',x+55,peak+125,x+119,peak+224,x+70,base+74)
-       fill(c,'#e0ca99',x+11,peak+122,x-26,peak+144,x-68,base+80)
+ // The ridges use a common fractal profile for snow and exposed rock.
+ for(let layer=0;layer<5;layer++){
+   const base=285+layer*124
+   const mist=['#c9e5f4','#a6c2dd','#769bbc','#628caa','#456986'][layer]
+   const ink=['#7698bf','#4c70a1','#254f7d','#183b64','#0e354e'][layer]
+   const samples=[]
+   let noise=0
+   for(let x=-15;x<2920;x+=5){
+     noise=.81*noise+rand()*19-9.5
+     const offset=layer*591+x
+     const y=base+noise+Math.sin(offset*.009)*74+Math.cos(offset*.023)*21+Math.cos(offset*.041)*9
+     samples.push(y)
+   }
+   c.save()
+   c.beginPath();c.moveTo(-20,900)
+   for(let i=0;i<samples.length;i++)c.lineTo(i*5-15,samples[i])
+   c.lineTo(2910,900);c.closePath()
+   c.fillStyle=gradient(c,0,base-90,0,base+150,ink,mist,ink);c.fill();c.clip()
+   // Triangular strata descend in the direction of the glacier.
+   for(let i=0;i<samples.length-1;i+=3){
+     const x=i*5-15,y=samples[i],next=samples[min(i+3,samples.length-1)]
+     const slope=next-y
+     const run=72+rand()*138,depth=run*(.73+rand()*.45)
+     const sun=slope>0
+     const tone=sun?'#ffe9c57a':'#122a5745'
+     fill(c,tone,x-7,y-12,x+16,next-10,x-run*.28,y+depth*.46,x-run,y+depth,x-run*.38,y+depth*.39)
+     if(layer<3){
+       const snow=max(3,(base+45-y)*.57+rand()*14)
+       fill(c,sun?'#fff5e3':'#b8d7f0',x-11,y-20,x+19,next-14,x+11-snow*.36,next+snow*.44,x-1-snow*.94,y+snow,x-snow*.53,y+snow*.41,x-snow*.8,y+snow*.43)
      }
    }
-   for(let i=0;i<21;i++){
-     const x=rand()*3000,y=base-20+rand()*132
-     for(let j=0;j<18;j++)oval(c,x+rand()*220-120,y+rand()*56,50+rand()*60,15+rand()*33,'#f0fcff44')
+   c.restore()
+   if(layer>2)for(let i=0;i<samples.length;i++){
+     const x=i*5-15,y=samples[i],z=4+rand()*20
+     fill(c,ink,x-5,y+7,x,y-z,x+5,y+7)
+   }
+   const fog=gradient(c,0,base-54,0,base+179,'#def6ff00','#bddffb38','#dfedf89c')
+   c.fillStyle=fog;c.fillRect(0,base-54,2880,900-base+54)
+   for(let i=0;i<78;i++){
+     const x=rand()*3000,y=base+50+rand()*117
+     for(let j=0;j<7;j++)oval(c,x+rand()*220-120,y+rand()*32,50+rand()*90,5+rand()*18,'#f0fcff36')
    }
  }
- c.fillStyle=gradient(c,0,700,0,900,'#ffffff00','#e2f7ff');c.fillRect(0,700,2880,200)
- if(index===2){c.fillStyle='#64215342';c.fillRect(0,130,2880,770)}
+ const glow=c.createRadialGradient(1760,99,19,1760,99,500)
+ glow.addColorStop(0,'#fffadaec');glow.addColorStop(.21,'#ffe09161');glow.addColorStop(1,'#ffb87700')
+ c.fillStyle=glow;c.fillRect(1230,0,1060,620)
+ if(index===2){c.fillStyle=gradient(c,0,0,0,900,'#66206500','#ff894a44','#0b1c54a0');c.fillRect(0,0,2880,900)}
  return bg
 }
 
 function renderer(canvas,finishText) {
  const c=canvas.getContext('2d',{alpha:false})
- const car=carSprite(false), phantom=carSprite(true)
+ const model=raceCar()
+ const mast=surface(40,512)
+ const tower=mast.getContext('2d')
+ fill(tower,gradient(tower,0,0,0,512,'#426285','#426285','#42628500'),0,512,13,0,26,0,39,512)
+ fill(tower,gradient(tower,0,0,0,512,'#e5f6ff','#d7e8f2','#d7e8f200'),15,512,18,0,26,0,39,512)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let asphalt,roadLight,shade,landAt=-10,lastAir=0
  const rows=Array.from({length:228},()=>({})),shadow={},live={}
  let sky,theme=-1,w=0,h=0,ratio=1
  const clampDPR=()=>min(window.devicePixelRatio||1,1.55,Math.sqrt(1350000/max(1,w*h)))
@@ -292,6 +264,9 @@ function renderer(canvas,finishText) {
    canvas.width=round(w*ratio)
    canvas.height=round(h*ratio)
    c.setTransform(ratio,0,0,ratio,0,0)
+   asphalt=gradient(c,0,h*.22,0,h,'#7d92ac','#536178','#364153','#242d3e')
+   roadLight=gradient(c,0,h*.2,0,h,'#8797ad','#59667c','#3d495b','#2d3546')
+   shade=gradient(c,0,0,w,0,'#02183638','#051b3200','#051b3200','#071a351f')
  }
  function strip(a,b,L,R,tint,depth=0){
    c.beginPath()
@@ -300,6 +275,20 @@ function renderer(canvas,finishText) {
    c.lineTo(b.x+R*b.sx,b.y+R*b.sy+depth*b.k-.44)
    c.lineTo(b.x+L*b.sx,b.y+L*b.sy+depth*b.k-.44)
    c.fillStyle=tint;c.fill()
+ }
+ // Far-side pylons on the outskirts of the circuit, behind the road.
+ function turbine(x,y,k,phase){
+   if(x+12*k<0||x-12*k>w)return
+   c.save();c.translate(x,y);c.scale(k,k)
+   c.drawImage(mast,-1.2,0,2.4,48)
+   c.rotate(phase)
+   for(let j=0;j<3;j++){
+     fill(c,'#60809c',-.16,0,-.8,-3,.18,-11,.38,-3,.1,0)
+     fill(c,'#fff9ec',-.16,0,-.62,-3,.18,-11,.38,-3,.1,0)
+     fill(c,'#ec673e',-.12,-8,.14,-10,.21,-9.6,.27,-8)
+     c.rotate(TAU/3)
+   }
+   oval(c,0,0,.79,.79,'#406185');oval(c,.13,-.1,.59,.59,'#eff7ff');c.restore()
  }
  function sign(row,side,dir){
    const H=row.k
@@ -352,10 +341,15 @@ function renderer(canvas,finishText) {
    const cy=cos(direction),sy=sin(direction)
    const pan=sin(direction*.65)*.37
    const backgroundWidth=max(3.2*h,w*1.38)
-   const field=(waiting?1.13:1)*(1-clamp((r.v-52)*.003,0,.07))
+   if(z===0&&lastAir>0&&!r.respawn)landAt=r.clock
+   if(waiting||r.clock<landAt)landAt=-10
+   lastAir=z
+   const force=reduced.matches?0:clamp((r.v-30)/44,0,1)
+   const settle=reduced.matches?0:clamp(1-(r.clock-landAt)*3.2,0,1)
+   const field=(waiting?1.13:1)*(1-force*.09)
    const f=min(.92*h,1.19*w)*field
-   const cx=w*(waiting && w>745?.69:.5),cy0=h*(waiting?.72:.78)
-   const aim=x*.69
+   const cx=w*(waiting && w>745?.69:.5),cy0=h*((waiting?.742:.779)-force*.02+settle*.014)
+   const aim=x*.69+(reduced.matches?0:r.turn*.35)
    c.drawImage(sky,(w-backgroundWidth)*(.5+pan),0,backgroundWidth,h)
    // Perspective projection around a tangent sampled ahead of the driver.
    function row(out,d,raise){
@@ -364,37 +358,49 @@ function renderer(canvas,finishText) {
      const H=at(t.heading,n)-direction
      const L=dx*cy-dz*sy-aim
      const altitude=at(t.elevation,n)+raise-e0
-     const D=(dz*cy+dx*sy)*h*.555
+     const D=(dz*cy+dx*sy)*h*.436
      out.d=d;out.k=k
      out.x=cx+L*k
      out.y=cy0-D/depth-altitude*k*.7
      out.sx=(cos(H)+L*.74*sin(H)/depth)*k
-     out.sy=sin(H)*(h*.555*40-altitude*f*.52)/(depth*depth)
+     out.sy=sin(H)*(h*.436*40-altitude*f*.52)/(depth*depth)
      return out
    }
    function carAt(q,p,ghost){
      const k=q.k
      const X=q.x+q.sx*p.x,Y=q.y+q.sy*p.x
      const dropping=!ghost && r.respawn>0
-     const scale=clamp((k*(waiting?6.6:5.8)),18,h*.25)
+     const size=clamp(k*(waiting?10.4:8.2),20,h*.276)
+     const yaw=waiting?-.36:clamp(q.sy/k*.45+(ghost?0:r.turn*.22+r.dx*.007),-.42,.42)
+     const height=p.air*k*.9
      c.save()
      c.translate(X,Y)
-     if(!dropping)oval(c,0,scale*.075,scale*.66,scale*.57,'#0e1a383b')
-     if(dropping)c.globalAlpha=r.respawn
-     if(ghost)c.globalAlpha=.5
-     c.translate(0,-p.air*k*.8+(dropping?(1-r.respawn)**2*h*.84:0))
-     c.rotate(clamp(q.sy/k*.62+(ghost?0:r.turn*.15+r.dx*.007),-.55,.55)+(dropping?(1-r.respawn)*3:0))
-     c.scale(scale,scale*(1+.11*max(0,p.air-2)/4))
-     if(!ghost && !dropping && r.boost>0){
-       for(const side of [-.163,.163]){
-         fill(c,'#0de2ffac',side-.084,.38,side+.084,.38,side,.82+sin(r.clock*56)*.057)
-         fill(c,'#fffada',side-.055,.38,side+.055,.38,side,.64)
+     if(!dropping && !t.jumps.some(a=>q.d>a.pos && q.d<a.end)){
+       const shadowScale=size*clamp(1-p.air*.08,.38,1)
+       c.save();c.rotate(yaw)
+       oval(c,-size*.052+height*.31,size*.068,shadowScale*.61,shadowScale*.4,'#06112358')
+       oval(c,0,size*.074,shadowScale*.47,shadowScale*.31,'#0309168c')
+       if(!ghost && !p.air && (r.braking||abs(r.dx)>6)){
+         for(const side of [-1,1]){
+           const start=size*.37*side
+           fill(c,'#07111d66',start-size*.084,size*.28,start+size*.084,size*.28,start+size*.12-r.dx*2,size*1.35,start-size*.13-r.dx*2,size*1.35)
+         }
        }
+       c.restore()
      }
-     c.drawImage(ghost?phantom:car,-.5,-.59,1,1.18)
-     if(!ghost && r.braking){
-       c.fillStyle='#ff3b18'
-       c.fillRect(-.32,.37,.14,.044);c.fillRect(.18,.37,.14,.044)
+     if(dropping)c.globalAlpha=r.respawn
+     if(ghost)c.globalAlpha=.38
+     c.translate(0,-height+(dropping?(1-r.respawn)**2*h*.84:0))
+     if(dropping)c.rotate((1-r.respawn)*3)
+     if(!ghost&&!reduced.matches)c.rotate(r.turn*.024)
+     const pitch=waiting?.45:.49+(p.air&& !ghost?clamp(r.vy*.012,-.12,.15):0)
+     model(c,yaw,pitch,size,!ghost&&r.braking,!ghost&&!dropping&&r.boost>0,r.clock,ghost)
+     if(!ghost && settle>0){
+       for(let j=0;j<26;j++){
+         const side=(j%2?1:-1),x=side*size*(.35+(1-settle)*(.1+j*.018))
+         const y=size*(.28+(1-settle)*((j*7)%13)*.053)
+         fill(c,j%3?'#ffce4d':'#fffca4',x,y,x+2,y,x+side*7*settle,y+14*settle)
+       }
      }
      c.restore()
    }
@@ -412,6 +418,15 @@ function renderer(canvas,finishText) {
      const q=row(rows[count++],d,raise)
      q.gap=gap;q.ramp=ramp
    }
+   for(let i=count-2;i>=0;i--){
+     const a=rows[i]
+     const side=a.d%144===0?1:-1
+     if(a.d%72===0 && a.d>=0 && a.d<s+168){
+       c.globalAlpha=clamp((s+168-a.d)/36,0,.94)
+       turbine(a.x+side*35*a.sx,a.y+a.sy*35*side-7*a.k,a.k*.89,a.d*.811+(reduced.matches?0:r.clock*.63))
+     }
+   }
+   c.globalAlpha=1
    const show=replay(record,r.ticks,shadow) && shadow.s>=s-10 && shadow.s<s+172 && abs(shadow.s-s)+abs(shadow.x-x)>.92
    for(let i=count-2;i>=0;i--){
      const a=rows[i],b=rows[i+1],d=a.d
@@ -424,12 +439,20 @@ function renderer(canvas,finishText) {
        c.fillStyle='#4b7295';c.fillRect(a.x-k*3,a.y,k*6,h)
        c.fillStyle='#9fbac6';c.fillRect(a.x-k*3,a.y,k*2,h)
      }
-     strip(a,b,-12.65,12.65,'#30445a',1.45)
-     strip(a,b,-12.65,12.65,'#748aa0',.77)
+     strip(a,b,-12.65,12.65,'#192a44',1.72)
+     strip(a,b,-12.65,12.65,stripe?'#527091':'#8198aa',.77)
      strip(a,b,-12.65,12.65,stripe?'#fffefa':'#ff4126')
-     strip(a,b,-11.2,11.2,a.ramp?'#125678':(floor(d/10)&1)?'#505967':'#4e5766')
+     strip(a,b,-11.2,11.2,a.ramp?'#125678':(floor(d/12)&1)?asphalt:roadLight)
      strip(a,b,-11.25,-10.97,'#ffffe8')
      strip(a,b,10.97,11.25,'#ffffe8')
+     if(d<s+86){
+       strip(a,b,-10.93,-10.06,'#03193250')
+       strip(a,b,10.06,10.94,'#03193250')
+       if(d%12===0){
+         strip(a,b,-10.88,-10.25,'#bdeeff')
+         strip(a,b,10.25,10.88,'#bdeeff')
+       }
+     }
      const cp=t.checks.indexOf(d)
      if(cp===t.checks.length-1||d===0){
        for(let j=-10;j<10;j++)strip(a,b,j*1.1,(j+1)*1.1,(j&1)?'#fff':'#102035')
@@ -452,32 +475,37 @@ function renderer(canvas,finishText) {
      for(const pad of t.pads){
        if(d<pad.pos-10||d>=pad.pos)continue
        const x=pad.x
-       strip(a,b,x-3.7,x+3.7,'#ff760f')
+       strip(a,b,x-4.1,x+4.1,'#ffb01a5c')
+       strip(a,b,x-3.7,x+3.7,'#ff620f')
        strip(a,b,x-3.28,x+3.28,'#ffbf2f')
        if((pad.pos-d)%4<2)continue
        const u=a.x+x*a.sx,U=b.x+x*b.sx,v=a.y+x*a.sy,V=b.y+x*b.sy
        fill(c,'#fff',u-2.85*a.sx,v-2.85*a.sy,u,v-1.42*a.k,u+2.85*a.sx,v+2.85*a.sy,U+2.85*b.sx,V+2.85*b.sy,U,V-1.42*b.k,U-2.85*b.sx,V-2.85*b.sy)
      }
      if(cp>0&&d>s-3)arch(a,cp===t.checks.length-1,cp)
-     if(d%18===0){
+     if(d%24===0){
        const turn=at(t.curve,max(0,d+15))
        if(abs(turn)>.006)sign(a,turn>0?-13.7:13.7,turn>0?1:-1)
        else for(const side of [-1,1]){
          const x=a.x+side*12.3*a.sx,y=a.y+side*12.3*a.sy
-         c.fillStyle='#283952';c.fillRect(x-.12*a.k,y-a.k*4.8,a.k*.24,a.k*4.8)
-         fill(c,'#ff6117',x,y-a.k*4.8,x+side*3.2*a.k,y-a.k*4.2,x,y-a.k*3)
+         c.fillStyle='#24354c';c.fillRect(x-.14*a.k,y-a.k*4.8,a.k*.28,a.k*4.8)
+         const u=side*a.k
+         fill(c,'#122c47',x,y-u*side*4.8,x+u*1.13,y-a.k*4.5,x+u*1.13,y-a.k*.78,x,y-a.k*.25)
+         fill(c,'#1adaca',x,y-a.k*4.8,x+u*1.13,y-a.k*4.5,x+u*1.13,y-a.k*3.35,x,y-a.k*2.9)
+         fill(c,'#fff9e6',x,y-a.k*2.53,x+u*1.13,y-a.k*2.98,x+u*1.13,y-a.k*2.6,x,y-a.k*2.16)
        }
      }
      if(show && shadow.s>=d && shadow.s<b.d)carAt(row(live,shadow.s,0),shadow,true)
    }
    c.globalAlpha=1
-   if(r.boost>0 && !waiting && !r.respawn){
-     const glow=min(1,r.boost*6,(1.38-r.boost)*7)
+   c.fillStyle=shade;c.fillRect(0,0,w,h)
+   if(!reduced.matches && (r.boost>0 || force>.4) && !waiting && !r.respawn){
+     const glow=r.boost>0?min(1,r.boost*6,(1.38-r.boost)*7):force*.25
      c.globalAlpha=glow*.42;c.strokeStyle='#c2fbff';c.lineWidth=1.6
      c.beginPath()
      for(let j=0;j<20;j++){
        const side=j%2?1:-1
-       const rate=(j*.616+r.clock*2.7)%1
+       const rate=(j*.616+s*.045)%1
        const st=(j*.472)%1
        const x=w*(.5+side*(.21+rate*.32)),y=h*(.18+st*.7+rate*.175)
        c.moveTo(x,y);c.lineTo(x+w*side*.042,y+.061*h)
@@ -605,6 +633,15 @@ const styles=`
  .crush .cr-panel .cr-copy p{font-size:14px}
  .crush .cr-panel .cr-buttons button{padding:7px 10px}
 }
+.crush .cr-choices button,.crush .cr-stat,.crush .cr-route,.crush .cr-primary{border-radius:5px}
+.crush .cr-stat,.crush .cr-route{background:linear-gradient(120deg,#061321f7,#102743db);border:1px solid #cae9ff47;box-shadow:inset 3px 0 #23e6df,0 6px 16px #0b1d3233}
+.crush .cr-speed[data-hot=true]{box-shadow:inset 3px 0 #ffb31e,0 0 16px #ff8c233d}
+.crush .cr-primary{background:linear-gradient(105deg,#ffcc41,#ff9b0e);box-shadow:0 3px #bf5b13,0 8px 18px #41200440}
+.crush .cr-overline{font-variant-numeric:tabular-nums}
+.crush .cr-copy h2{letter-spacing:-.036em}
+.crush .cr-copy p{text-shadow:0 1px 5px #03142b}
+.crush .cr-choices button[aria-pressed=true]{background:#8fffee;box-shadow:inset 0 -3px #15b4ad}
+@container(min-width:745px){.crush .cr-panel:not(.cr-center){background:linear-gradient(102deg,#061221fa,#0a1e35d9 26%,#0a1e35aa 39%,#0a1e3500 58%)}}
 `
 function mark(index){return '<i class="cr-medal m'+index+'"></i>'}
 function clock(sec){

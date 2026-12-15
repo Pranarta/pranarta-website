@@ -16,6 +16,12 @@ const css=`
 .clairplay .cx-choice{background:#ffead2;min-height:220px;border-radius:22px;border:1px solid #331e200f;box-shadow:0 4px #dca76e;width:min(330px,31%);display:flex;gap:9px;align-items:center;justify-content:center;flex-direction:column;padding:21px 10px 24px;color:#522511}
 .clairplay .cx-oiseaux{background:#dceffc;box-shadow:0 4px #9dcadd;color:#144460}
 .clairplay .cx-fruits{background:#ffe5e1;box-shadow:0 4px #e9aa9f;color:#80281c}
+.clairplay .cx-choice{background-image:radial-gradient(ellipse at 38% 16%,#fff9,transparent 70%),linear-gradient(155deg,#fff1,transparent 65%,#96381213)}
+.clairplay .cx-choice>svg{filter:drop-shadow(0 3px 1px #5a310d2b)}
+.clairplay .cx-choice b{box-shadow:0 2px #44250f21,0 5px 10px -5px #3c201334}
+.clairplay .cx-play .cb-sheet,.clairplay .cx-result{background-image:linear-gradient(155deg,#fffdf5,#fff6dc);box-shadow:inset 0 2px white,0 3px #d8c8a9,0 7px 10px -5px #5139152b}
+.clairplay .cb-keys button:enabled{background-image:linear-gradient(155deg,#fff,#faf8f0);box-shadow:inset 0 2px white,0 2px #bcc5b8,0 4px 4px -2px #11362d2b}
+.clairplay .cx-form .cb-go{background:linear-gradient(#16735c,#084a3b);box-shadow:0 2px #062d27}
 .clairplay .cx-choice strong{font-size:1.34em}
 .clairplay .cx-choice b{font-size:1em;display:inline-flex;align-items:center;gap:7px;background:white;border-radius:26px;padding:10px 20px;margin-top:8px}
 .clairplay .cx-choice b svg{width:18px;height:18px}

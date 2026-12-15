@@ -1,5 +1,5 @@
 import { drawCastle, prepareCastleArt } from "./castle-art.mjs?v=5";
-import { drawActor, portrait } from "./castle-actors.mjs?v=5";
+import { drawActor, portrait } from "./castle-actors.mjs?v=6";
 import { drawCrystal, drawRaiderPath, drawAllyInsignia } from "./defense-art.mjs?v=6";
 import { predictMovement } from "./movement.mjs?v=5";
 

@@ -200,7 +200,10 @@ h1 span {
     transform 0.2s;
 }
 .primary {
-  background: linear-gradient(135deg, #e6c994, #bd9b64);
+  background: linear-gradient(110deg, transparent 10%,#fffae252 23%,transparent 42%),
+    linear-gradient(#ffe4aa,#e0bd79 53%,#d1a35c 54%,#edcb84);
+  box-shadow:inset 0 0 0 2px #8f663744,inset 0 2px #fff3bb,0 3px #71481f,0 6px 12px #020e1a55;
+  text-shadow:0 1px #fff7c975;
   border-color: #ebd3a5;
   color: #16252b;
 }
@@ -278,7 +281,8 @@ h2 {
   margin: 25px 0;
 }
 .class-card {
-  background: #0b1d25;
+  background: radial-gradient(ellipse at 50% 23%,#24434d,#0c212a 63%,#091822);
+  box-shadow: inset 0 1px #fff1,0 4px 8px #0108113d;
   border: 1px solid #cdbf942b;
   padding: 20px 14px;
   color: #c3d0ca;
@@ -293,7 +297,18 @@ h2 {
     color-mix(in srgb, var(--hero) 15%, #0b1d25),
     #0b1d25
   );
-  box-shadow: inset 0 0 25px #b4f3d307;
+  box-shadow: inset 0 0 25px #b4f3d317,0 4px 12px #02091273;
+}
+.class-card.selected::after {
+  content: ""; position:absolute; inset:3px; pointer-events:none;
+  background:linear-gradient(135deg,var(--hero) 7px,transparent 7.5px),
+    linear-gradient(-45deg,var(--hero) 7px,transparent 7.5px);
+  border:1px solid color-mix(in srgb,var(--hero) 27%,transparent);
+}
+.class-card.selected .hero-portrait{filter:drop-shadow(0 3px 11px color-mix(in srgb,var(--hero) 50%,transparent))}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .class-card .hero-portrait {transition:transform .19s ease-out}
+ .class-card:hover .hero-portrait {transform:translateY(-3px)}
 }
 .class-card .rune {
   display: block;
@@ -320,7 +335,7 @@ h2 {
   font-size: 12px;
   line-height: 1.5;
   margin: 0;
-  color: #a8bab7;
+  color: #c3d6d2;
 }
 .identity {
   display: flex;

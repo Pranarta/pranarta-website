@@ -15,9 +15,19 @@
       padding: 24px; background: linear-gradient(180deg,#07182769,#03131cbb 60%,#051626e6),url(./aube.jpg) center/cover no-repeat; }
     #loading[hidden], [hidden] { display: none !important }
     #loading img { width: 82px; margin: 0 auto 14px; }
-    h1 { font: 500 clamp(2.3rem, 6vw, 4.4rem)/1.05 Georgia, serif; margin: 0 0 16px; color:#ffeec9; text-shadow: 0 3px 15px #031926; }
+    h1 { font: 500 clamp(2.3rem, 6vw, 4.4rem)/1.05 Georgia, serif; margin: 0 0 16px; color:#fff1cd; text-shadow: 0 2px #845027,0 5px 14px #031722; }
     #status { margin: 4px auto 16px; max-width: 34rem; line-height: 1.5; color: #dae4d8; }
-    progress { display: block; width: min(17rem,80vw); height: 6px; margin: 0 auto; accent-color: #ffd187; }
+    #subtitle,#status{text-shadow:0 2px 6px #04121f}
+    #loading::before {
+      content:"";justify-self:center;width:clamp(34px,7vh,62px);aspect-ratio:1;margin-bottom:16px;
+      clip-path:polygon(50% 0,85% 43%,50% 100%,15% 43%);
+      background:conic-gradient(from 0deg at 50% 43%,#56dab0 0 25%,#12655e 25% 50%,#2da285 50% 75%,#c4ffe4 75%);
+    }
+    progress { display:block;width:min(17rem,80vw);height:8px;margin:0 auto;accent-color:#ffd187;appearance:none;border:1px solid #bc9e6d;background:#09202a;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0006 }
+    progress::-webkit-progress-bar { background:#09202a }
+    progress::-webkit-progress-value { background:linear-gradient(#fff6bd,#d19c51);border-radius:8px }
+    progress::-moz-progress-bar { background:linear-gradient(#fff6bd,#d19c51) }
+    @media(max-height:385px){#loading::before{display:none}#loading{padding:10px 12px 30px}h1{font-size:clamp(1.7rem,5vw,2.7rem);margin-bottom:5px}}
     button, a { color: #f5e7b2; font: inherit; }
     button { background: #213b37; border: 1px solid #998e64; padding: .5rem 1rem; cursor: pointer; }
     #credits { position: absolute; right: 1rem; bottom: .75rem; color: #bfd0c7; font-size: .875rem; }

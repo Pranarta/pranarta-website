@@ -1,4 +1,4 @@
-export const limits={sudoku:1500,clairbois:200,kart:10000,crash:30000,code:1600,handpan:75,backgammon:3500,entrelacs:10000,emporium:999999,sprint:1000,ricochet:999999,pomme:999999,prisme:999999,chrono:999999}
+export const limits={orbites:6000,sudoku:1500,clairbois:200,kart:10000,crash:30000,code:1600,handpan:75,backgammon:3500,entrelacs:10000,emporium:999999,sprint:1000,ricochet:999999,pomme:999999,prisme:999999,chrono:999999}
 export const players=new Map(),matches=new Map(),best=new Map()
 export let me=''
 const key='jeux:session:v2'

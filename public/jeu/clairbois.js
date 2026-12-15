@@ -7,7 +7,13 @@ import {button,icon,keyboard,styles} from './clair/view.js'
 const css=`
 .clairplay .cb-tools{margin:0 auto 15px}
 .clairplay .cb-tools .cb-button{padding:.61em .85em}
-.clairplay .cb-board{padding:clamp(14px,2.4cqw,26px)}
+.clairplay .cb-board{
+ padding:clamp(14px,2.4cqw,26px);
+ background:repeating-linear-gradient(3deg,transparent 0 5px,#9c65200a 6px 7px),linear-gradient(141deg,#fffdf0,#fbf2da);
+ box-shadow:inset 0 2px #fffdf9,0 3px #cab694,0 10px 16px -10px #684a1f61;
+}
+.clairplay .cb-score,.clairplay .cb-prompt .cb-warm{background-image:linear-gradient(#fff1a7,#ffcc65);box-shadow:inset 0 1px 1px #fff7ce,0 2px #d39939}
+.clairplay .cb-tools .cb-button,.clairplay .cb-keys button:enabled{background-image:linear-gradient(155deg,#fff,#faf8f0);box-shadow:inset 0 2px white,0 2px #bcc5b8,0 4px 4px -2px #11362d2b}
 .clairplay .cb-board-head{align-items:center;margin-bottom:12px}
 .clairplay .cb-board-head h2{color:var(--ink);margin:0;letter-spacing:-.03em}
 .clairplay .cb-score{min-width:5.2em;font-size:1.13em;font-weight:730;text-align:center;padding:9px 14px;color:#422403;background:#ffdd91;border-radius:22px;font-variant-numeric:tabular-nums}
@@ -21,9 +27,9 @@ const css=`
 .clairplay .cb-space span{font-size:calc(var(--unit) * .68);font-weight:770;line-height:1}
 .clairplay .cb-space span:empty{border-bottom:2px solid currentColor;width:58%;opacity:.49;height:67%}
 .clairplay .cb-space b{font-size:clamp(.95rem,calc(var(--unit) * .4),1.22em);font-variant-numeric:tabular-nums;font-weight:610;line-height:1}
-.clairplay .cb-space.cb-known{background:linear-gradient(145deg,#fff3d4,#ffdf9f);border-color:#e4c28b;box-shadow:0 3px 0 #d2a35d;color:#492610}
+.clairplay .cb-space.cb-known{background:linear-gradient(145deg,#fff6d8,#ffdc90);border-color:#e4c28b;box-shadow:inset 0 2px #fff9d6,0 3px #c69248,0 5px 4px -1px #6b411931;color:#492610;text-shadow:0 1px #fff6cf}
 .clairplay .cb-space.cb-same{background:var(--tint);box-shadow:0 0 0 2px var(--accent);border-color:transparent;color:var(--accent)}
-.clairplay .cb-space.cb-picked{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 3px 0 #143429,0 0 0 2px white,0 0 0 4px var(--accent)}
+.clairplay .cb-space.cb-picked{background:linear-gradient(157deg,#217c61,#084c41);border-color:var(--accent);color:white;box-shadow:inset 0 1px #95d1af82,0 3px 0 #143429,0 0 0 2px white,0 0 0 4px var(--accent)}
 .clairplay .cb-space.cb-reveal{animation:cb-turn .26s ease-out}
 @keyframes cb-turn{0%{transform:rotateX(75deg)}70%{transform:rotateX(-10deg)}}
 .clairplay .cb-mark{font-size:calc(var(--unit)*.7);font-weight:700}

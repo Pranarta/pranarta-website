@@ -3,7 +3,7 @@ const slot = params.get("slot");
 const personal = /^[a-f0-9]{32}$/.test(slot) ? ":" + slot : ":guest";
 import { RETINUE, normalizeRetinue } from "./retinue.mjs?v=6";
 import { keyAction } from "./keyboard.mjs?v=6";
-import { createWorld } from "./castle-world.mjs?v=6";
+import { createWorld } from "./castle-world.mjs?v=7";
 import { createSolo, resumeSolo, advanceSolo, soloAction } from "./solo.mjs?v=6";
 const $ = (id) => document.getElementById(id);
 // Keep the portal and its fullscreen owner intact when returning to Adventure.

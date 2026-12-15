@@ -1,6 +1,15 @@
 const css=`
 .nova{position:relative;isolation:isolate;overflow:hidden;padding:clamp(18px,3vw,54px);max-width:1170px;margin:auto;color:white;background:radial-gradient(ellipse at 68% 0%,#6b3abd99,transparent 58%),linear-gradient(133deg,#171735,#261853 54%,#12172f);border-radius:24px;min-height:min(700px,calc(100dvh - 160px));display:grid;align-content:center;container-type:inline-size}
-.nova:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(#fff7 1px,transparent 1.2px),radial-gradient(#fff3 1px,transparent 1px);background-size:101px 113px,56px 49px;background-position:13px 15px,0 30px}
+.nova:before{content:"";position:absolute;inset:0;z-index:-1;background:
+ radial-gradient(ellipse 32% 67% at -6% 40%,#2582c575,transparent 86%),
+ radial-gradient(ellipse 50% 49% at 45% -13%,#8649ea95,transparent),
+ radial-gradient(ellipse 57% 47% at 18% 114%,#ea46975c,transparent),
+ radial-gradient(ellipse 60% 70% at 111% 100%,#224ebb73,transparent),
+ linear-gradient(147deg,#0b0c2e93,#2a175c55 54%,#12172f)}
+.nova .stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.nova .moon{position:absolute;left:1.75%;bottom:8%;width:clamp(58px,10.5cqw,180px);height:auto;pointer-events:none;z-index:-1}
+@container(max-width:750px){.nova .moon{top:2%;left:-4%;bottom:auto;opacity:.72}}
+@container(max-width:440px){.nova .moon{top:6.5%;left:.6%;width:11cqw;opacity:.76}}
 .nova .lens{max-width:915px;margin:auto;width:100%;display:grid;grid-template-columns:1.26fr 1fr;gap:6%}
 .nova .machine,.nova .history{text-align:center;min-width:0}.nova .machine{display:grid;justify-items:center;gap:19px;align-content:center;padding:12px 0}
 .nova h2{font:normal clamp(40px,6cqw,65px)/1 Lilita,Outfit;color:#fff4f8;letter-spacing:-.03em;text-shadow:0 4px #a84fad}
@@ -19,6 +28,49 @@ const css=`
 .nova .hint{min-height:36px;line-height:1.1}
 .nova .math span{white-space:nowrap}
 .nova .how{display:none;align-self:center;text-wrap:balance;font-weight:600}
+.nova h2{text-shadow:0 1px #ffbfea,0 3px #cc66c6,0 5px #813ba3,0 8px 12px #0e052c77}
+.nova .spark{text-shadow:0 1px #ffa141,0 3px #e9752b,0 5px #a84344,0 8px 12px #0e052c77}
+.nova .history{
+ background:linear-gradient(139deg,#372470de,#161338e6 37%,#101135e8);
+ border-color:#bfabff58;box-shadow:inset 0 1px #f4edff21,0 3px 0 #090a2875,0 14px 28px -14px #06061a80
+}
+.nova .socket{
+ background:linear-gradient(174deg,#6453a0,#443582 50%,#302566);
+ box-shadow:inset 0 2px 1px #c5bfff8a,inset 0 -2px #6355a470,0 5px 0 #261451,0 7px 0 #150d36,0 10px 12px #0907256e
+}
+.nova .math{background:linear-gradient(110deg,#130e37,#221355);box-shadow:inset 0 2px 5px #0d052f80,0 1px #e8d5ff3d;text-shadow:0 0 12px #ffb34255}
+.nova .slot{color:#f5edff;text-shadow:0 1px 2px #090324}
+.nova .slot:disabled{opacity:1}
+.nova .slot.current{color:#ffe27d}
+.nova .slot.current .chip{box-shadow:0 0 19px #ffcb5085,inset 0 3px 6px #05012066}
+.nova .chip:not([data-v="0"]){
+ background:radial-gradient(ellipse 39% 20% at 36% 15%,#fffc,#fff4 46%,transparent 93%),
+ radial-gradient(ellipse 44% 15% at 59% 92%,#ffefa566,transparent),
+ radial-gradient(circle at 48% 31%,transparent 49%,#120c4470 72%,#ffffff73 83%,#1707298c 90%),var(--tone);
+ box-shadow:inset .6px 1.5px 2px #fffd,inset -2px -3px 6px #0f092c66,0 2px 2px #090323a6,0 4px 5px #0c082b80;
+ text-shadow:0 1px 2px #0c0a3de6,0 0 4px #1506259c;font-weight:850;
+}
+.nova .chip[data-v="1"]{--tone:#ffb20a;color:#402000;text-shadow:0 1px #fff3bb}
+.nova .chip[data-v="4"]{--tone:#10a96e}
+.nova .chip[data-v="6"]{--tone:#00a0bc}
+.nova .chip[data-v="0"]{background:radial-gradient(circle at 50% 135%,#39266f,#160e3a 75%);box-shadow:inset 0 3px 7px #050321cc,0 1px 1px #c9aaff4d}
+.nova .machine .chip:not([data-v="0"]):before{
+ content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;
+ background:radial-gradient(ellipse at 18% 44%,#fff5,transparent 12%),radial-gradient(ellipse 8% 6% at 68% 16%,#fffd,transparent)
+}
+.nova .track{box-shadow:inset 0 1px 3px #0402226b,0 1px #c5b8ff16}
+.nova .track:first-child:not(.empty){background:linear-gradient(98deg,#4c3a8680,#31225f);box-shadow:inset 0 1px #fff1}
+.nova .pill{background:linear-gradient(#fff2,#fff1);box-shadow:inset 0 1px #fff1,0 2px 0 #0f0b2f80}
+.nova .pill.check{background:linear-gradient(#fff5a2,#ffdb5e 55%,#ffc744);box-shadow:inset 0 2px #fff7bc,0 2px #bb6b19,0 5px 9px #0e042963}
+.nova .hint{color:#ffe7a4}
+@media(prefers-reduced-motion:no-preference){
+ .nova .pads .chip{transition:filter .15s,transform .15s}
+ .nova .chip.drop{animation:nova-drop .24s cubic-bezier(.25,.65,.31,1)}
+ .nova .track.arrived{animation:nova-arrive .25s ease-out}
+ @media(hover:hover){.nova .pads .chip:hover{transform:translateY(-3px)}}
+}
+@keyframes nova-drop{0%{transform:translateY(-24%) scale(.6);opacity:.2}63%{transform:translateY(3%) scale(1.09,.94)}85%{transform:scale(.97,1.03)}}
+@keyframes nova-arrive{from{transform:translateY(-7px);opacity:.25}}
 .stage.is-full .nova{
  width:100%;max-width:none;border-radius:0;padding:clamp(10px,2.4vw,36px);
  min-height:var(--game-h);align-content:stretch;grid-template-rows:1fr
@@ -102,6 +154,17 @@ const css=`
  .stage.is-full .nova .machine{gap:4px}
 }
 `
+// One static star field per module. Keep game randomness independent from the scenery.
+const stars=Array.from({length:138},(_,i)=>{
+ const x=(i*947+87)%1200, y=(i*i*31+29*i+79)%800
+ return i%12 ? '<circle cx="'+x+'" cy="'+y+'" r="'+(.55+i%5*.19)+'" opacity="'+(.25+i%4*.14)+'"/>' :
+ '<path d="M'+x+' '+y+'l1 -5 1 5 4 1 -4 1 -1 5 -1 -5 -4 -1Z" opacity=".8"/>'
+}).join('')
+const sky='<svg aria-hidden="true" class="stars" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="#eee7ff">'+stars+'</svg>'+
+ '<svg aria-hidden="true" class="moon" viewBox="0 0 160 110"><defs><radialGradient id="nova-shade" cx=".28" cy=".2" r=".83"><stop stop-color="#ffce91"/><stop offset=".31" stop-color="#ef849c"/><stop offset=".58" stop-color="#b35cbb"/><stop offset=".84" stop-color="#372570"/><stop offset="1" stop-color="#151744"/></radialGradient></defs>'+
+ '<g transform="rotate(-23 80 55)"><ellipse cx="80" cy="55" rx="76" ry="14" stroke="#fddcaa" stroke-width="2" fill="none" opacity=".56"/><circle cx="80" cy="55" r="39" fill="url(#nova-shade)"/>'+
+ '<path d="M4 55a76 14 0 1 0 152 0 M14 55a66 10 0 1 0 132 0" fill="none" stroke="#ffe0a6" stroke-width="2" opacity=".73"/></g></svg>'
+
 export function grade(secret,guess){
  let exact=0,total=0
  const a=[0,0,0,0,0,0,0],b=[...a]
@@ -123,6 +186,8 @@ export function mount(root,api){
  const chip=(v,tag='span')=>`<${tag} class="chip" data-v="${v}">${v||'·'}</${tag}>`
  const points=()=>Math.max(50,1600-s.log.length*150-200*s.hints)
  const won=()=>s.done&&s.log.at(-1)?.exact===4
+ root.innerHTML=`<style>${css}</style><div class="nova">${sky}<div class="lens"></div></div>`
+ const lens=root.querySelector('.lens')
  function render(note=''){
   api.save(s)
   const clues=[
@@ -131,7 +196,7 @@ export function mount(root,api){
   const revealed=1+s.hints
   const score=s.done?s.final:points()
   const msg=s.done?(won()?t('Code déchiffré !','Code cracked!'):t('Le code était…','The code was…')):t('Trouve le code à quatre chiffres. Les répétitions sont possibles.','Crack the four-digit code. Digits can repeat.')
-  root.innerHTML=`<style>${css}</style><div class="nova"><div class="lens"><section class="machine"><h2>Code <span class="spark">Nova</span></h2>
+  lens.innerHTML=`<section class="machine"><h2>Code <span class="spark">Nova</span></h2>
   <p>${msg}</p><div class="math" aria-live="polite">${clues.slice(0,revealed).map(x=>`<span>${x}</span>`).join(' · ')}</div>
   <div class="socket">${(s.done?secret:s.row).map((v,i)=>`<button class="slot ${s.pos===i&&!s.done?'current':''}" data-slot="${i}" aria-pressed="${s.pos===i&&!s.done}" aria-label="${sym[i]} · ${v||t('vide','empty')}" ${s.done?'disabled':''}>${chip(v)}${sym[i]}</button>`).join('')}</div>
   ${s.done?`<h3>${score} pts</h3><button class="pill check" data-act="again">${api.seed?t('Voir les défis','View challenges'):t('Autre code','New code')}</button>`:`<div class="pads">${[1,2,3,4,5,6].map(v=>chip(v,'button')).join('')}</div>
@@ -142,11 +207,12 @@ export function mount(root,api){
   <div class="sub"><span style="color:#69f7c4">✓ ${t('Bien placés','Correct place')}</span>　<span style="color:#ffdc7f">↔ ${t('Mal placés','Wrong place')}</span></div>
   <div class="line">${Array.from({length:8},(_,i)=>{const a=s.log[s.log.length-1-i]
    return `<div class="track ${a?'':'empty'}"><div class="guess">${(a?.vals||[0,0,0,0]).map(v=>chip(v)).join('')}</div><div class="result">${a?`<b>✓ ${a.exact}</b><span>↔ ${a.mis}</span>`:'—'}</div></div>`
-  }).join('')}</div><p class="sub">${t('Chaque chiffre est compté une seule fois. Un essai manqué coûte 150 points.','Each digit counts once. A failed guess costs 150 points.')}</p></section></div></div>`
+  }).join('')}</div><p class="sub">${t('Chaque chiffre est compté une seule fois. Un essai manqué coûte 150 points.','Each digit counts once. A failed guess costs 150 points.')}</p></section>`
  }
  function act(action){
  if(action==='again'){if(api.seed){location.hash='matches';return} s=create();secret=code(s.seed);render();return}
  if(s.done)return
+ const slot=s.pos
  let message=''
  if(action==='ok'){
   if(s.row.includes(0))return
@@ -162,6 +228,8 @@ export function mount(root,api){
  if(s.row.includes(0)){const next=s.row.findIndex((v,i)=>!v&&i>s.pos);s.pos=next<0?s.row.indexOf(0):next}
  api.sound('tap')}
  render(message)
+ if(/^[1-6]$/.test(action))root.querySelector('[data-slot="'+slot+'"] .chip').classList.add('drop')
+ if(action==='ok')root.querySelector('.track').classList.add('arrived')
  }
  const click=e=>{const b=e.target.closest('button');if(!b)return
  if(b.dataset.slot!=null){s.pos=+b.dataset.slot;render()}else act(b.dataset.act||b.dataset.v)}

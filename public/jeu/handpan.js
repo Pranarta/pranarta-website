@@ -135,7 +135,8 @@ function drawPan(canvas) {
   oval(1,'#181e22');oval(.992,copper);oval(.982,'#3b2e2c');oval(.978,'#14191f');
   oval(.962,linear([[.05,'#152126'],[.31,'#c4c6bf'],[.48,'#32383a'],[.6,'#909b99'],[.78,'#14191b']]));
   oval(.957,'#131d21');
-  oval(.949,radial(.949,[[0,'#94b2bc'],[.15,'#618592'],[.4,'#405e69'],[.69,'#28414c'],[.9,'#0f1b22'],[.98,'#111821'],[1,'#080e10']],-.55,-.58));
+  oval(.949,radial(.949,[[0,'#d7f0e2'],[.15,'#7eb4bb'],[.4,'#346378'],[.69,'#173648'],[.9,'#0a1a28'],[.98,'#101722'],[1,'#080e10']],-.54,-.58));
+  oval(.944,radial(.944,[[0,'#ffb76573'],[.19,'#dc814930'],[.43,'#c1644700']],.64,.52));
   // Anisotropic reflections on brushed blue steel.
   if (ctx.createConicGradient) {
     const sheen=ctx.createConicGradient(-.52,0,0);
@@ -151,6 +152,33 @@ function drawPan(canvas) {
     const r=Math.sqrt(rand())*.936, angle=rand()*TAU;
     ctx.beginPath();ctx.arc(r*Math.cos(angle),r*Math.sin(angle),.002+rand()*.015,0,TAU);
     ctx.strokeStyle=rand()<.5?'#bce3f712':'#07091010';ctx.lineWidth=.0018;ctx.stroke();
+  }
+  // Brass rim and engraved leaves between the eight outer notes.
+  oval(.937,copper,1,.012);
+  oval(.942,'#ffeeb795',1,.003);
+  oval(.971,copper,1,.005);
+  for(let i=0;i<8;i++){
+    ctx.save();ctx.rotate(i*Math.PI/4);
+    ctx.strokeStyle=copper;
+    for (const sign of [-1,1]){
+      ctx.save();ctx.scale(sign,1);
+      ctx.beginPath();ctx.moveTo(0,-.389);
+      ctx.bezierCurveTo(.12,-.556,-.005,-.646,0,-.798);
+      ctx.bezierCurveTo(.018,-.647,.163,-.522,0,-.389);
+      ctx.lineWidth=.004;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(.01,-.678);
+      ctx.quadraticCurveTo(.015,-.802,.126,-.86);
+      ctx.quadraticCurveTo(.055,-.85,.022,-.767);
+      ctx.lineWidth=.003;ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath();ctx.moveTo(0,-.398);ctx.lineTo(0,-.633);
+    ctx.strokeStyle='#ffdc9b95';ctx.lineWidth=.003;ctx.stroke();
+    for(let n=0;n<3;n++){
+      ctx.beginPath();ctx.arc(0,-.461-n*.047,.013-n*.003,0,TAU);
+      ctx.fillStyle='#ffdf9bd1';ctx.fill();
+    }
+    ctx.restore();
   }
   // Inlaid arcs, pairs of hairlines and tiny lozenges.
   oval(.926,'#dfbe884a',1,.002);
@@ -174,17 +202,24 @@ function drawPan(canvas) {
     const u=.58*Math.cos(a)+.72*Math.sin(a),v=.72*Math.cos(a)-.58*Math.sin(a);
     oval(1.11,radial(1.11,[[0,'#00000000'],[.73,'#00000000'],[.84,'#12233366'],[.91,'#03091266'],[1,'#00000000']]));
     oval(1.005,linear([[0,'#0e1114'],[.34,'#1d3039'],[.57,'#375059'],[1,'#c2d3d5']],-u,-v));
-    oval(.979,linear([[0,'#13232b'],[.24,'#1f3641'],[.46,'#577686'],[.75,'#648796'],[.9,'#9bb2b4'],[1,'#d7c6a9']],-u,-v));
+    oval(.979,linear([[0,'#091625'],[.24,'#132d42'],[.46,'#527c8e'],[.75,'#679ca7'],[.9,'#dcceaf'],[1,'#ffe1a3']],-u,-v));
     oval(.978,radial(.98,[[0,'#071c29d1'],[.55,'#081621a3'],[.8,'#22374245'],[1,'#1e2d3300']],-.25*u,-.25*v));
     oval(.84,'#081e2640',1,.012);
     oval(.81,'#dee8dc35',1,.006);
     oval(.665,linear([[0,'#161d22'],[.38,'#384a53'],[.73,'#83979a'],[1,'#e8ddbe']],-u,-v));
     oval(.645,linear([[0,'#e2d4b8'],[.18,'#8ba2aa'],[.57,'#354950'],[.84,'#142025'],[1,'#212b31']],-u,-v));
-    oval(.61,radial(.61,[[0,'#152b36'],[.6,'#1c3543'],[.84,'#233c47'],[1,'#172933']],-.17*u,-.17*v));
+    oval(.61,radial(.61,[[0,'#305063'],[.6,'#113046'],[.84,'#0f2736'],[1,'#081827']],-.23*u,-.23*v));
     oval(.605,radial(.605,[[0,'#dbf2ed1c'],[.71,'#ffffff00'],[1,'#010b11a0']],-.37*u,-.37*v));
+    const gold=linear([[0,'#a85b25'],[.15,'#f9d991'],[.37,'#a87245'],[.51,'#764724'],[.74,'#fac482'],[.93,'#fff3b9'],[1,'#89512c']],-u,-v);
+    oval(.977,gold,1,.012);
+    oval(.657,gold,1,i ? .018 : .043);
+    oval(.689,'#0a171e9c',1,.013);
+    oval(.534,'#ecc18145',1,.006);
     if(!i){
       oval(.947,'#f7d599c9',1,.022);oval(.90,'#fff5b694',1,.005);
       oval(.73,'#ddb982bd',1,.012);
+      ctx.setLineDash([.009,.045]);
+      oval(.821,gold,1,.102);ctx.setLineDash([]);
     }
     ctx.restore();
   });
@@ -256,7 +291,7 @@ const STYLE=`
 .panmusic .pm-pad kbd {font:inherit;color:#ffe0a6;font-size:clamp(.75rem,2.95cqw,1.08rem);font-weight:600;}
 .panmusic .pm-pad:focus-visible {outline-color:#fff8df}
 .panmusic .pm-pad:before,.panmusic .pm-pad:after{content:'';position:absolute;inset:3%;border-radius:inherit;opacity:0;pointer-events:none}
-.panmusic .pm-pad:before{background:radial-gradient(#48332688,#ef9a3890 58%,#ffb0425e 75%,transparent);box-shadow:0 0 6px 3px #ffcf832b,inset 0 0 5px #ffe0ac}
+.panmusic .pm-pad:before{background:radial-gradient(#48332622,#ce78144d 39%,#ffbf638c 56%,#ffe4a8cc 63%,#ffb04250 71%,transparent);box-shadow:0 0 14px 5px #ffcf8347,inset 0 0 5px #ffe0ac}
 .panmusic .pm-pad:after{border:3px solid #fff4c6}
 .panmusic .pm-pad.pm-lit:before{animation:pmBell .55s both}
 .panmusic .pm-pad.pm-lit:after{animation:pmWave .6s both}
@@ -319,6 +354,19 @@ const STYLE=`
 .panmusic .pm-seq span.pm-filled{background:#cce9df;color:#16514b;box-shadow:0 2px #94cfc0}
 .panmusic .pm-seq span.pm-next{outline:2px solid #202021}
 .panmusic .pm-seq span.pm-fail{background:#ffdfd2;color:#8f260b;box-shadow:0 2px #efb397}
+.panmusic .pm-steel{box-shadow:0 5px 3px -1px #0e141b,0 13px 15px -6px #0d202f61,0 28px 42px -18px #12273266}
+.panmusic .pm-tabs,.panmusic .pm-pages{box-shadow:inset 0 1px 3px #43331f3d;background:#ede9df}
+.panmusic :is(.pm-tabs,.pm-pages) button[aria-pressed=true],.panmusic .pm-btn:not(.pm-rec,.pm-active){
+ background:linear-gradient(167deg,#335567,#163548 58%,#102839);
+ box-shadow:inset 0 1px 1px #ffffff57,0 2px #091c25,0 3px 7px #1c23283d;
+}
+.panmusic input[type=range]{accent-color:#165769}
+.panmusic .pm-title{color:#193747}
+.panmusic .pm-board,.panmusic .pm-game{background:linear-gradient(150deg,#fffefa,#f8f6f0);box-shadow:inset 0 1px white,0 2px #d9d4c8,0 7px 13px -7px #31261736}
+.panmusic button.pm-step{box-shadow:inset 0 1px 2px #0e212c32,0 1px #fff}
+.panmusic button.pm-step[aria-pressed=true]{background:linear-gradient(#269786,#0c655c);box-shadow:inset 0 1px #b4fffba1,0 2px #0b403f}
+.panmusic button.pm-step.pm-on[aria-pressed=true]{background:linear-gradient(#ffab52,#df4918);box-shadow:0 1px #882f0b,0 0 7px #ffa34c91}
+.panmusic .pm-btn.pm-rec:not([aria-pressed=true]){background:linear-gradient(#ffeede,#ffd4b9);box-shadow:0 2px #dda888;color:#902c0e}
 @media (hover:hover) {
  .panmusic .pm-pad:not([aria-disabled=true]):hover:before{opacity:.3}
  .panmusic button.pm-step:hover{outline:2px solid #156d68;outline-offset:-2px}

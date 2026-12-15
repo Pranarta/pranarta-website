@@ -223,6 +223,15 @@ function landscape(c,side,stage){
   const rng=generator(750123+stage*193),p=palettes[stage],left=-side,right=W+side,total=W+side*2;
   c.fillStyle=shade(c,0,500,p.slice(0,5));c.fillRect(left,0,total,H);
   aura(c,530,301,228,'#ffd7aa63');
+  // Arcs of light fade into the sky behind the glass. Part of the static cache.
+  for(let n=0;n<3;n++){
+    const y=n*82;
+    c.beginPath();c.moveTo(left,y+90);
+    c.bezierCurveTo(W*.24,y+280,W*.77,y-100,right,y+24);
+    c.bezierCurveTo(W*.42,y-10,W*.26,y+246,left,y+130);
+    c.fillStyle=shade(c,y,198,['#75c6ff08',n===1?'#87ffd634':'#9ae6ff25','#e4caff00']);
+    c.fill();
+  }
   for(let i=0;i<230;i++){
     const x=rng()*total+left,y=rng()*366,r=rng()*1.7+.3;
     c.globalAlpha=.22+rng()*.75;
@@ -234,6 +243,11 @@ function landscape(c,side,stage){
   aura(c,mx,my,126,'#ffecb3ac');
   circle(c,mx,my,57,'#fff0c172');
   circle(c,mx,my,50,shade(c,my-50,100,['#fffce2',p[4],'#ffb585']));
+  c.save();c.translate(mx,my);c.rotate(-.27);
+  c.beginPath();c.ellipse(0,0,82,13,0,-.55,Math.PI+.55);
+  c.lineWidth=4;c.strokeStyle='#ffedb69c';c.stroke();
+  c.beginPath();c.ellipse(0,0,90,16,0,-.68,Math.PI+.68);
+  c.lineWidth=1;c.strokeStyle='#fff7e2bb';c.stroke();c.restore();
   for(let i=0;i<9;i++){
     const a=TAU*rng(),r=rng()*39;
     circle(c,mx+Math.cos(a)*r,my+Math.sin(a)*r,2+rng()*7,'#ffbe781f');
@@ -300,27 +314,44 @@ function landscape(c,side,stage){
 function tile(c,brick,stage){
   const {x,y,tint,special}=brick;
   const i=(tint+stage*2)%6;
-  box(c,x-1,y+2,BW+2,BH+3,9,'#130d4277');
-  box(c,x,y,BW,BH+2,8,borders[i]);
-  box(c,x,y,BW,BH-2,8,faces[i]);
-  box(c,x+1,y+1,BW-2,13,7,'#fffcf327');
-  box(c,x+4,y+1,BW-8,3,2,'#fff7e987');
-  box(c,x+4,y+5,9,3,2,'#ffffff6b');
+  const tone=faces[i],edge=borders[i];
+  c.save();c.translate(x,y);
+  box(c,-1,3,BW+2,BH+3,9,'#0c0e446e');
+  box(c,-.8,-1,BW+1.6,BH+3,9,'#0c103789');
+  box(c,0,0,BW,BH+1,8,shade(c,0,29,['#fff9ec',tone,edge,'#240e58']));
+  box(c,.7,.5,BW-1.4,BH-2,7.5,shade(c,0,26,['#fff9df',tone,edge,tone]));
+  shape(c,'#f8f6ff42',[2,7,8,2,54,2,60,7,53,9,9,9]);
+  shape(c,'#f1ffff55',[2,7,8,10,8,18,3,23,2,20]);
+  shape(c,'#2d124856',[60,7,54,10,54,18,59,23,60,20]);
+  box(c,6,5,BW-12,16,4,shade(c,5,16,[tone,edge,tone]));
+  c.beginPath();c.roundRect(2,1,BW-4,BH-4,6);c.clip();
+  shape(c,'#fff9ef3a',[-2,1,65,1,65,8,-2,15]);
+  shape(c,'#ffffff20',[12,0,27,0,11,26,-4,26]);
+  line(c,7,2,54,2,1.8,'#fff9dfdb');
+  line(c,10,23,48,23,1.1,'#ffedab9c');
+  line(c,6,6,11,6,2.4,'#fffffff2');
   if(special){
-    glint(c,x+BW/2,y+BH/2+1,9,borders[i]);
-    glint(c,x+BW/2,y+BH/2-1,8,'#fffce7');
+    shape(c,edge,[31,1,45,14,31,26,17,14]);
+    shape(c,'#251844bd',[31,2,43,13,31,24,19,13]);
+    glint(c,31,13,9.5,'#fffce7');
   }
+  c.restore();
 }
 function racket(c,s,time,reduced){
   const x=s.x-s.width/2,w=s.width;
   const light=s.wide?'#42e6bc':'#73d9ff';
   box(c,x,Y+7,w,22,12,'#0c093f70');
   box(c,x-1,Y-1,w+2,26,13,'#0c153c');
-  box(c,x,Y,w,22,11,shade(c,Y,22,['#fff',light,'#3274cc']));
-  box(c,x+10,Y+1,w-20,20,10,shade(c,Y,20,['#fffbff','#f4e3ff','#98aff5']));
-  box(c,x+15,Y+2,w-30,4,2,'#ffffff');
-  box(c,s.x-18,Y+8,36,7,4,'#25466b');
-  for(let i=-1;i<=1;i++)circle(c,s.x+i*8,Y+11.5,2.1,light);
+  box(c,x,Y,w,22,11,shade(c,Y,22,['#fff',light,'#3274cc','#273678']));
+  box(c,x+13,Y,w-26,21,6,shade(c,Y,21,['#fffeff','#bae1ff','#7780cc','#daeaff','#596da3']));
+  box(c,x+15,Y+1,w-30,3.2,2,'#ffffff');
+  box(c,s.x-21,Y+6,42,10,5,'#182551');
+  for(let i=-1;i<=1;i++)circle(c,s.x+i*10,Y+11,2.4,light);
+  for(const a of [-1,1]){
+    const end=s.x+a*(w*.5-17);
+    line(c,end,Y+2,end,Y+18,3,'#33407e');
+    line(c,end+a*7,Y+6,end+a*7,Y+14,3,'#ffffffb5');
+  }
   if(!reduced)for(const a of [-1,1]){
     const x=s.x+a*(w*.5-10);
     line(c,x,Y+25,x,Y+27+4*Math.sin(time*8),4,'#a4f6ff');
@@ -336,13 +367,18 @@ function orb(c,x,y,blaze,trail=[]){
   c.globalAlpha=1;
   aura(c,x,y,R*2.35,tint+'b3');
   circle(c,x,y,R+1.9,'#121b57');circle(c,x,y,R,tint);
-  circle(c,x,y-1,R-1.6,blaze?'#ffe965':'#fff');
-  circle(c,x-4,y-5,3,'#fff');
+  const glass=c.createRadialGradient(x-4,y-5,.4,x,y,12);
+  glass.addColorStop(0,'#fff');glass.addColorStop(.51,blaze?'#fff39c':'#f3ffff');
+  glass.addColorStop(.86,blaze?'#ff8b20':'#699cef');glass.addColorStop(1,'#fff');
+  circle(c,x,y,R,glass);
+  circle(c,x-4,y-5,3.6,'#fff');
+  circle(c,x+3.5,y+6,1.9,'#ffffffbf');
 }
 function prize(c,x,y,kind){
   const col=powerColors[kind];
-  aura(c,x,y,31,col+'70');circle(c,x,y,20,'#0b1745');circle(c,x,y,18,col);
-  circle(c,x,y,14,'#171b48');
+  aura(c,x,y,31,col+'70');circle(c,x,y,20,'#0b1745');circle(c,x,y,18,shade(c,y-18,36,['#fff',col,'#49507d',col]));
+  circle(c,x,y,14,shade(c,y-14,28,['#0d0f36','#313168']));
+  line(c,x-4,y-16,x+4,y-16,1.8,'#fff');
   if(kind==='triple'){
     for(const [a,b] of [[-5,4],[5,4],[0,-5]])circle(c,x+a,y+b,3.8,col);
   }else if(kind==='shield')shape(c,col,[x-9,y-7,x,y-10,x+9,y-7,x+7,y+4,x,y+11,x-7,y+4]);
@@ -441,6 +477,33 @@ const CSS=`
  .ricochet .rc-go{padding:7px 21px;min-height:37px;font-size:.93rem}
  .ricochet .rc-info{font-size:.8rem}
 }
+.ricochet{background:radial-gradient(ellipse at 42% 0%,#393659,#131632 68%)}
+.ricochet .rc-top{background:linear-gradient(180deg,#38395c88,#151732);box-shadow:inset 0 1px #fffaef29}
+.ricochet .rc-chapter b,.ricochet .rc-pause{background:linear-gradient(#47476e,#28274c);box-shadow:inset 0 1px #f4edff55,0 2px #10102b}
+.ricochet .rc-lives svg:not(.off){filter:drop-shadow(0 2px #a43262)}
+.ricochet .rc-legend{background:linear-gradient(#252545,#151731)}
+.ricochet .rc-legend svg{filter:drop-shadow(0 1.5px #0f1030)}
+.ricochet .rc-legend .rc-on svg{filter:drop-shadow(0 0 5px var(--power))}
+.ricochet .rc-go{background:linear-gradient(#fff4a8,#ffce59 54%,#ffb347);border-color:#fff2b7;border-radius:32px;box-shadow:inset 0 2px #fffbd9,0 4px #b76329,0 6px #643046,0 10px 20px #23193d66}
+.ricochet h2.rc-heading{font-family:Lilita,Outfit,sans-serif;font-weight:400;text-shadow:0 3px #8e6e90,0 6px #21153f}
+.ricochet .rc-card .rc-info{color:#ffebbe;font-weight:650}
+.ricochet .rc-info{background:#171637e6}
+.stage.is-full .ricochet .rc-pad{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 5%,#44416b,#1d1c3e 74%);border-block:1px solid #8784aa5c}
+.ricochet .rc-pad:before{content:'';position:absolute;inset:12% 5%;border-radius:26px;box-shadow:inset 0 2px 6px #0808288a,0 1px #a9badc52;background:repeating-linear-gradient(90deg,transparent 0 9px,#efeaff24 9px 11px) center/100% 20px no-repeat,#13142c80}
+.ricochet .rc-pad span{position:relative;background:#201f41;color:#ece8fd;font-size:clamp(14px,3.8vw,16px)}
+.ricochet .rc-pad i{position:absolute;top:3%;left:0;width:19%;height:4px;border-radius:3px;background:linear-gradient(90deg,#69b6ec,#fff,#69b6ec);box-shadow:0 1px 9px #67dbfc80;transform:translateX(213%)}
+@media(max-width:750px){
+ .stage.is-full .ricochet .rc-chapter{flex-direction:column;gap:3px;line-height:1}
+ .stage.is-full .ricochet .rc-chapter span{display:block;color:#ffedc5;font-size:clamp(12px,3.45vw,15px)}
+ .stage.is-full .ricochet .rc-chapter b{padding:3px 7px;font-size:12px}
+}
+@media(max-width:359px),(max-height:500px) and (orientation:landscape){
+ .stage.is-full .ricochet .rc-chapter span{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ricochet .rc-score small:not([hidden]),.ricochet .rc-event:not([hidden]){animation:rc-reveal .2s ease-out}
+ @keyframes rc-reveal{from{opacity:0;scale:.84}to{opacity:1;scale:1}}
+}
 `;
 
 export function mount(root,api){
@@ -468,7 +531,7 @@ export function mount(root,api){
         <span class="rc-info"></span>
       </div>
     </div>
-    <div class="rc-pad" hidden><span>↔ ${tr('Glisse ici pour piloter','Slide here to steer')}</span></div>
+    <div class="rc-pad" hidden><i aria-hidden="true"></i><span>↔ ${tr('Glisse ici pour piloter','Slide here to steer')}</span></div>
     <div class="rc-legend">${powers.map(k=>`<span data-power="${k}" style="--power:${powerColors[k]}">${icon(k)}${labels[k]}</span>`).join('')}</div>
   </div>`;
   const q=selector=>root.querySelector(selector);
@@ -481,7 +544,8 @@ export function mount(root,api){
   let game,s,side=0,factor=1,raf=0,previous=0,accumulator=0,time=0;
   let backdrop=true,tiles=true,hud=true,paused=false,submitted=false,contact=null;
   let flashUntil=0,lastSound=-5,lastHUD='';
-  const pad=q('.rc-pad'),touch=matchMedia('(any-pointer:coarse)');
+  const pad=q('.rc-pad'),marker=q('.rc-pad i'),touch=matchMedia('(any-pointer:coarse)');
+  let markerX=-1;
   function setSize(){
     const panel=q('.ricochet');
     const width=panel.clientWidth;
@@ -528,6 +592,15 @@ export function mount(root,api){
     ctx.drawImage(bricks,Math.round(side*factor),0);
     ctx.restore();
     if(!reduced){
+      for(let i=0;i<9;i++){
+        const x=(s.stage%2?108:539)+32*Math.sin(i*18+time*.72),y=492+i*8;
+        const w=8+6*Math.cos(i*13+time);
+        line(ctx,x-w,y,x+w,y,1.7,'#ffded463');
+      }
+      for(const b of s.bricks){
+        const twinkle=Math.cos(time*2.7+.006*b.x+.013*b.y);
+        if(b.special&&twinkle>.8)glint(ctx,b.x+9,b.y+4,33*(twinkle-.8),'#fff9cb');
+      }
       for(let i=0;i<27;i++){
         const x=(W+side*2)*(i*.618%1)-side,y=10+(i*183)%525;
         const brightness=Math.sin(i*7+time*1.35);
@@ -552,10 +625,18 @@ export function mount(root,api){
         ctx.font='800 24px Outfit, sans-serif';ctx.textAlign='center';
         ctx.lineWidth=4;ctx.strokeStyle='#281945';ctx.strokeText(part.label,part.x,part.y);
         ctx.fillStyle=part.color;ctx.fillText(part.label,part.x,part.y);
-      }else circle(ctx,part.x,part.y,part.size,part.color);
+      }else{
+        const r=part.size,x=part.x,y=part.y;
+        shape(ctx,part.color,[x-r,y-r,x+r*1.35,y-r*.6,x+r*.55,y+r*1.6,x-r*.8,y+r*.5]);
+        shape(ctx,'#fff9',[x-r,y-r,x+r*1.35,y-r*.6,x+r*.55,y+r*1.6]);
+      }
     }
     ctx.globalAlpha=1;
     racket(ctx,s,time,reduced);
+    if(!pad.hidden&&markerX!==s.x){
+      markerX=s.x;
+      marker.style.transform='translateX('+((s.x/W-.095)*100/.19)+'%)';
+    }
     if(s.wide||s.blaze){
       const progress=s.blaze?s.blaze/6:s.wide/15;
       const col=s.blaze?powerColors.blaze:powerColors.wide;

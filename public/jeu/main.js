@@ -1,14 +1,14 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=152'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=152'
+import {catalog,ico} from './data.js?v=200'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=200'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 const qs=new URLSearchParams(location.search)
 let lang=(qs.get('lang')||storage['jeux:lang'])==='en'?'en':'fr'
 const t=(f,e)=>lang==='en'?e:f
-const games=catalog(t), ids=Object.keys(games), slideIDs=['kart','emporium','crash']
+const games=catalog(t), ids=Object.keys(games), slideIDs=['kart','orbites','emporium','chrono']
 const play=t('Jouer','Play'),sign=t('Se connecter','Sign in'),ch=t('Défis','Challenges'),start=t('Défier','Challenge'),favs=t('Favoris','Favorites')
 const num=n=>(+n).toLocaleString(lang)
-const pic=id=>'/jeu/art/'+(id==='code'?'codeball':id)+'.webp'
+const pic=id=>'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
 let slide=0,q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
 const route=()=>location.hash.slice(1).split('/')
@@ -87,13 +87,14 @@ async function copyURL(b,url){
 
 
 // Only share public game links. No account IDs, private duels or room codes.
-async function shareGame(){
+async function shareGame(duelPath){
  const [page,id,mode]=route()
  const game=page==='play'&&Object.hasOwn(games,id)?games[id]:null
  const address=new URL(baseLink())
  address.searchParams.set('lang',lang)
  if(game)address.hash='play/'+game.id+(game.id==='emporium'&&mode==='coop'?'/coop':'')
- const url=address.href,title=game?game.name:'Jeux vous en prie'
+ if(duelPath)address.hash=duelPath
+ const url=address.href,title=duelPath?t('Défier avec ce score','Share my score'):game?game.name:'Jeux vous en prie'
  const share=t('Partager','Share')
  info(title,`<div class="handoff">
  <div class="qr" role="img" aria-label="${t('QR code pour ouvrir sur mobile','QR code to open on mobile')}"></div>
@@ -120,10 +121,11 @@ async function shareGame(){
  }catch{block.querySelector('.qr').hidden=true;block.querySelector('p').hidden=true}
 }
 function nav(){
- const [page]=route(),isPlay=page==='play',notice=myMatches().filter(m=>m.to===me&&!m.declined&&m.results[me]==null).length
+ const [page,game]=route(),isPlay=page==='play',notice=myMatches().filter(m=>m.to===me&&!m.declined&&m.results[me]==null).length
  document.body.classList.toggle('played',isPlay)
+ document.body.classList.toggle('night-game',isPlay&&['orbites','chrono','kart','crash','emporium','pomme','ricochet','prisme'].includes(game))
  const tabs=[['','pad',t('Jeux','Games')],['scores','cup','Scores'],['matches','swords',ch],['favs','heart',favs]]
- top.innerHTML=`<div class="wrap head"><a class="brand" href="#"><img src="/jeu/favicon.svg" alt=""><span>Jeux <b>vous en prie</b></span></a><nav>${tabs.map(([r,icon,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${ico(icon)}${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}<button class="pass-mobile" data-do="phone" aria-label="${t('Partager sur mobile','Share on mobile')}" title="${t('Partager sur mobile','Share on mobile')}">${ico('phone')}<span>${t('Sur mobile','On mobile')}</span></button></nav><div class="actions">${isPlay?aBtn('share',t('Partager le jeu','Share game'),'phone','small-share'):''}<button type="button" class="comfort"  data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${t('Affichage confort','Large print')}" aria-label="${t('Affichage confort','Large print')}">A<span>+</span></button><label class="language">${ico('globe')}${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="pill" data-do="account">${online?ico('user'):ico('copy')}<span>${online?(players.get(me)||sign):t('Partager','Share')}</span></button></div></div>`
+ top.innerHTML=`<div class="wrap head"><a class="brand" href="#"><img src="/jeu/favicon.svg?v=200" alt=""><span>Jeux <b>vous en prie</b></span></a><nav>${tabs.map(([r,icon,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${ico(icon)}${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}<button class="pass-mobile" data-do="phone" aria-label="${t('Partager sur mobile','Share on mobile')}" title="${t('Partager sur mobile','Share on mobile')}">${ico('phone')}<span>${t('Sur mobile','On mobile')}</span></button></nav><div class="actions">${isPlay?aBtn('share',t('Partager le jeu','Share game'),'phone','small-share'):''}<button type="button" class="comfort"  data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${t('Affichage confort','Large print')}" aria-label="${t('Affichage confort','Large print')}">A<span>+</span></button><label class="language">${ico('globe')}${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="pill" data-do="account">${online?ico('user'):ico('copy')}<span>${online?(players.get(me)||sign):t('Partager','Share')}</span></button></div></div>`
  $('#lang').value=lang
  $('#lang').onchange=e=>{const dest=new URL(location.href);dest.searchParams.set('lang',e.target.value);storage['jeux:lang']=e.target.value;location.replace(dest)}
 }
@@ -131,20 +133,33 @@ const like=id=>{const yes=get('favorites',[]).includes(id);return aBtn('heart',y
 function hero(){
  const id=slideIDs[slide],g=games[id],block=$('#spot')
  block.className='hero '+(id==='kart'?'kart':'other')
- block.innerHTML=`<img src="/jeu/art/${id==='kart'?'cover':id+'-wide'}.webp" fetchpriority="high" alt=""><div class="copy"><div class="featured">${ico('star')}${t('À la une','Featured game')}</div><h1>${id==='kart'?'Turbo <em>Kart</em>':g.name}</h1><p>${g.desc}</p><div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${t('Jouer maintenant','Play now')}</a>${like(id)}</div></div><div class="dots">${slideIDs.map((k,i)=>`<button data-do="slide/${i}" class="${slide===i?'sel':''}" aria-label="${games[k].name}"></button>`).join('')}</div><div class="cyclebuttons">${aBtn('left',t('Précédent','Previous'),'slide/'+((slide+2)%3),'cycle')}${aBtn('right',t('Suivant','Next'),'slide/'+((slide+1)%3),'cycle')}</div>`
+ block.innerHTML=`<img src="${id==='kart'?'/jeu/art/studio/riviera.webp':pic(id)}" fetchpriority="high" alt=""><div class="trail"></div><div class="copy"><div class="featured">${ico('star')}${t('À la une','Featured game')}</div><h1>${id==='kart'?'Turbo <em>Kart</em>':g.name}</h1><p>${g.desc}</p><div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${t('Jouer maintenant','Play now')}</a>${like(id)}</div></div><div class="dots">${slideIDs.map((k,i)=>`<button data-do="slide/${i}" class="${slide===i?'sel':''}" aria-label="${games[k].name}"></button>`).join('')}</div><div class="cyclebuttons">${aBtn('left',t('Précédent','Previous'),'slide/'+((slide+slideIDs.length-1)%slideIDs.length),'cycle')}${aBtn('right',t('Suivant','Next'),'slide/'+((slide+1)%slideIDs.length),'cycle')}</div>`
 }
 const empty=(title,desc,action='')=>`<div class="empt"><h3>${title}</h3><p>${desc}</p>${action}</div>`
 function grid(){
  const fav=route()[0]==='favs',saved=get('favorites',[])
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
  const show=ids.filter(id=>(!fav||saved.includes(id))&&(!cat||games[id].cat===cat)&&norm(games[id].name+' '+games[id].type).includes(norm(q.trim())))
- $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt="" decoding="async" loading="lazy"></a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
+ $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt="" decoding="async" loading="lazy">${id==='orbites'?`<span class="fresh">${t('Nouveau','New')}</span>`:''}</a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
+ $('.shelf .total').textContent=show.length
  $('.categories').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('sel',i===cat);b.setAttribute('aria-pressed',i===cat)})
+}
+const tilt=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)')
+function shine(event){
+ if(!tilt.matches||event.pointerType!=='mouse')return
+ const tile=event.target.closest('.tilepic')
+ if(!tile)return
+ const bounds=tile.getBoundingClientRect()
+ const x=(event.clientX-bounds.left)/bounds.width,y=(event.clientY-bounds.top)/bounds.height
+ tile.style.setProperty('--beam',Math.round(100*x)+'% '+Math.round(100*y)+'%')
+ tile.style.setProperty('--pitch',(2.5-y*5).toFixed(2)+'deg')
+ tile.style.setProperty('--yaw',(x*5-2.5).toFixed(2)+'deg')
 }
 function home(fav){
  const cats=[t('Tous','All'), 'Action',t('Lettres','Words'),t('Logique','Logic'),t('Plateau','Board'),t('Musique','Music')]
- main.innerHTML=`<div class="wrap">${fav?'':'<section id="spot"></section>'}<div class="shelf"><h2>${fav?favs:t('Tous les jeux','All games')}</h2><div class="categories">${cats.map((n,i)=>`<button data-do="cat/${i}">${n}</button>`).join('')}</div><label class="search">${ico('search')}<input type="search" aria-label="${t('Rechercher un jeu','Search games')}" placeholder="${t('Recherche','Search')}"></label></div><div class="grid"></div><footer class="foot"><div class="row"><b>${t("La pub est au piquet.","Ads are in time-out.")}</b><div class="group"><button data-do="share">${t("Copier le lien","Copy site link")}</button> · <button data-do="about">${t('À propos et confidentialité','About and privacy')}</button> · <button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer></div>`
- if(!fav){hero();let x;$('#spot').ontouchstart=e=>x=e.touches[0].clientX;$('#spot').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60){slide=(slide+(dx>0?2:1))%3;hero()}}}
+ main.innerHTML=`<div class="wrap">${fav?'':'<section id="spot"></section>'}<div class="shelf"><h2>${fav?favs:t('Tous les jeux','All games')}<span class="total"></span></h2><div class="categories">${cats.map((n,i)=>`<button data-do="cat/${i}">${n}</button>`).join('')}</div><label class="search">${ico('search')}<input type="search" aria-label="${t('Rechercher un jeu','Search games')}" placeholder="${t('Recherche','Search')}"></label></div><div class="grid"></div><footer class="foot"><div class="row"><b>${t("La pub est au piquet.","Ads are in time-out.")}</b><div class="group"><button data-do="share">${t("Copier le lien","Copy site link")}</button> · <button data-do="about">${t('À propos et confidentialité','About and privacy')}</button> · <button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer></div>`
+ $('.grid').onpointermove=shine
+ if(!fav){hero();let x;$('#spot').ontouchstart=e=>x=e.touches[0].clientX;$('#spot').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60){slide=(slide+(dx>0?slideIDs.length-1:1))%slideIDs.length;hero()}}}
  $('.search input').value=q;$('.search input').oninput=e=>{q=e.target.value;grid()};grid()
 }
 function closeProfile(){
@@ -296,7 +311,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang})
+ const params=new URLSearchParams({slot,lang,v:200})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -330,8 +345,13 @@ async function gamePage(id,param,token){
  $('.toolbar').after(focusBar)
  const accountKey=owner(); const api={lang:language,seed,sound,muted:()=>muted,score:value=>{if(token===generation&&accountKey===owner())record(id,match,value)},save:v=>{if(token===generation&&accountKey===owner())put(saveKey,v)},load:()=>get(saveKey,null)}
  try{
+ // The shared four-color puzzle is identified by its seed, never by a private match ID.
+ if(id==='orbites'&&!match&&online)api.shareScore=(seed,score)=>{
+  const duel={game:id,id:seed.toString(16).padStart(8,'0')+'.'+lang}
+  shareGame(linkPath(duel,score))
+ }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v=152')
+ const module=await import('./'+id+'.js?v=200')
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

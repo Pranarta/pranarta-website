@@ -328,6 +328,17 @@ function renderSprite(kind, pose) {
   c.translate(bounds.footX, bounds.footY);
   const step = pose === "left" ? -1 : pose === "right" ? 1 : 0;
   painters[kind](c, brush(c), step, pose === "strike");
+  // Bake the warm rim and a cool lower facet into each pose, never into the frame loop.
+  c.globalCompositeOperation = "source-atop";
+  const light = c.createLinearGradient(-24, kind === "wisp" ? -66 : -108, 18, -6);
+  light.addColorStop(0, "#ffe8a338");
+  light.addColorStop(.24, "#fff3c512");
+  light.addColorStop(.25, "#ffebad00");
+  light.addColorStop(.64, "#0b224100");
+  light.addColorStop(.65, "#10173820");
+  light.addColorStop(1, "#0a183c5c");
+  c.fillStyle = light;
+  c.fillRect(-bounds.footX, -bounds.footY, bounds.width, bounds.height);
   sprites.set(key, canvas);
   return canvas;
 }
@@ -398,6 +409,13 @@ export function portrait(kind) {
   const plate = new Path2D("M21 112 L21 66 Q24 34 55 21 L92 3 131 21 Q158 33 163 65 L163 112Z");
   c.save(); c.clip(plate);
   c.fillStyle = gradient; c.fillRect(12, 0, 164, 115);
+  const halo = c.createRadialGradient(92, 48, 4, 92, 48, 81);
+  halo.addColorStop(0, "#fff4cb");
+  halo.addColorStop(.43, accent + "c9");
+  halo.addColorStop(.44, accent + "57");
+  halo.addColorStop(.72, darkest + "22");
+  halo.addColorStop(1, "#070e20a8");
+  c.fillStyle = halo; c.fillRect(12, 0, 164, 115);
   c.globalAlpha = 0.42;
   for (let i = 0; i < 16; i++) {
     const a = i * Math.PI / 8;
@@ -405,6 +423,13 @@ export function portrait(kind) {
   }
   c.beginPath(); c.arc(92, 56, 36, 0, Math.PI*2); c.lineWidth = 1.4; c.strokeStyle = accent; c.stroke();
   c.globalAlpha = 1;
+  for (let i=0; i<16; i++) {
+    c.save(); c.translate(92,56); c.rotate(i*Math.PI/8);
+    b.patch("M0 -47 L2 -41 0 -38 -2 -41Z", i%2 ? accent : IVORY);
+    b.line("M-8 -47 L0 -53 8 -47", accent, .7);
+    c.restore();
+  }
+  b.patch("M22 48 L76 8 103 8 21 73Z M21 77 L115 8 121 8 21 84Z", "#fffbe61e");
   const stride = 0, strike = false;
   c.save(); c.translate(84, 176); c.scale(1.42, 1.42);
   painters[kind](c, b, stride, strike);
