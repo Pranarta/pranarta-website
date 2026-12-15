@@ -1,4 +1,5 @@
 // Fixed-step arcade derby. The car follows the direction of the stick, with lateral slip.
+import {stickStyles,connectStick} from './stick.js?v=202'
 const css=`
 .ca{background:#191d27;color:white;max-width:1230px;margin:auto;border-radius:20px;overflow:hidden;position:relative;isolation:isolate;touch-action:none;user-select:none;container-type:inline-size}
 .ca canvas{width:100%;display:block}
@@ -10,71 +11,66 @@ const css=`
 .ca .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;justify-items:start;text-align:left;padding-left:6%}
 .ca h2{color:#ffcb33;font:400 clamp(50px,8cqw,102px)/.85 Race,Outfit;text-transform:uppercase;transform:rotate(-4deg);text-shadow:0 5px #ca3c1b,0 8px #2c1517;margin-bottom:26px}.ca h2 span{color:white;display:block}.ca p{font-size:clamp(1rem,1.7cqw,1.32rem);max-width:21em;line-height:1.4;margin-bottom:24px;text-shadow:0 1px 5px #000}.ca .pill{background:#ffcf32;color:#231714;min-width:170px;font-size:1.2rem;box-shadow:0 5px #b84903}
 .ca .pill:hover{background:#ffe488}.ca .screen:not(.start) h2{font-size:clamp(40px,6cqw,74px)}
-.ca [hidden]{display:none!important}.ca .touch{position:absolute;inset:auto 0 3% 0;display:flex;align-items:end;justify-content:space-between;padding:0 4%;pointer-events:none}.ca .touch>*{pointer-events:auto}.ca .stick,.ca .boost{width:110px;height:110px;border-radius:50%;border:2px solid #fffc;background:#17142466;display:grid;place-items:center;touch-action:none}.ca .stick i{display:block;width:45%;height:45%;background:#fffc;border-radius:100%}.ca .boost{background:#f45728e0;width:86px;height:86px;font:1.13rem Race,Outfit;box-shadow:0 4px #912c10}.ca .boost.wait{background:#292c35c9}
+.ca .touch{display:flex;justify-content:space-between;pointer-events:none;--stick-accent:#ffcc45}
+.ca .touch>*{pointer-events:auto}
+.ca .boost{width:calc(var(--stick-size)*.8);height:calc(var(--stick-size)*.8);border-radius:50%;border:2px solid #fffc;display:grid;place-items:center;touch-action:none;font:clamp(15px,2.1cqw,22px) Race,Outfit;box-shadow:0 4px #912c10}
+.ca .boost.wait{background:#292c35c9}
 .ca .boost-label{font-size:.92rem;font-weight:700;color:#7ce6ff}.ca .report{margin-bottom:20px;background:#141829e0;color:white;border:1px solid #fff6;padding:14px 28px;border-radius:12px}
 .ca-help{margin:12px auto 16px;text-align:center;font-size:1rem;color:#484851}
-@media(not (any-pointer:coarse)) and (min-width:801px){.ca .touch{display:none}}@container(max-width:600px){.ca .dash{padding:9px 10px 24px;gap:6px}.ca b{font-size:1.04rem}.ca .stats{gap:7px}.ca .clock{font-size:1.55rem}.ca button.pause{width:36px;height:36px}.ca .meter{height:10px}.ca .screen.start{background:linear-gradient(0deg,#18131bf5,#19111dd9 39%,transparent 78%),url(/jeu/art/crash-wide.jpg) 70% top/auto 65% no-repeat;align-content:end;padding-bottom:10%}.ca h2{font-size:clamp(2rem,14cqw,4rem)}.ca p{font-size:.98rem}.ca .boost-label{font-size:.78rem}}
-.ca .pill{justify-content:center}.ca button.pause,.ca .boost{touch-action:manipulation}
+.ca:not(.ca-touch) .touch,.ca.ca-touch+.ca-help .ca-keyboard{display:none}
+@container(max-width:600px){.ca .dash{padding:9px 10px 24px;gap:6px}.ca b{font-size:1.04rem}.ca .stats{gap:7px}.ca .clock{font-size:1.55rem}.ca button.pause{width:36px;height:36px}.ca .meter{height:10px}.ca .screen.start{background:linear-gradient(0deg,#18131bf5,#19111dd9 39%,transparent 78%),url(/jeu/art/crash-wide.jpg) 70% top/auto 65% no-repeat;align-content:end;padding-bottom:10%}.ca h2{font-size:clamp(2rem,14cqw,4rem)}.ca p{font-size:.98rem}.ca .boost-label{font-size:.78rem}}
+.ca .pill{justify-content:center}.ca button.pause{touch-action:manipulation}
 .ca .clock,.ca .stats b,.ca .boost-label{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ca .stats b{font-size:clamp(.95rem,2cqw,1.5rem)}
 .ca .meter i{transition:width .12s}
-.ca .touch{position:relative;inset:auto;height:102px;align-items:center;padding:0 6%;background:linear-gradient(180deg,#242d40,#141929);border-top:1px solid #fff3}
-.ca .stick{width:88px;height:88px;background:radial-gradient(#131423,#31394c);border-color:#fffa}
-.ca .stick i{background:linear-gradient(#fffceb,#bbbdcd);box-shadow:0 4px 0 #738191}
-.ca .boost{width:74px;height:74px;font-size:1rem}
+.ca .touch{position:relative;inset:auto;align-items:center;padding:0 6%;background:linear-gradient(180deg,#242d40,#141929);border-top:1px solid #fff3}
 .ca .stick-tips{text-align:center;font-size:.81rem;line-height:1.3;letter-spacing:.02em;color:#d4d7e4;font-weight:650;max-width:95px}
 .ca .screen:not(.start){overflow:auto;align-content:safe center}
 .ca .screen .report{font-weight:650}
 .ca .boost-label{color:#7ce6ff}
 .ca .boost:not(.wait){background:linear-gradient(#ff7435,#ee3e20);box-shadow:0 4px #912c10,0 0 16px #f8542877}
-.ca .stick:active{border-color:#ffce41}
 .ca .boost:active{transform:translateY(3px)}
 .ca .stats b{font-variant-numeric:tabular-nums}
 .ca .dash>:first-child{min-width:0}
 .ca .stats{min-width:0}
-@media (any-pointer:coarse),(max-width:800px){.ca{padding-top:27px}.ca .dash{padding-bottom:18px}.ca-help .ca-keyboard{display:none}}
 @container(max-width:350px){.ca .stats b{font-size:.84rem}.ca .stats{gap:4px}.ca .clock{font-size:1.25rem}.ca .dash{gap:3px;padding:8px 7px 14px}.ca .stick-tips{display:none}.ca .screen.start{padding:14px 18px 24px}.ca .screen.start p{font-size:.91rem;margin-bottom:16px}}
 @media(max-height:500px) and (orientation:landscape){
 .ca .screen{padding:9px 16px}.ca .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;align-content:center;padding:10px 24px}
 .ca h2,.ca .screen:not(.start) h2{font-size:clamp(2rem,7cqw,3rem);margin-bottom:13px}.ca .screen p{font-size:.91rem;margin-bottom:10px}.ca .pill{min-height:37px;font-size:1rem;padding:10px}
-.ca .touch{height:82px}.ca .stick,.ca .boost{width:72px;height:72px}
 .ca .dash{padding:5px 12px 12px}.ca .clock{font-size:1.25rem}.ca b{font-size:1.04rem}
 }
 .ca [hidden],.stage.is-full .ca-help{display:none!important}
 .ca .touch{touch-action:none;-webkit-touch-callout:none}
-.stage.is-full .ca{
- --hud:54px;--dock:98px;--wing:108px;
+.ca.ca-framed{
+ --hud:54px;
  max-width:none;border-radius:0;width:100%;height:var(--game-h);padding:0;
  display:flex;flex-direction:column;justify-content:center;align-items:center;
  background:radial-gradient(ellipse,#383f4e,#151924 75%);
 }
-.stage.is-full .ca canvas{flex:none}
-.stage.is-full .ca .dash{
+.stage:not(.is-full) .ca.ca-framed{border-radius:18px}
+.ca.ca-framed canvas{flex:none}
+.ca.ca-framed .dash{
  order:-1;position:relative;inset:auto;height:var(--hud);padding:0 12px;flex:none;
  align-items:center;background:none;width:min(100%,1170px)
 }
-.stage.is-full .ca .dash>div:first-child{display:flex;flex-direction:column;gap:3px}
-.stage.is-full .ca .dash b{font-size:clamp(15px,3.8cqw,20px)}
-.stage.is-full .ca .meter{height:8px;margin:0}
-.stage.is-full .ca button.pause{height:44px;width:44px}
-.stage.is-full .ca .boost-label{display:none}
-.stage.is-full .ca .touch{width:100%;height:var(--dock);flex:none;margin:0}
-.stage.is-full .ca .stick{height:82px;width:82px}
-.stage.is-full .ca .boost{height:76px;width:76px}
-.stage.is-full .ca.ca-wing .touch{
- position:absolute;inset:var(--hud) 0 0;height:auto;padding:0 10px;
+.ca.ca-framed .dash>div:first-child{display:flex;flex-direction:column;gap:3px}
+.ca.ca-framed .dash b{font-size:clamp(15px,3.8cqw,20px)}
+.ca.ca-framed .meter{height:8px;margin:0}
+.ca.ca-framed button.pause{height:44px;width:44px}
+.ca.ca-framed .boost-label{display:none}
+.ca.ca-framed .touch{width:100%;height:var(--dock);flex:none;margin:0}
+.ca.ca-framed.ca-wing .touch{
+ position:absolute;inset:var(--hud) 0 0;height:auto;padding:0 var(--stick-gap);
  background:none;border:0;align-items:flex-end;padding-bottom:14px
 }
-.stage.is-full .ca.ca-wing .stick-tips{display:none}
-.stage.is-full .ca.ca-keyboard .touch{display:none}
-.stage.is-full .ca.ca-keyboard .boost-label{display:block;font-size:.81rem}
-.stage.is-full .ca.ca-keyboard{--hud:64px}
+.ca.ca-framed.ca-wing .stick-tips{display:none}
+.ca.ca-framed.ca-keyboard .boost-label{display:block;font-size:.81rem}
+.ca.ca-framed.ca-keyboard{--hud:64px}
 @media(max-height:500px) and (orientation:landscape){
- .stage.is-full .ca{--hud:46px;--dock:82px}
- .stage.is-full .ca .stick,.stage.is-full .ca .boost{height:72px;width:72px}
- .stage.is-full .ca .screen.start h2{font-size:clamp(40px,14dvh,62px)}
- .stage.is-full .ca .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;align-content:center;padding:12px 5%}
- .stage.is-full .ca .screen.start p{font-size:15px}
+ .ca.ca-framed{--hud:46px}
+ .ca.ca-framed .screen.start h2{font-size:clamp(40px,14dvh,62px)}
+ .ca.ca-framed .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;align-content:center;padding:12px 5%}
+ .ca.ca-framed .screen.start p{font-size:15px}
 }
 .ca .ca-tag{display:flex;align-items:center;gap:8px;margin-bottom:16px;color:#ffe7b0;font-size:clamp(12px,1.22cqw,17px);font-weight:850;letter-spacing:.115em;text-transform:uppercase}
 .ca .ca-tag:before{content:'';background:repeating-linear-gradient(90deg,#ffbf31 0 5px,transparent 5px 8px);width:23px;height:13px;transform:skewX(-19deg)}
@@ -225,37 +221,51 @@ function headlight(){
 export function mount(root,api){
  const t=(fr,en)=>api.lang==='en'?en:fr
  const tip=t('Flèches ou ZQSD pour diriger · Espace pour le turbo · P pour la pause','Arrow keys or WASD to steer · Space to boost · P to pause')
- root.innerHTML=`<style>${css}</style><div class="ca"><canvas aria-label="Crash Arena"></canvas><div class="dash"><div><b class="hp"></b><div class="meter"><i></i></div><div class="boost-label"></div></div><div class="clock"></div><div class="stats"><b></b><button class="pause" aria-label="Pause">Ⅱ</button></div></div><div class="touch"><div class="stick"><i></i></div><span class="stick-tips">${t('Pilote avec le joystick','Steer with the joystick')}</span><button class="boost">TURBO</button></div><div class="screen start"></div></div><div class="ca-help">${t('Percute les flancs des voitures. Ramasse les caisses vertes pour te réparer.','Hit rivals from the side. Collect green crates to repair damage.')}<span class="ca-keyboard"><br>${tip}</span></div>`
+ root.innerHTML=`<style>${stickStyles}${css}</style><div class="ca"><canvas aria-label="Crash Arena"></canvas><div class="dash"><div><b class="hp"></b><div class="meter"><i></i></div><div class="boost-label"></div></div><div class="clock"></div><div class="stats"><b></b><button class="pause" aria-label="Pause">Ⅱ</button></div></div><div class="touch"><div class="stick"></div><span class="stick-tips">${t('Dose ta vitesse au joystick','Tilt to steer and speed up')}</span><button class="boost">TURBO</button></div><div class="screen start"></div></div><div class="ca-help">${t('Percute les flancs des voitures. Ramasse les caisses vertes pour te réparer.','Hit rivals from the side. Collect green crates to repair damage.')}<span class="ca-keyboard"><br>${tip}</span></div>`
  const $=q=>root.querySelector(q),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false}),screen=$('.screen'),pad=$('.stick')
  const sprites=paint.map((_,i)=>sprite(i)),held=new Set(),beams=headlight()
  const hp=$('.hp'),meter=$('.meter i'),clock=$('.clock'),score=$('.stats b'),boostLabel=$('.boost-label'),boostButton=$('.boost')
  const tracks=Array.from({length:152},()=>({until:0})),renderCars=[]
  let scale=1,trackIndex=0,previousHp=-1
- let w=1160,h=680,bg,portrait=false,lastImpact=-1,phase='start',time=0,frame,prev=0,acc=0,random,cars,power,dust,points,knock,shake,player,stickX=0,stickY=0,lastHeal=0,stickId=null,charge=false
+ let w=1160,h=680,bg,portrait=false,lastImpact=-1,phase='start',time=0,frame,prev=0,acc=0,random,cars,power,dust,points,knock,shake,player,stickX=0,stickY=0,lastHeal=0,charge=false
  // One simulation for phones and laptops, including seeded challenges.
  // Rotate the arena and input coordinates together, keeping all labels upright.
- const container=$('.ca')
+ const container=$('.ca'),touchQuery=matchMedia('(any-pointer:coarse),(max-width:800px)')
+ const steering=connectStick(pad,{
+   secondary:[$('.pause')],
+   label:t('Joystick de direction','Steering joystick'),
+   enabled:()=>phase==='play',onMove:(x,y)=>{stickX=x;stickY=y}
+ })
  function layout(){
    const full=root.classList.contains('is-full')
    const width=root.clientWidth, vh=full?root.clientHeight:window.innerHeight
-   const touch=matchMedia('(any-pointer:coarse),(max-width:800px)').matches
-   portrait=(full||width<620)&&vh>width
-   const areaWidth=portrait?h:w,areaHeight=portrait?w:h
-   if(full){
-     // In landscape, leave each thumb its own strip outside the arena.
-     const wings=touch&&!portrait&&width>=560&&width>=vh*1.72
-     container.classList.toggle('ca-wing',wings)
-     container.classList.toggle('ca-keyboard',!touch)
+   const touch=touchQuery.matches||navigator.maxTouchPoints>0
+   container.classList.toggle('ca-touch',touch)
+   container.classList.toggle('ca-framed',touch||full)
+   container.classList.toggle('ca-keyboard',!touch)
+   portrait=(full||touch||width<620)&&vh>width
+   const areaWidth=portrait?h:w,areaHeight=portrait?w:h,aspect=areaWidth/areaHeight
+   const chrome=vh<520?0:(api.seed?184:147)
+   if(full||touch){
+     const height=full?vh:Math.min(vh,Math.max(595,vh-chrome))
+     container.style.height=full?'':height+'px'
      container.style.width=''
-     const css=getComputedStyle(container)
-     const space=name=>parseFloat(css.getPropertyValue(name))
-     const roomW=width-(wings?2*space('--wing'):0)
-     const roomH=vh-space('--hud')-(touch&&!wings?space('--dock'):0)
-     canvas.style.width=Math.max(1,Math.floor(Math.min(roomW,roomH*areaWidth/areaHeight)))+'px'
+     const hud=parseFloat(getComputedStyle(container).getPropertyValue('--hud'))
+     const size=Math.round(clamp(Math.min(width*.24,height*.31),82,132))
+     const gap=Math.round(clamp(width*.02,10,24)),wing=size+2*gap,dock=touch?size+18:0
+     // Put both thumbs outside the arena on whichever edge leaves more road visible.
+     const wings=touch&&width>=520&&(width-2*wing)/aspect>=height-hud-dock
+     container.classList.toggle('ca-wing',wings)
+     container.style.setProperty('--stick-size',size+'px')
+     container.style.setProperty('--stick-gap',gap+'px')
+     container.style.setProperty('--dock',dock+'px')
+     const roomW=width-(wings?2*wing:0)
+     const roomH=height-hud-(wings?0:dock)
+     canvas.style.width=Math.max(1,Math.floor(Math.min(roomW,roomH*aspect)))+'px'
    }else{
-     const dock=touch ? (vh<=500 && !portrait ? 109 : 129) : 0
-     const chrome=vh<520 ? 0 : (api.seed?184:147)
-     const available=(vh-chrome-dock)*areaWidth/areaHeight
+     container.style.height=''
+     container.classList.remove('ca-wing')
+     const available=(vh-chrome)*aspect
      container.style.width=Math.max(1,Math.min(width,Math.max(portrait?268:400,available)))+'px'
      canvas.style.width=''
    }
@@ -276,10 +286,15 @@ export function mount(root,api){
   return {x:w/2+(w*.34)*cos(a),y:h/2+(h*.30)*sin(a),vx:0,vy:0,rot:a+PI,i,hp:i?76:120,cd:i?1+random()*3:0,turbo:0,inv:0,think:0,focus:null,respawn:0}})
   for(const trail of tracks)trail.until=0
   previousHp=-1;renderCars.length=0;renderCars.push(...cars.slice(1),cars[0])
-  player=cars[0];prev=performance.now();acc=0;phase='play';screen.hidden=true;showUI();if(!root.classList.contains('is-full')&&container.getBoundingClientRect().bottom>innerHeight)container.scrollIntoView({block:'center'})
+  player=cars[0];prev=performance.now();acc=0;phase='play';screen.hidden=true;showUI()
+ }
+ function fit(){
+  if(phase!=='play'||root.classList.contains('is-full'))return
+  const {top,bottom}=container.getBoundingClientRect()
+  if(top<0||bottom>innerHeight)container.scrollIntoView({block:'center',behavior:'instant'})
  }
  function showUI(){
- $('.dash').hidden=phase!=='play';$('.touch').hidden=phase!=='play'
+ $('.dash').hidden=phase!=='play';$('.touch').hidden=phase!=='play';fit()
  }
  function overlay(){
   resetKeys();showUI();screen.hidden=false;screen.className='screen '+phase
@@ -289,7 +304,7 @@ export function mount(root,api){
   screen.querySelector('button').onclick=()=>{api.sound('tap');if(phase==='pause'){phase='play';prev=performance.now();screen.hidden=true;showUI()}else if(phase==='end'&&api.seed)location.hash='matches';else start()}
  }
  function pause(){if(phase==='play'){phase='pause';overlay()}}
- function resetKeys(){held.clear();charge=false;stickId=null;stickX=stickY=0;pad.firstElementChild.style.transform=''}
+ function resetKeys(){held.clear();charge=false;steering.reset()}
  function down(e){
  if(e.defaultPrevented||e.key==='Escape'&&root.classList.contains('is-full')||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return
  let k=e.key.toLowerCase();if(k==='p'||k==='escape'){if(!e.repeat){if(phase==='play')pause();else if(phase==='pause')screen.querySelector('button').click()}return}
@@ -298,12 +313,12 @@ export function mount(root,api){
  e.preventDefault();held.add(k);if(k===' '&&!e.repeat)charge=true}
  }
  const up=e=>held.delete(e.key.toLowerCase())
- $('.pause').onclick=pause;$('.boost').onpointerdown=e=>{e.preventDefault();charge=true};$('.boost').onclick=e=>{if(!e.detail)charge=true}
- function move(e){if(e.pointerId!==stickId)return
- const b=pad.getBoundingClientRect();let x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,m=Math.max(b.width*.36,Math.hypot(x,y))
- stickX=x/m;stickY=y/m;pad.firstElementChild.style.transform=`translate(${stickX*b.width*.27}px,${stickY*b.width*.27}px)`}
- pad.onpointerdown=e=>{if(stickId!==null)return;pad.setPointerCapture(e.pointerId);stickId=e.pointerId;move(e)}
- pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===stickId){stickId=null;stickX=stickY=0;pad.firstElementChild.style.transform=''}}
+ $('.pause').onclick=pause
+ // Turbo is a separate, one-shot input, including a second finger while steering.
+ boostButton.onpointerdown=e=>{if(phase==='play'&&e.button===0){e.preventDefault();charge=true}}
+ boostButton.onclick=e=>{if(phase==='play'&&!e.detail)charge=true}
+ window.addEventListener('pagehide',pause)
+ touchQuery.addEventListener('change',layout)
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',pause)
  const visibility=()=>{if(document.hidden)pause()};document.addEventListener('visibilitychange',visibility)
  function emit(x,y,n,kind='spark'){
@@ -492,9 +507,9 @@ export function mount(root,api){
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  layout()
- const resize=()=>{layout();if(phase==='play'&&!root.classList.contains('is-full')&&container.getBoundingClientRect().bottom>innerHeight)container.scrollIntoView({block:'center'})}
+ const resize=()=>{resetKeys();layout();fit()}
  const observer=new ResizeObserver(layout);observer.observe(root)
  window.addEventListener('resize',resize)
  overlay();frame=requestAnimationFrame(loop)
- return ()=>{window.removeEventListener('resize',resize);observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('blur',pause);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);document.removeEventListener('visibilitychange',visibility)}
+ return ()=>{steering.destroy();touchQuery.removeEventListener('change',layout);window.removeEventListener('pagehide',pause);window.removeEventListener('resize',resize);observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('blur',pause);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);document.removeEventListener('visibilitychange',visibility)}
 }

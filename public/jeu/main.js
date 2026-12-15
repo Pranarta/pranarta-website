@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=201'
+import {catalog,ico} from './data.js?v=202'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=200'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 const qs=new URLSearchParams(location.search)
@@ -311,7 +311,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:200})
+ const params=new URLSearchParams({slot,lang,v:coop?202:200})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -351,7 +351,7 @@ async function gamePage(id,param,token){
   shareGame(linkPath(duel,score))
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(['kart','pomme'].includes(id)?201:200))
+ const module=await import('./'+id+'.js?v='+(['kart','pomme','prisme','crash','chrono','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

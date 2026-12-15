@@ -1,3 +1,4 @@
+import {stickStyles,connectStick} from './stick.js?v=202'
 import {advanceRivals} from './driving/pack.js?v=201'
 import {circuitMap} from './driving/riviera.js?v=201'
 
@@ -218,7 +219,9 @@ function tick(r,k,emit=()=>{}) {
  r.lastX=r.x
  const dt=DT,level=r.level,mode=r.difficulty
  r.clock+=dt
- const curve=bend(r.s), steer=Number(!!k.right)-Number(!!k.left)
+ const curve=bend(r.s)
+ // Keyboard inputs retain their original full lock. The thumb can feather a bend.
+ const steer=Number(!!k.right)-Number(!!k.left)||clamp(k.steer||0,-1,1)
  const intensity=clamp(r.v/level.speed,0,1.15)
  r.steer=lerp(r.steer,steer,1-exp(-dt*12))
  r.braking=!!k.brake
@@ -234,7 +237,7 @@ function tick(r,k,emit=()=>{}) {
    useBonus(r,emit)
  }
  if (k.drift && !r.drift && !r.spin && r.v>=22 && abs(r.x)<.99 && steer && steer*curve>.18) {
-   r.drift=steer
+   r.drift=Math.sign(steer)
    emit('slide')
  }
  if (r.drift && (!k.drift || r.v<17 || abs(r.x)>.995)) {
@@ -1314,7 +1317,7 @@ function renderer(canvas) {
 }
 
 
-const css=`
+const css=stickStyles+`
 .tkart{--tone:#ffd82f;--tink:#081c38;--glass:#0b2142e6;--skew:skew(-6deg);font-family:Outfit,system-ui,sans-serif;position:relative;max-width:1360px;margin:auto;color:white;line-height:1.15;isolation:isolate;container-type:inline-size}
 .tkart :is(button,span,i,b,div){box-sizing:border-box}
 .tkart [hidden]{display:none!important}
@@ -1381,20 +1384,13 @@ const css=`
 .night-game .tkart .tk-wrap{color:#c3d3ec}.night-game .tkart kbd{color:#d6e5fa;background:#172b44;border-color:#385070}
 .tkart .tk-wrap>span{display:flex;align-items:center;gap:5px}
 .tkart kbd{font:inherit;font-weight:650;font-size:.86rem;border-radius:6px;background:#fff;border:1px solid #d5d9e3;border-bottom-width:3px;display:inline-flex;padding:4px 7px;align-items:center;justify-content:center}
-.tkart .tk-touch{display:none;align-items:center;gap:8px;margin-top:10px}
-.tkart .tk-touch button{flex:1;background:var(--tink);border-radius:14px;min-height:58px;font-size:.89rem;font-weight:700;padding:4px;box-shadow:inset 0 -4px 0 #0002}
-.tkart .tk-touch button[data-key=drift]{flex:1.32;background:#ff673b;color:#171c29}
-.tkart .tk-touch button[data-key=brake]{background:#e8e9ee;color:#192342}
-.tkart .tk-touch button[data-key=use]{box-shadow:none;animation:none}
-.tkart .tk-touch button.tk-held{background:#f9cb10;color:#15234a}
+.tkart .tk-touch{display:none}
 .stage.is-full .tkart{display:flex;flex-direction:column;height:var(--game-h);width:100%;margin:0;background:#0a1a33;max-width:none;justify-content:center}
 .stage.is-full .tkart .tk-view{height:auto;min-height:0;flex:1;border-radius:0}
 .stage.is-full .tkart .tk-wrap{display:none}
-.stage.is-full .tkart .tk-touch{margin:6px 8px}
 @keyframes tk-pulse{to{filter:brightness(1.16)}}
 @media (any-pointer:coarse),(max-width:780px){
  .tkart .tk-wrap{display:none}
- .tkart .tk-touch{display:flex}
  .tkart .tk-boost{bottom:12px;width:62px;height:62px;padding:6px}
  .tkart .tk-boost svg{width:25px;height:25px}
  .tkart .tk-boost span{font-size:.68rem}
@@ -1547,7 +1543,6 @@ const css=`
  .tkart .tk-pos,.tkart .tk-tools{top:7px}
 }
 .stage.is-full .tkart .tk-touch{flex:none}
-.stage.is-full .tkart:has(.tk-screen:not([hidden])) .tk-touch{display:none}
 .tkart .tk-tools .tk-circle{min-width:44px;min-height:44px}
 .tkart .tk-touch{touch-action:none;user-select:none;-webkit-touch-callout:none}
 @media(any-pointer:coarse){
@@ -1632,14 +1627,60 @@ const css=`
  .tkart .tk-center .tk-info:has(.tk-pilot-key) .tk-title{font-size:1.65rem;margin:6px}
 }
 @container(min-width:745px){.tkart .tk-screen:not(.tk-center){background:linear-gradient(102deg,#061221fa,#0a1e35d9 26%,#0a1e35aa 39%,#0a1e3500 58%)}}
+/* Keep both hands off the race view. Size the controls to the stage rather
+   than the device model, including split-screen and short landscape views. */
+.tkart.tk-mobile .tk-wrap{display:none}
+.tkart.tk-mobile:has(.tk-hud:not([hidden])) .tk-touch{
+ --stick-accent:#ffcf32;--stick-size:clamp(92px,min(16cqw,17dvh),134px);
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
+ padding:8px clamp(8px,4cqw,55px) max(10px,env(safe-area-inset-bottom,0px));
+ background:linear-gradient(105deg,#193557,#0b203b 30%,#061328 75%,#142f50);
+ border-top:1px solid #6f96be75
+}
+.stage:not(.is-full) .tk-mobile .tk-touch{margin-top:5px;border-radius:16px}
+.tkart .tk-pedals{display:flex;align-items:center;gap:clamp(6px,1.35cqw,16px)}
+.tkart .tk-pedals button{
+ height:clamp(56px,calc(var(--stick-size)*.6),79px);min-height:44px;
+ width:clamp(58px,10cqw,90px);border:1px solid #ffffff47;border-radius:18px;
+ display:flex;flex-direction:column;justify-content:center;gap:3px;
+ font-size:clamp(12px,2.4cqw,16px);font-weight:770;
+ box-shadow:inset 0 2px 0 #ffffff66,inset 0 -4px 0 #0002,0 4px 0 #041226;
+ touch-action:none;transition:transform 55ms
+}
+.tkart .tk-pedals button svg{height:1.55em;width:1.55em}
+.tkart .tk-pedals [data-key=brake]{background:linear-gradient(#fff,#bcd0df);color:#182b45}
+.tkart .tk-pedals [data-key=drift]{width:clamp(75px,13cqw,118px);background:linear-gradient(#ff9756,#ff5e3b);color:#26132a}
+.tkart .tk-pedals [data-key=use]{
+ width:clamp(56px,calc(var(--stick-size)*.67),90px);height:clamp(56px,calc(var(--stick-size)*.67),90px);
+ border-radius:50%;border:2px solid #546c92;color:#93afd3;background:#132b4e;animation:none
+}
+.tkart .tk-pedals button.tk-ready[data-key=use]{
+ background:radial-gradient(#294774,#081b35);border:3px solid #ffd044;box-shadow:0 0 0 3px #714311,0 0 13px #ffce3b55
+}
+.tkart .tk-pedals button[data-key=use] img{width:80%;height:80%}
+.tkart .tk-pedals button.tk-held{transform:translateY(3px);box-shadow:inset 0 0 0 3px #fff9;filter:brightness(1.13)}
+@container(max-width:410px){
+ .tkart.tk-mobile:has(.tk-hud:not([hidden])) .tk-touch{padding-inline:2.6cqw;--stick-size:clamp(76px,26cqw,100px)}
+ .tkart .tk-pedals{gap:1.7cqw}
+ .tkart .tk-pedals button{border-radius:13px;width:16cqw;font-size:clamp(11px,3.55cqw,14px)}
+ .tkart .tk-pedals button[data-key=drift]{width:23cqw;font-size:clamp(11px,3.55cqw,14px)}
+ .tkart .tk-pedals [data-key=use]{width:17cqw;height:17cqw}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .tkart.tk-mobile:has(.tk-hud:not([hidden])) .tk-touch{
+   --stick-size:clamp(64px,19dvh,92px);padding-block:4px max(6px,env(safe-area-inset-bottom,0px))
+ }
+ .stage:not(.is-full) .tk-mobile:has(.tk-hud:not([hidden])) .tk-view{height:calc(100dvh - clamp(64px,19dvh,92px) - 22px);min-height:190px}
+}
+
 `
 const icons={
  pause:'<rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/>',
  full:'<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
  bolt:'<path d="M14 1 4 14h7L9 23l11-14h-7z"/>',
  play:'<path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/>',
- left:'<path d="M16 4 8 12l8 8" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
- right:'<path d="m8 4 8 8-8 8" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+ brake:'<path d="M5 5Q0 12 5 19M19 5Q24 12 19 19M12 9V12M12 15v.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" stroke-width="2" stroke="currentColor" fill="none"/>',
+ drift:'<path d="M4 21c-3-7 15-6 10-13M11 22c-2-5 13-6 9-14M10 6l4-4 7 3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
 }
 const icon=k=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${icons[k]}</svg>`
 function elapsed(t) {
@@ -1656,6 +1697,8 @@ export function mount(root,api) {
  const driftLabel=t('Dérapage','Drift'), brakeLabel=t('Frein','Brake')
  const active=t('Espace','Space'), restart=t('Recommencer','Restart')
  const touch=matchMedia('(any-pointer:coarse),(max-width:780px)')
+ const usesTouch=()=>touch.matches||navigator.maxTouchPoints>0
+ view.classList.toggle('tk-mobile',usesTouch())
  const lapLabel=t('Tour','Lap')
  const pauseLabel=t('Pause','Pause')
  const inventory=t('Bonus','Items')
@@ -1705,10 +1748,11 @@ export function mount(root,api) {
    <span><kbd>↓</kbd> ${brakeLabel}</span><span><kbd>${t('Maj','Shift')}</kbd> ${driftLabel}</span>
    <span><kbd>${active}</kbd> ${inventory}</span><span><kbd>E</kbd> ${t('Échanger','Swap')}</span><span><kbd>P</kbd> ${pauseLabel}</span>
  </div>
- <div class="tk-touch">${[
-   ['left',t('Gauche','Left'),icon('left')],['right',t('Droite','Right'),icon('right')],
-   ['brake',brakeLabel,brakeLabel],['drift',driftLabel,driftLabel],['use',inventory,icon('bolt')]
- ].map(([k,label,content])=>`<button type="button" aria-label="${label}" data-key="${k}">${content}</button>`).join('')}</div>`
+ <div class="tk-touch">
+ <div class="tk-stick"></div>
+ <div class="tk-pedals">${[
+   ['brake',brakeLabel,icon('brake')+brakeLabel],['drift',driftLabel,icon('drift')+driftLabel],['use',inventory,icon('bolt')]
+ ].map(([k,label,content])=>`<button type="button" aria-label="${label}" data-key="${k}">${content}</button>`).join('')}</div></div>`
  root.replaceChildren(view)
  const $=sel=>view.querySelector(sel)
  const hud=$('.tk-hud'), menu=$('.tk-screen'), canvas=$('canvas')
@@ -1733,6 +1777,12 @@ export function mount(root,api) {
  let mode='ready',beforePause='race',countdown=0,time=0,left=0,message='',messageUntil=0,stamp=0,raf=0
  let sound=null,engine=null,volume=null,stopped=false,dirty=true
  const key={},pointers=new Map()
+ const stick=connectStick($('.tk-stick'),{
+   secondary:[$('[data-action=pause]'),$('.tk-reserve'),$('.tk-boost')],
+   axis:'x',label:t('Joystick de direction','Steering joystick'),
+   enabled:()=>mode==='race'||mode==='count',
+   onMove:x=>{key.steer=x}
+ })
  const keys={
    ArrowLeft:'left',KeyQ:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',
    ShiftLeft:'drift',ShiftRight:'drift',KeyX:'drift',Space:'use'
@@ -1773,7 +1823,7 @@ export function mount(root,api) {
    paintInventory()
  }
  function paintInventory(){
-   const stamp=r.bonus+'/'+r.reserve+'/'+Number(touch.matches)
+   const stamp=r.bonus+'/'+r.reserve+'/'+Number(usesTouch())
    if(stamp===slotKey)return
    slotKey=stamp
    const item=r.bonus
@@ -1784,13 +1834,13 @@ export function mount(root,api) {
    boost.setAttribute('aria-label',name)
    pocket.setAttribute('aria-label',name)
    boost.title=item?itemLabels[item][1]:inventory
-   boost.innerHTML=`${item?itemIcon[item]:icon('bolt')}<span>${name}</span>${touch.matches?'':`<small>${active}</small>`}`
+   boost.innerHTML=`${item?itemIcon[item]:icon('bolt')}<span>${name}</span>${usesTouch()?'':`<small>${active}</small>`}`
    pocket.innerHTML=item?itemIcon[item]:icon('bolt')
    reserve.hidden=!r.reserve
    if(r.reserve) {
      reserve.title=t('Échanger avec ','Swap with ')+itemLabels[r.reserve][0]
      reserve.setAttribute('aria-label',reserve.title)
-     reserve.innerHTML=`${itemIcon[r.reserve]}<span>${touch.matches?'⇄':'E · ⇄'}</span>`
+     reserve.innerHTML=`${itemIcon[r.reserve]}<span>${usesTouch()?'⇄':'E · ⇄'}</span>`
    }
  }
  function paintUI() {
@@ -1848,7 +1898,7 @@ export function mount(root,api) {
      menu.classList.add('tk-center')
      menu.innerHTML=`<div class="tk-info tk-book"><div class="tk-label"><i class="tk-checker"></i>${inventory}</div>
        <div class="tk-stash">${Object.keys(itemLabels).map(item=>`<div>${itemIcon[item]}<span><strong>${itemLabels[item][0]}</strong>${itemLabels[item][1]}</span></div>`).join('')}</div>
-       <p class="tk-note">${touch.matches?t('Touche le petit bonus pour échanger les deux.','Tap the smaller item to swap them.'):t('Espace active le premier bonus. E échange les deux.','Space activates the first item. E swaps the two.')}</p>
+       <p class="tk-note">${usesTouch()?t('Incline le joystick pour doser tes virages. Touche le petit bonus pour échanger les deux.','Tilt the joystick to steer. Tap the smaller item to swap them.'):t('Espace active le premier bonus. E échange les deux.','Space activates the first item. E swaps the two.')}</p>
        <button class="tk-alt" data-action="guide">${t('Retour','Back')}</button></div>`
      return
    }
@@ -1890,7 +1940,7 @@ export function mount(root,api) {
      case 'boost': say('Turbo !');api.sound('good');break
      case 'drift': say(t('Mini-turbo !','Mini turbo!'));api.sound('good');break
      case 'pickup':
-       say(itemLabels[detail][0]+(r.reserve?t(' en réserve',' in reserve'):touch.matches?' !':' · '+active))
+       say(itemLabels[detail][0]+(r.reserve?t(' en réserve',' in reserve'):usesTouch()?' !':' · '+active))
        api.sound('good')
        break
      case 'shield':say(t('Bouclier actif','Shield up'));api.sound('turbo');break
@@ -1912,6 +1962,7 @@ export function mount(root,api) {
    }
  }
  function clearKeys() {
+   stick.reset()
    pointers.clear()
    for (const k in key) key[k]=false
    for(const button of view.querySelectorAll('.tk-held'))button.classList.remove('tk-held')
@@ -1928,7 +1979,8 @@ export function mount(root,api) {
    api.sound('tap')
    stamp=performance.now()
    screen()
-   if (!root.classList.contains('is-full') && window.innerHeight<570 && view.getBoundingClientRect().bottom>window.innerHeight) view.scrollIntoView({block:'start'})
+   if (!root.classList.contains('is-full') && view.getBoundingClientRect().bottom>innerHeight)
+     view.scrollIntoView({block:'center',behavior:'instant'})
  }
  function pause(force=false) {
    if (mode==='count'||mode==='race') {
@@ -2005,17 +2057,6 @@ export function mount(root,api) {
    key[btn.dataset.key]=true
    btn.classList.add('tk-held')
  }
- function steer(e) {
-   const current=pointers.get(e.pointerId)
-   if(current!=='left'&&current!=='right')return
-   const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')
-   const next=dest?.dataset.key
-   if((next!=='left'&&next!=='right')||next===current||!view.contains(dest))return
-   up(e)
-   pointers.set(e.pointerId,next)
-   key[next]=true
-   dest.classList.add('tk-held')
- }
  function up(e) {
    const k=pointers.get(e.pointerId)
    if(!k)return
@@ -2047,12 +2088,18 @@ export function mount(root,api) {
    if(k==='use'){ if(pressed && !e.repeat)key.use=true }
    else key[k]=pressed
  }
+ const syncTouch=()=>{
+   view.classList.toggle('tk-mobile',usesTouch())
+   clearKeys()
+   paintInventory()
+ }
  const blur=()=>pause(true)
  const resize=()=>{graphics.resize();if(!hud.hidden){map.resize();map.paint(r,true)}dirty=true}
  const observer=new ResizeObserver(resize)
  observer.observe(canvas)
  const listeners=[
-   [view,'click',controls],[view,'pointerdown',down],[view,'pointermove',steer],[view,'lostpointercapture',up],
+   [touch,'change',syncTouch],[window,'orientationchange',clearKeys],[window,'resize',clearKeys],[document,'fullscreenchange',clearKeys],
+   [view,'click',controls],[view,'pointerdown',down],[view,'lostpointercapture',up],
    [view,'pointerup',up],[view,'pointercancel',up],[window,'blur',blur],
    [window,'keydown',onKey],[window,'keyup',onKey],[document,'visibilitychange',blur]
  ]
@@ -2062,6 +2109,7 @@ export function mount(root,api) {
  frame(performance.now())
  return ()=>{
    stopped=true
+   stick.destroy()
    cancelAnimationFrame(raf)
    observer.disconnect()
    for(const [el,type,fn] of listeners)el.removeEventListener(type,fn)

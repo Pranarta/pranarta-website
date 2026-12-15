@@ -1232,7 +1232,9 @@ body:has(#crystalHud:not([hidden])) #boss { top: 153px; }
 /* A compact field HUD keeps movement and skill targets away from allies and objectives. */
 #stick i {left:50%;top:50%;margin:-21px 0 0 -21px;pointer-events:none}
 #stick,.touch-skills button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.touch-skills button:active{border-color:#fff5cb;background:#366861dc}
+#stick[data-active]{border-color:#d8e2c7aa;background:#18373099}
+#stick[data-active] i{background:#cad5bac4}
+.touch-skills button[data-active]{border-color:#fff5cb;background:#366861dc}
 #heroSelect,.overlay{overscroll-behavior:contain}
 #heroSelect input,#heroSelect select{font-size:16px;min-width:0}
 #party,.objective{pointer-events:none}

@@ -1,4 +1,5 @@
 // Prisme — falling clusters. Components split under gravity after a clear.
+import {stickStyles,connectStick} from './stick.js?v=202'
 const W=9,H=15, U=48, tint=['','#23d8d0','#fa658b','#ffb43e','#a782ff','#67d75f']
 const forms=[[[0,0],[1,0],[0,1]],[[0,0],[0,1],[0,2]],[[0,0],[0,1],[1,1]],[[0,0],[1,0]],[[0,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1],[1,2],[2,1]]]
 export function clusters(grid){
@@ -36,7 +37,7 @@ export function settle(grid,clear){
  }
  return moves
 }
-const css=`
+const css=stickStyles+`
 .pm{position:relative;isolation:isolate;border-radius:22px;overflow:hidden;min-height:410px;height:calc(100dvh - 151px);background:#101b40;color:#eef8ff;display:flex;align-items:center;justify-content:center;--u:min(5.8dvh,5.1vw,48px);gap:clamp(16px,3vw,60px);padding:10px;user-select:none;container-type:inline-size}
 .pm:before,.pm:after{content:"";position:absolute;inset:0;z-index:-1}
 .pm .pm-field{position:relative;width:min(56vw,calc((100dvh - 187px)*.6),470px);min-width:220px;border-radius:15px;box-shadow:0 0 0 2px #87dbff66,0 8px 55px #010619b0;overflow:hidden;touch-action:none}
@@ -125,6 +126,66 @@ const css=`
  .pm .pm-curtain h3{font-size:clamp(25px,6dvh,36px)}
  .pm .pm-curtain p{font-size:15px}
 }
+/* On touch screens, reserve separate space for the two thumbs and the field. */
+.pm .pm-stick,.pm .pm-keys button small{display:none}
+.stage .pm.pm-touch{
+ --stick-size:clamp(88px,min(27vw,13.4dvh),148px);--stick-accent:#7df2ee;
+ display:grid;container-type:size;grid-template-columns:1fr clamp(60px,19vw,108px) 1fr;
+ grid-template-rows:clamp(47px,7dvh,85px) minmax(0,1fr) var(--stick-size);
+ gap:12px 0;padding:10px 12px 14px;place-items:center
+}
+.stage .pm.pm-touch .pm-side{display:contents}
+.stage .pm.pm-touch .pm-side h2,.stage .pm.pm-touch .pm-caption,
+.stage .pm.pm-touch .pm-keys button:is([data-pm=left],[data-pm=right],[data-pm=down]){display:none}
+.stage .pm.pm-touch .pm-field{grid-area:2/1/3/4;min-width:0;width:auto;height:min(100%,166cqw);aspect-ratio:3/5}
+.stage .pm.pm-touch .pm-record{grid-area:1/1;justify-self:start;margin:0;height:auto;border:0;background:none;text-align:left;padding:0 6px}
+.stage .pm.pm-touch .pm-record strong{font-size:clamp(19px,6cqw,35px)}
+.stage .pm.pm-touch .pm-level{font-size:clamp(12px,3.8cqw,17px);margin:0}
+.stage .pm.pm-touch .pm-forecast{grid-area:1/2;position:static;transform:none;width:100%;border:0;background:none;padding:0;max-width:9dvh}
+.stage .pm.pm-touch .pm-side small{display:none}
+.stage .pm.pm-touch .pm-pause{position:static;grid-area:1/3;justify-self:end;padding:8px;min-height:44px;font-size:clamp(14px,4cqw,17px)}
+.stage .pm.pm-touch .pm-stick{display:block;grid-area:3/1;justify-self:start}
+.stage .pm.pm-touch .pm-keys{grid-area:3/2/4/4;justify-self:end;align-items:center;width:auto;gap:clamp(8px,2vw,16px)}
+.stage .pm.pm-touch .pm-keys button{
+ flex:none;display:grid;place-items:center;align-content:center;gap:2px;line-height:1;
+ width:clamp(61px,18.5cqw,84px);height:clamp(61px,18.5cqw,84px);padding:0;
+ font-size:clamp(26px,7cqw,35px);border-radius:26%;color:#eafaff;
+ background:linear-gradient(150deg,#495e98,#252954);box-shadow:inset 0 2px #c9fcff42,0 4px #0e0e27,0 6px 12px #070d2780
+}
+.stage .pm.pm-touch .pm-keys button[data-pm=drop]{background:linear-gradient(#fff4b6,#ffc963);color:#32234a;box-shadow:inset 0 2px white,0 4px #a75927,0 6px 12px #070d2780}
+.stage .pm.pm-touch .pm-keys button small{display:block;font-size:clamp(12px,3.35cqw,15px);font-weight:750;color:inherit}
+.stage .pm.pm-touch .pm-keys button:active{transform:translateY(3px);filter:brightness(1.16)}
+.pm-touch .pm-field{container-type:size}
+@container (max-height:405px){
+ .pm-touch .pm-curtain .pm-crest{display:none}
+ .pm-touch .pm-curtain{gap:10px;padding:5%}
+ .pm-touch .pm-curtain p{font-size:15px}
+}
+@container (max-height:315px){.pm-touch .pm-curtain .pm-lesson{display:none}}
+@media(orientation:landscape) and (min-width:420px){
+ .stage .pm.pm-touch{
+   --stick-size:clamp(88px,min(14vw,28dvh),148px);
+   grid-template-columns:1fr auto 1fr;grid-template-rows:auto minmax(0,1fr) var(--stick-size);
+   padding:10px clamp(12px,3.5vw,58px) 14px;gap:10px clamp(12px,2vw,28px)
+ }
+ .stage .pm.pm-touch .pm-field{grid-area:1/2/4/3;width:min(60cqh,calc(100cqw - clamp(270px,37cqw,420px)));height:auto}
+ .stage .pm.pm-touch .pm-record{grid-area:1/1/3/2;align-self:start;padding:5px}
+ .stage .pm.pm-touch .pm-forecast{grid-area:2/3;justify-self:end;max-width:min(100%,22dvh,142px)}
+ .stage .pm.pm-touch .pm-record small,.stage .pm.pm-touch .pm-forecast small{display:block}
+ .stage .pm.pm-touch .pm-keys{grid-area:3/3;gap:clamp(7px,1.3vw,16px)}
+ .stage .pm.pm-touch .pm-keys button{width:clamp(55px,8cqw,84px);height:clamp(55px,8cqw,84px)}
+ .stage .pm.pm-touch .pm-keys button small{font-size:clamp(11px,1.5cqw,15px)}
+}
+@media(orientation:landscape) and (min-width:420px) and (max-width:499px){
+ .stage .pm.pm-touch{padding:10px 8px 14px;gap:8px}
+ .stage .pm.pm-touch .pm-field{width:min(60cqh,calc(100cqw - 246px))}
+ .stage .pm.pm-touch .pm-keys button{width:52px;height:53px}
+}
+@media(orientation:landscape) and (max-height:450px){
+ .stage .pm.pm-touch .pm-forecast small{display:none}
+ .stage .pm.pm-touch .pm-record strong{font-size:24px}
+ .stage .pm.pm-touch .pm-keys button{font-size:26px}
+}
 `
 // Fixed lighting. Bake the cabochons and their cuts once at twice board resolution.
 function cutGem(v){
@@ -195,11 +256,15 @@ export function mount(el,api){
  <h2><em>✦</em> ${name}</h2><div class="pm-record"><small>Score</small><strong>0</strong><div class="pm-level"></div></div>
  <div class="pm-forecast"><small>${t('À suivre','Next')}</small><canvas width="216" height="156"></canvas></div>
  <p class="pm-caption">${t('↑ Tourner · ↓ Descendre','↑ Rotate · ↓ Move down')}<br>${t('Espace pour poser','Space to drop')}</p>
- <div class="pm-keys">${buttons.map(([k,a,b])=>`<button data-pm="${k}" aria-label="${b}" title="${b}">${a}</button>`).join('')}</div>
+ <div class="pm-stick"></div>
+ <div class="pm-keys">${buttons.map(([k,a,b])=>`<button data-pm="${k}" aria-label="${b}" title="${b}">${a}<small>${b}</small></button>`).join('')}</div>
  <button class="pm-pause"></button></div></div>`
  const $=s=>el.querySelector(s),field=$('.pm-field'),board=$('.pm-field canvas'),c=board.getContext('2d'),nc=$('.pm-forecast canvas').getContext('2d'),overlay=$('.pm-curtain'),pauseBtn=$('.pm-pause'),popup=$('.pm-popup')
  const listeners=new AbortController(),on=(a,n,f)=>a.addEventListener(n,f,{signal:listeners.signal})
  let seed,grid,current,next,px,py,mode,paused,points,level,num,chain,fall,wait,marks,moves,hold,touch,frame,stamp,dirty,notice,lockDelay
+ const coarse=matchMedia('(any-pointer:coarse)')
+ function fitControls(){$('.pm').classList.toggle('pm-touch',coarse.matches||navigator.maxTouchPoints>0)}
+ on(coarse,'change',fitControls);fitControls()
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
  const gems=tint.map((_,i)=>i?cutGem(i):null),base=vault(),shards=[]
  c.scale(2,2)
@@ -232,7 +297,7 @@ export function mount(el,api){
    <path fill="#349ddb" d="M94 28H80V65Z"/>
    <path fill="white" d="M60 13H80L67 28ZM67 17 70 25 80 28 70 31 67 40 65 31 55 28 65 25Z"/>
   </svg>`
-  const lesson=t('Touche pour tourner. Glisse vers le bas pour poser.','Tap to rotate. Swipe down to drop.')
+  const lesson=t('Joystick à gauche pour déplacer ou descendre. Tourne et pose à droite.','Move left, right or down with the joystick. Rotate and drop on the right.')
   overlay.hidden=false;overlay.innerHTML=`${mode==='intro'?crest:''}<h3>${title}</h3><p>${caption}</p>${mode==='intro'?`<p class="pm-lesson">${lesson}</p>`:''}<button>${btn}</button>`
   overlay.querySelector('button').onclick=fn
  }
@@ -253,7 +318,10 @@ export function mount(el,api){
   paused=false;level=1;num=points=notice=0;popup.textContent='';marks=new Set();moves=[];hold=touch=null;pauseBtn.disabled=false
   pauseBtn.textContent='Ⅱ  Pause';next=piece();score(0);spawn()
  }
- function start(){reset();overlay.hidden=true;stamp=performance.now();api.sound('tap');board.focus({preventScroll:true})}
+ function start(){
+  reset();overlay.hidden=true;stamp=performance.now();api.sound('tap');board.focus({preventScroll:true})
+  if(!el.classList.contains('is-full')&&$('.pm').getBoundingClientRect().bottom>innerHeight+2)el.scrollIntoView({block:'nearest',behavior:'instant'})
+ }
  function check(){
   const {clear,rows}=clusters(grid)
   if(!clear.size){spawn();return}
@@ -272,7 +340,7 @@ export function mount(el,api){
  function lock(){
   for(const [x,y,v]of current)grid[py+y][px+x]=v
   num++;level=Math.min(13,1+Math.floor(num/10));score(current.length*3)
-  current=null;hold=null;api.sound('tap');check();dirty=true
+  current=null;hold=touch=null;stick.reset();api.sound('tap');check();dirty=true
  }
  function action(k){
   if(mode!=='fall'||paused)return
@@ -286,12 +354,14 @@ export function mount(el,api){
  }
  function toggle(){
   if(mode==='end'||mode==='intro')return
-  paused=!paused;hold=touch=null;overlay.hidden=!paused
+  paused=!paused;hold=touch=null;stick.reset();overlay.hidden=!paused
   pauseBtn.textContent=paused?t('Reprendre','Resume'):'Ⅱ  Pause'
   if(paused)announce('Pause',intro,t('Reprendre','Resume'),toggle)
   else stamp=performance.now()
  }
- pauseBtn.onclick=toggle
+ // A secondary finger doesn't synthesize a click while the stick is held.
+ on(pauseBtn,'pointerdown',e=>{if(e.button===0&&!pauseBtn.disabled){e.preventDefault();toggle()}})
+ on(pauseBtn,'click',e=>{if(!e.detail)toggle()})
  function draw(){
   dirty=false
   c.drawImage(base,0,0)
@@ -355,7 +425,28 @@ export function mount(el,api){
   frame=requestAnimationFrame(update)
  }
  const keys={ArrowUp:'rotate',KeyX:'rotate',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',Space:'drop'}
- function press(k,id){action(k);if(['left','right','down'].includes(k)&&mode==='fall'&&!paused)hold={k,id,ms:175}}
+ function press(k,id){
+  const piece=current
+  action(k)
+  // Soft drop can lock the gem and spawn the next one in this same call.
+  if(current===piece&&['left','right','down'].includes(k)&&mode==='fall'&&!paused)hold={k,id,ms:175}
+ }
+ let direction=''
+ const stick=connectStick($('.pm-stick'),{
+  axis:'xy',directions:'three',label:t('Déplacer à gauche, à droite ou vers le bas','Move left, right or down'),
+  enabled:()=>mode==='fall'&&!paused,
+  onMove(x,y){
+   // Hysteresis keeps a thumb resting near a diagonal from firing extra steps.
+   const side=Math.abs(x),threshold=direction ? .14 : .24
+   let next=''
+   if(y>threshold&&y>side*(direction==='down' ? .8 : 1.26))next='down'
+   else if(side>threshold&&side>-y*.85)next=x<0?'left':'right'
+   if(direction===next)return
+   direction=next
+   if(hold?.id==='stick')hold=null
+   if(next)press(next,'stick')
+  }
+ })
  on(window,'keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||e.target.matches?.('input,select,textarea'))return
   if(e.code==='KeyP'){if(!e.repeat)toggle();return}
@@ -394,5 +485,5 @@ export function mount(el,api){
  for(let x=0;x<W;x++)for(let y=0;y<[3,4,2,1,1,0,2,4,3][x];y++)grid[H-1-y][x]=1+(x*2+y*3)%5
  announce(name,intro,t('Jouer','Play'),start)
  stamp=performance.now();draw();frame=requestAnimationFrame(update)
- return ()=>{cancelAnimationFrame(frame);listeners.abort();observer.disconnect();el.replaceChildren()}
+ return ()=>{cancelAnimationFrame(frame);listeners.abort();stick.destroy();observer.disconnect();el.replaceChildren()}
 }

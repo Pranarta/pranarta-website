@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0b171d" />
     <title>War of Emporium — Château d’Émeraude</title>
     <link rel="icon" href="/jeu/favicon.svg" />
-    <link rel="stylesheet" href="style.css?v=9" />
+    <link rel="stylesheet" href="style.css?v=10" />
   </head>
   <body>
     <div
@@ -148,7 +148,7 @@
       </div>
       <button id="exitPlay" class="quiet exit-play">QUITTER</button>
       <div id="touch">
-        <div id="stick"><i></i></div>
+        <div id="stick" role="group"><i aria-hidden="true"></i></div>
         <div class="touch-skills">
           <button data-touch="attack" aria-label="Attaquer">✦</button
           ><button data-touch="dash" aria-label="Esquiver">↯</button
@@ -213,6 +213,6 @@
       <button id="quitGroup" class="secondary">Retour à l’accueil</button>
     </dialog>
     <div id="network" role="status" hidden></div>
-    <script type="module" src="client.mjs?v=10"></script>
+    <script type="module" src="client.mjs?v=11"></script>
   </body>
 </html>

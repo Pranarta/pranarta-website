@@ -90,19 +90,17 @@ let selected = "sentinel",
   lastPhase = "",
   failures = 0;
 const pressedKeys = new Map(),
+  contacts = new Map(),
   casts = [0, 0, 0];
 let pollTimer;
-let pointerAttack = false,
-  touchAttack = false,
-  touchHelp = false,
-  stick = { x: 0, z: 0 },
+let stick = { x: 0, z: 0 },
   aimAngle = Math.PI,
   aimX = null,
   aimZ = null,
   strike = 0,
   dashX = null,
   dashZ = null;
-const coarsePointer = matchMedia("(pointer: coarse)");
+const coarsePointer = matchMedia("(any-pointer: coarse)");
 const safeGet = (s, key) => {
   try {
     return s.getItem(key);
@@ -197,7 +195,7 @@ try {
     $("world"),
     (x, z, targetX = x, targetZ = z) => {
       const p = state?.players.find((p) => p.id === session?.id);
-      if (p && !coarsePointer.matches) {
+      if (p && !contacts.has("stick") && !$("guide").open) {
         keyboardAim = false;
         aimX = targetX;
         aimZ = targetZ;
@@ -219,7 +217,20 @@ $("quality").onclick = () => {
     ? tr("QUALITÉ HAUTE")
     : tr("MODE FLUIDE");
 };
-$("guideButton").onclick = () => $("guide").showModal();
+function openGuide() {
+  resetInputs();
+  if (!$("guide").open) $("guide").showModal();
+}
+for (const button of [$("guideButton"), $("exitPlay")]) {
+  button.onclick = openGuide;
+  // Secondary touches may never generate a click while another thumb is down.
+  button.onpointerdown = event => {
+    if (!event.isPrimary && event.pointerType === "touch") {
+      event.preventDefault();
+      openGuide();
+    }
+  };
+}
 $("closeGuide").onclick = () => $("guide").close();
 $("guide").addEventListener("close", () => {
   if (soloRoom) soloRoom.last = Date.now();
@@ -506,17 +517,13 @@ async function leave() {
   if (soloRoom) safeSet(sessionStorage, "emporium-castle-solo" + personal, "");
   if (old && !soloRoom) void api({ action: "leave", ...old }).catch(() => {});
   soloRoom = null;
-  aimX = aimZ = null;
+  resetInputs();
   strike = 0;
   actionRevision++;
   state = null;
   lastPhase = "";
   lastAudioEffect = 0;
   partyViews.clear();
-  touchAttack = touchHelp = false;
-  resetStick();
-  pressedKeys.clear();
-  pointerAttack = false;
   safeSet(sessionStorage, "emporium-eclipse-session" + personal, "");
   world.clear();
   document.body.classList.remove("playing");
@@ -525,10 +532,6 @@ async function leave() {
 }
 $("leaveLobby").onclick = leave;
 $("leaveResult").onclick = leave;
-$("exitPlay").onclick = () => {
-  pressedKeys.clear();
-  $("guide").showModal();
-};
 let notifyTimer;
 function notify(text) {
   $("message").textContent = text;
@@ -611,11 +614,8 @@ function renderSkills(p) {
         el("span", name, "name"),
         el("span", "", "cool"),
       );
-      if (index === null) {
-        b.onpointerdown = () => { pointerAttack = true; strike++; };
-        b.onpointerup = () => (pointerAttack = false);
-        b.onpointerleave = () => (pointerAttack = false);
-      } else b.onclick = () => cast(index);
+      if (index === null) bindControl(b, "attack");
+      else b.onclick = () => cast(index);
       $("skills").append(b);
     }
   }
@@ -649,6 +649,7 @@ function render() {
   if (!p) return;
   const host = state.host === session.id;
   const defense = state.mode === "defense";
+  if (phase !== lastPhase) resetInputs();
   $("menu").hidden = true;
   $("lobby").hidden = phase !== "lobby";
   $("hud").hidden = phase === "lobby";
@@ -656,6 +657,7 @@ function render() {
   $("result").hidden = !["win", "lost"].includes(phase);
   document.body.classList.toggle("playing", phase !== "lobby");
   if (phase === "lobby") {
+    lastPhase = phase;
     $("roomCode").textContent = state.code;
     $("lobbyMission").textContent = (defense ? tr("Défense du cristal") : tr("Assaut du château")) +
       (state.openGroup ? tr(" · Groupe ouvert") : tr(" · Sur invitation"));
@@ -709,9 +711,6 @@ function render() {
             : tr("OCCUPEZ LES DEUX SCEAUX D’OR");
   }
   if (phase !== lastPhase) {
-    aimX = aimZ = null;
-    pressedKeys.clear();
-    pointerAttack = false;
     if (phase === "fight")
       notify(
         defense ? tr("Tenez le cristal · Vague ") + state.stage :
@@ -778,6 +777,7 @@ function render() {
   }
 }
 function cast(index) {
+  if (!canPlay()) return;
   if (index === 0) {
     const direction = input();
     const len = Math.hypot(direction.x, direction.z);
@@ -786,15 +786,18 @@ function cast(index) {
   }
   casts[index]++;
 }
+function canPlay() {
+  return session && state?.phase === "fight" && !document.hidden && !$("guide").open;
+}
 function input() {
-  if ($("guide").open) return { x: 0, z: 0, angle: aimAngle, attack: false, help: false, casts: [...casts] };
+  if (!canPlay()) return { x: 0, z: 0, angle: aimAngle, attack: false, help: false, casts: [...casts] };
   const x = (held("right") ? 1 : 0) - (held("left") ? 1 : 0) + stick.x,
     z = (held("down") ? 1 : 0) - (held("up") ? 1 : 0) + stick.z;
   const dir = world.movement(x, z);
   const len = Math.max(1, Math.hypot(dir.x, dir.z));
   if (
     Math.abs(x) + Math.abs(z) > 0.1 &&
-    (coarsePointer.matches || keyboardAim)
+    keyboardAim
   )
     aimAngle = Math.atan2(dir.x, dir.z);
   return {
@@ -802,8 +805,8 @@ function input() {
     z: dir.z / len,
     angle: aimAngle,
     aimX, aimZ, strike, dashX, dashZ,
-    attack: pointerAttack || touchAttack || held("attack"),
-    help: touchHelp || held("help"),
+    attack: contacts.has("attack") || held("attack"),
+    help: contacts.has("help") || held("help"),
     casts: [...casts],
   };
 }
@@ -840,6 +843,7 @@ async function poll() {
             ? error.message
             : tr("Connexion interrompue · tentative de reprise…");
         if (error.status === 401 || error.status === 404) {
+          resetInputs();
           session = null;
           safeSet(sessionStorage, "emporium-eclipse-session" + personal, "");
           $("network").append(el("button", tr("Retour au sanctuaire")));
@@ -872,22 +876,20 @@ addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (!session || state?.phase !== "fight") return;
+  if (!canPlay()) return;
   if (event.code === "Escape") {
-    pressedKeys.clear();
-    pointerAttack = false;
-    $("guide").showModal();
+    event.preventDefault();
+    if (!event.repeat) openGuide();
     return;
   }
   const action = keyAction(event, keyboardPreset);
   if (!action) return;
   event.preventDefault();
   const key = event.code || event.key;
-  const wasHeld = pressedKeys.has(key);
+  if (pressedKeys.has(key) || event.repeat) return;
   pressedKeys.set(key, action);
-  if (wasHeld || event.repeat) return;
   if ((action === "attack" && keyboardPreset === "onehand") ||
-      (!pointerAttack && keyboardPreset === "onehand" && ["up", "down", "left", "right"].includes(action))) {
+      (!contacts.has("attack") && keyboardPreset === "onehand" && ["up", "down", "left", "right"].includes(action))) {
     keyboardAim = true;
     aimX = aimZ = null;
   }
@@ -899,78 +901,90 @@ addEventListener("keydown", (event) => {
 addEventListener("keyup", (event) => {
   pressedKeys.delete(event.code || event.key);
 });
-world.renderer.domElement.addEventListener("pointerdown", (event) => {
-  if (event.button === 0 && state?.phase === "fight") {
-    keyboardAim = false;
-    pointerAttack = true;
-    strike++;
-  }
-});
-addEventListener("pointerup", () => (pointerAttack = false));
-addEventListener("blur", () => {
-  pressedKeys.clear();
-  pointerAttack = false;
-  touchAttack = false;
-  touchHelp = false;
-  stick = { x: 0, z: 0 };
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    rememberSolo();
-    pressedKeys.clear();
-    pointerAttack = false;
-    touchAttack = false;
-    touchHelp = false;
-    stick = { x: 0, z: 0 };
-  } else if (soloRoom) soloRoom.last = Date.now();
-});
-if (matchMedia("(pointer:coarse)").matches)
-  document.body.classList.add("touchscreen");
-let stickId = null;
 const joystick = $("stick");
+joystick.setAttribute("aria-label", en ? "Move" : "Se déplacer");
+function updateTouchMode() {
+  document.body.classList.toggle("touchscreen", coarsePointer.matches || navigator.maxTouchPoints > 0);
+}
+updateTouchMode();
+coarsePointer.addEventListener("change", () => { resetInputs(); updateTouchMode(); });
+
 function moveStick(event) {
-  const rect = joystick.getBoundingClientRect();
-  const x = event.clientX - rect.left - rect.width / 2,
-    z = event.clientY - rect.top - rect.height / 2,
-    len = Math.max(1, Math.hypot(x, z) / 40);
-  stick = { x: x / len / 40, z: z / len / 40 };
-  joystick.firstChild.style.transform = `translate(${stick.x * 32}px,${stick.z * 32}px)`;
+  const owner = contacts.get("stick");
+  if (owner?.id !== event.pointerId) return;
+  const x = event.clientX - owner.cx, z = event.clientY - owner.cy;
+  const distance = Math.hypot(x, z), span = owner.size * 0.34;
+  // Scale the useful range after the quiet centre. Limit diagonals to full speed.
+  const strength = Math.min(1, Math.max(0, (distance / span - 0.17) / 0.83));
+  const scale = distance ? strength / distance : 0;
+  stick = { x: x * scale, z: z * scale };
+  const travel = owner.size * 0.27;
+  joystick.firstElementChild.style.transform = strength
+    ? `translate(${stick.x * travel}px,${stick.z * travel}px)` : "";
 }
-joystick.onpointerdown = (e) => {
-  if (stickId !== null) return;
-  stickId = e.pointerId;
-  joystick.setPointerCapture(e.pointerId);
-  moveStick(e);
-};
-joystick.onpointermove = (e) => {
-  if (e.pointerId === stickId) moveStick(e);
-};
-const resetStick = () => {
-  stickId = null;
-  stick = { x: 0, z: 0 };
-  joystick.firstChild.style.transform = "";
-};
-joystick.onpointerup = resetStick;
-joystick.onpointercancel = resetStick;
-joystick.onlostpointercapture = (e) => { if (e.pointerId === stickId) resetStick(); };
-window.addEventListener("blur", resetStick);
-window.addEventListener("resize", resetStick);
-for (const b of document.querySelectorAll("[data-touch]")) {
-  b.onpointerdown = (e) => {
-    e.preventDefault();
-    b.setPointerCapture(e.pointerId);
-    const a = b.dataset.touch;
-    if (a === "attack") { touchAttack = true; strike++; }
-    if (a === "help") touchHelp = true;
-    if (a === "dash") cast(0);
-    if (a === "one") cast(1);
-    if (a === "two") cast(2);
-  };
-  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
-    if (b.dataset.touch === "attack") touchAttack = false;
-    if (b.dataset.touch === "help") touchHelp = false;
-  };
+function releaseControl(action) {
+  const owner = contacts.get(action);
+  if (!owner) return;
+  contacts.delete(action);
+  if (action === "stick") {
+    stick = { x: 0, z: 0 };
+    joystick.firstElementChild.style.transform = "";
+  }
+  owner.element.removeAttribute("data-active");
+  if (owner.element.hasPointerCapture(owner.id)) owner.element.releasePointerCapture(owner.id);
 }
+function resetInputs() {
+  pressedKeys.clear();
+  for (const action of contacts.keys()) releaseControl(action);
+  keyboardAim = true;
+  aimX = aimZ = null;
+}
+function bindControl(element, action) {
+  element.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || !canPlay() || contacts.has(action)) return;
+    event.preventDefault();
+    const owner = { element, id: event.pointerId };
+    if (action === "stick") {
+      const r = element.getBoundingClientRect();
+      owner.size = Math.min(r.width, r.height);
+      if (!owner.size) return;
+      owner.cx = r.left + r.width / 2;
+      owner.cy = r.top + r.height / 2;
+    }
+    element.setPointerCapture(owner.id);
+    element.setAttribute("data-active", "");
+    contacts.set(action, owner);
+    if (action === "stick" || (event.pointerType === "touch" && element.dataset.touch)) {
+      keyboardAim = true;
+      aimX = aimZ = null;
+    }
+    if (action === "stick") moveStick(event);
+    else if (action === "attack") strike++;
+    else if (action === "dash") cast(0);
+    else if (action === "one") cast(1);
+    else if (action === "two") cast(2);
+  });
+  const release = event => {
+    const owner = contacts.get(action);
+    if (owner?.id === event.pointerId && owner.element === element) releaseControl(action);
+  };
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"])
+    element.addEventListener(name, release);
+}
+bindControl(world.renderer.domElement, "attack");
+bindControl(joystick, "stick");
+joystick.addEventListener("pointermove", moveStick);
+for (const b of document.querySelectorAll("[data-touch]")) bindControl(b, b.dataset.touch);
+$("touch").addEventListener("contextmenu", event => event.preventDefault());
+for (const name of ["blur", "resize", "orientationchange", "pagehide"])
+  addEventListener(name, resetInputs);
+for (const name of ["fullscreenchange", "webkitfullscreenchange"])
+  document.addEventListener(name, resetInputs);
+document.addEventListener("visibilitychange", () => {
+  resetInputs();
+  if (document.hidden) rememberSolo();
+  else if (soloRoom) soloRoom.last = Date.now();
+});
 let inviteCode = "";
 try {
   inviteCode = new URL(parent.location.href).searchParams.get("salon") ?? "";

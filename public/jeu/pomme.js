@@ -1,3 +1,5 @@
+import {stickStyles,connectStick} from './stick.js?v=202'
+
 // Croque-Pomme • one orchard per seed. The illustration uses a separate random stream.
 const W=17,H=13,goldLife=32
 const vectors=[[1,0],[0,1],[-1,0],[0,-1]]
@@ -403,7 +405,7 @@ function drawSerpent(c,s,t,time,pts,x,y){
   }
   c.restore()
 }
-const styles=[
+const styles=[stickStyles,
 '.croque{--ink:#163949;--cream:#fff8df;position:relative;isolation:isolate;width:100%;height:clamp(420px,calc(100dvh - 163px),820px);margin:0 auto 10px;overflow:hidden;border-radius:22px;color:var(--ink);background:#b4dd68;user-select:none;-webkit-user-select:none;container-type:inline-size}',
 '.matchline+.stage .croque{height:clamp(415px,calc(100dvh - 214px),810px)}',
 '.croque *{box-sizing:border-box}.croque canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}',
@@ -450,15 +452,19 @@ const styles=[
 '.stage.is-full .croque{height:var(--game-h);min-height:0;max-height:none;border-radius:0;margin:0}',
 '.stage.is-full .croque .cp-pause{min-height:44px;min-width:44px}',
 '.croque .cp-dpad{-webkit-touch-callout:none;touch-action:none}',
-'@media(any-pointer:coarse){.croque .cp-hint{display:none}.stage.is-full .croque .cp-dpad button{width:clamp(54px,19cqw,90px);height:clamp(54px,9dvh,75px)}}',
+'@media(max-width:660px) and (orientation:portrait){.stage:not(.is-full) .croque.cp-touch{height:calc(72vw + 240px)}}',
 '@media(max-height:520px) and (orientation:landscape) and (min-width:560px){',
 ' .stage.is-full .croque .cp-foot{width:100%;height:0;bottom:16px;pointer-events:none}',
-' .stage.is-full .croque .cp-dpad{position:absolute;inset:auto 2.5% 0;display:grid;grid-template-columns:auto auto 1fr auto;align-items:end}',
+' .stage.is-full .croque:not(.cp-touch) .cp-dpad{position:absolute;inset:auto 2.5% 0;display:grid;grid-template-columns:auto auto 1fr auto;align-items:end}',
 ' .stage.is-full .croque .cp-dpad button{width:clamp(48px,8cqw,78px);height:clamp(48px,16dvh,72px);pointer-events:auto}',
 ' .stage.is-full .croque [data-dir="2"]{grid-area:2/1}.stage.is-full .croque [data-dir="0"]{grid-area:2/2}',
 ' .stage.is-full .croque [data-dir="3"]{grid-area:1/4}.stage.is-full .croque [data-dir="1"]{grid-area:2/4}',
 ' .stage.is-full .croque .cp-stat small{font-size:13px}.stage.is-full .croque .cp-stat b{font-size:16px}',
 '}',
+'.croque:not(.cp-touch) .cp-stick,.croque.cp-touch .cp-dpad,.croque.cp-touch .cp-hint{display:none}',
+'.croque.cp-touch .cp-foot,.stage.is-full .croque.cp-touch .cp-foot{display:block;width:var(--stick-size);height:auto;left:clamp(16px,3cqw,46px);bottom:clamp(11px,3%,30px);transform:none;pointer-events:auto}',
+'.croque.cp-touch .cp-stick{--stick-accent:#7bffd1}',
+'.croque.cp-touch:is([data-mode=pause],[data-mode=end]) .cp-foot{opacity:.42;pointer-events:none}',
 '.croque .cp-stat,.croque .cp-overlay{background:linear-gradient(165deg,#fffef0,#fff2d6 68%,#fce5b0);box-shadow:inset 0 2px #ffffee,inset 0 -2px #f2bf75,0 3px #ad723a,0 7px 10px #18352e35}',
 '.croque .cp-gold{background:linear-gradient(#fff6b0,#ffde65 68%,#ffb733);box-shadow:inset 0 2px #ffffd2,inset 0 -2px #f6a235,0 3px #ad6634,0 7px 10px #18352e35}',
 '.croque .cp-active{background:linear-gradient(#ffeb82,#ffb535)}',
@@ -496,7 +502,9 @@ export function mount(root,api){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const directions=t(['Droite','Bas','Gauche','Haut'],['Right','Down','Left','Up'])
   const start=t('Jouer','Play'),resume=t('Reprendre','Resume')
-  const boardLabel=t('Verger. Glisse ou utilise les flèches pour tourner.','Orchard. Swipe or use the arrow keys to turn.')
+  const coarse=matchMedia('(any-pointer:coarse)')
+  const useStick=()=>coarse.matches||navigator.maxTouchPoints>0
+  const boardLabel=t('Verger. Tourne avec le joystick, les flèches ou en glissant.','Orchard. Use the joystick, arrow keys or a swipe to turn.')
   const choices=(key,label,options)=>'<div class="cp-choices" role="group" aria-label="'+label+'">'+
     options.map((name,i)=>'<button type="button" data-'+key+'="'+i+'">'+name+'</button>').join('')+'</div>'
   const values='<span class="cp-values">'+fruitIcon(false)+'<b class="cp-value"></b>'+fruitIcon(true)+'<b class="cp-jackpot"></b></span>'
@@ -507,6 +515,7 @@ export function mount(root,api){
     '<div class="cp-options cp-tempo"><div class="cp-label">'+paceLabel+values+'</div>'+choices('pace',paceLabel,paces)+'</div>'
   const panel=document.createElement('section')
   panel.className='croque'
+  panel.classList.toggle('cp-touch',useStick())
   panel.innerHTML='<style>'+styles+'</style>'+
     '<canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>'+
     '<div class="cp-play" tabindex="0" role="application" aria-label="'+boardLabel+'"></div>'+
@@ -515,6 +524,7 @@ export function mount(root,api){
     '<div class="cp-stat">'+crown+'<div><small>'+t('Record','Best')+'</small><b class="cp-best">0</b></div></div>'+
     '<button class="cp-pause" type="button" aria-label="Pause">'+pauseIcon+'</button></div>'+
     '<div class="cp-foot"><div class="cp-hint">'+t('Flèches · Espace pour la pause','Arrows · Space to pause')+'</div>'+
+    '<div class="cp-stick"></div>'+
     '<div class="cp-dpad">'+[2,3,1,0].map(d=>'<button type="button" data-dir="'+d+'" aria-label="'+directions[d]+'">'+arrow(d)+'</button>').join('')+'</div></div>'+
     '<div class="cp-cover cp-intro"><div class="cp-welcome"><h2 class="cp-title">'+t('Croque-Pomme','Apple Dash')+'</h2>'+
     settings+'</div>'+rhythm+
@@ -536,6 +546,8 @@ export function mount(root,api){
   const abort=new AbortController()
   const tone=key=>api.sound?.(key)
   function resize(){
+    panel.classList.toggle('cp-touch',useStick())
+    if(w!==panel.clientWidth||h!==panel.clientHeight)stick.reset()
     w=panel.clientWidth;h=panel.clientHeight
     if(!w||!h||dead)return
     dpr=Math.min(devicePixelRatio||1,2.25)
@@ -543,8 +555,16 @@ export function mount(root,api){
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
     }
     const header=$('.cp-info'),footer=$('.cp-foot')
-    const top=header.offsetTop+header.offsetHeight+6,bottom=footer.offsetTop-7
-    const room=footer.offsetHeight===0?w*.59:w-6
+    const top=header.offsetTop+header.offsetHeight+6
+    if(useStick())panel.style.setProperty('--stick-size',Math.max(84,Math.min(144,Math.round(w*.31),Math.round(h*.23)))+'px')
+    let bottom=footer.offsetTop-7,room=footer.offsetHeight===0?w*.59:w-6
+    if(useStick()){
+      // Use the side margin when it leaves a larger orchard than a bottom dock.
+      const sideRoom=w-2*(footer.offsetLeft+footer.offsetWidth+10)
+      if(sideRoom/(W+1.12)>(bottom-top)/(H+1.21)){
+        room=sideRoom;bottom=h-12
+      }
+    }
     u=Math.min(room/(W+1.12),(bottom-top)/(H+1.21))
     ox=(w-W*u)/2;oy=top+(bottom-top-H*u)/2
     const air=Math.max(0,Math.min(96,oy-top-5))
@@ -576,6 +596,7 @@ export function mount(root,api){
     pauseBtn.setAttribute('aria-label',paused?resume:'Pause')
     pauseBtn.innerHTML=paused?playIcon:pauseIcon
     buttons.forEach(b=>b.disabled=paused||mode==='end')
+    if(paused||mode==='end')stick.reset()
     if(running)return
     cover.classList.toggle('cp-intro',intro)
     $('.cp-welcome').hidden=!intro
@@ -712,6 +733,23 @@ export function mount(root,api){
     if(mode==='ready'){begin(d);return}
     if(mode==='run'&&queue(state,d))tone('tap')
   }
+  // Hold the last direction across diagonals. Only a clear change of axis
+  // queues a corner, so thumb tremor cannot insert a second turn.
+  let stickDir=null
+  const stick=connectStick($('.cp-stick'),{
+    secondary:[pauseBtn],
+    axis:'xy',label:t('Joystick pour diriger le serpent','Joystick to steer the snake'),
+    enabled:()=>useStick()&&(mode==='ready'||mode==='run')&&!document.querySelector('dialog[open]'),
+    onMove(x,y){
+      const ax=Math.abs(x),ay=Math.abs(y)
+      if(Math.max(ax,ay)<.12){stickDir=null;return}
+      if(ax<ay*1.28&&ay<ax*1.28)return
+      const dir=ax>ay?(x>0?0:2):(y>0?1:3)
+      if(dir===stickDir)return
+      stickDir=dir
+      if(mode!=='ready'||dir!==2)turn(dir)
+    }
+  })
   function preview(){
     mode='ready';state=create(1,difficulty,pace)
     fraction=0;last=0;pop=null
@@ -766,10 +804,11 @@ export function mount(root,api){
   for(const name of ['pointerup','pointercancel','lostpointercapture'])on(field,name,e=>{if(pointer?.id===e.pointerId)pointer=null})
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
   on(window,'blur',pause)
+  on(coarse,'change',resize)
   const ro=new ResizeObserver(resize)
   view();resize();ro.observe(panel);schedule()
   return ()=>{
-    dead=true;abort.abort();ro.disconnect()
+    dead=true;stick.destroy();abort.abort();ro.disconnect()
     if(raf)cancelAnimationFrame(raf)
     panel.remove()
   }
