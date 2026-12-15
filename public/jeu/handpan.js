@@ -1,6 +1,6 @@
 import {normalize,grid as patternGrid,hit,toggle,events,mixdown,wave} from './handpan-loops.js?v=203';
 import {instrument as voiceSample,drum,rhythm} from './handpan-sounds.js?v=203';
-import {gallery} from './handpan-gallery.js?v=203';
+import {gallery} from './handpan-gallery.js?v=204';
 
 const KEYS = 'ASDFGHJKL';
 const SCALES = [

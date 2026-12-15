@@ -57,6 +57,10 @@ dialog.hp-gallery::backdrop{background:#071720a6;backdrop-filter:blur(6px)}
   align-items:center;gap:15px;margin-block:7px;padding:14px 10px;border:1px solid transparent;
   border-radius:17px;background:#fff;box-shadow:0 2px 3px #25342b08;scroll-margin:10px}
 .hp-gallery .hg-entry.hg-focus{border-color:#86c0ae}
+.hp-gallery .hg-list .hg-entry.hg-demo{grid-template-columns:auto minmax(0,1fr) 28%;background:linear-gradient(105deg,#fff,#eaf5f2)}
+.hp-gallery .hg-list .hg-demo.hg-playing{background:#d7f4e8}
+.hp-gallery .hg-list .hg-demo .hg-score{grid-area:auto;max-width:none}
+.hp-gallery .hg-list .hg-samples{padding:10px 6px 2px;color:var(--dim);font-size:.96rem}
 .hp-gallery .hg-entry.hg-playing{background:#edf9f3;border-color:var(--sea)}
 .hp-gallery .hg-line{flex-wrap:wrap;gap:4px 10px}
 .hp-gallery .hg-line bdi{font-size:1.08rem;font-weight:750;line-height:1.15;overflow-wrap:anywhere}
@@ -200,6 +204,30 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   const t=(fr,english)=>en?english:fr
   const voices=['Handpan','Piano',t('Violon','Violin'),t('Flûte','Flute')]
   const beats=['','House','Breakbeat','Garage']
+  // Original two-bar sketches. Offsets are in sixteenths including small
+  // delays. These never enter the feed, the user's tracks or their quota.
+  const samplesTitle=t('Démos du studio','Studio demos')
+  const demo=(title,bpm,scale,beat,parts)=>({
+    demo:true,author:title,song:{bpm,scale,beat,tracks:parts.map(notes=>
+      notes.map(([step,key])=>Math.round(step*2048)*9+key))}
+  })
+  const samples=[
+    demo(t('Soleil levant','Daybreak'),118,3,1,[
+      [[0,0],[3.1,3],[6,5],[9.1,4],[12,3],[14,2],[16,1],[19.1,3],[22,4],[26,6],[28,5],[30.1,3]],
+      [[2,2],[2,5],[6,3],[10,2],[10,5],[14,3],[18,1],[18,4],[22,3],[26,1],[26,4],[30,3]],
+      [],[[4.15,7],[8.1,5],[17.1,4],[23.15,6],[27,5]]
+    ]),
+    demo(t('Pluie de verre','Glass rain'),94,0,2,[
+      [[0,0],[3.2,1],[6.1,4],[10,6],[11.3,5],[14,4],[16,2],[19.2,3],[22,4],[26,1],[29.2,3],[30.8,1]],
+      [[0,0],[0,6],[7,1],[12,4],[16,2],[16,4],[23.15,6],[28,3]],
+      [[1,4],[8.1,6],[17,8],[23,7],[27.2,6]], []
+    ]),
+    demo(t('Dernier métro','Last train'),130,2,3,[
+      [[0,0],[3.22,1],[6,3],[9.2,4],[14,1],[16,0],[18,3],[21.21,6],[24,4],[27.2,3],[30,2]],
+      [[0,0],[2,4],[2,7],[7.2,3],[10,4],[10,7],[16,2],[19.2,4],[19.2,7],[23.2,1],[26,3],[26,5],[30,1]],
+      [[4,7],[13.2,6],[20,5],[28.2,4]],[[6,8],[9.23,7],[14,4],[24,7],[29.2,5]]
+    ])
+  ]
   const errors={
     offline:t('Galerie hors ligne. Vérifie ta connexion.','Gallery offline. Check your connection.'),
     login:t('Connecte-toi pour gérer tes mix.','Sign in to manage your mixes.'),
@@ -292,9 +320,14 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   function row(entry){
     const item=el('article','entry')
     if(entry.id===selected)item.classList.add('hg-focus')
-    const label=t('Écouter le mix de ','Play mix by ')+entry.author
+    const label=(entry.demo?t('Écouter ','Play '):t('Écouter le mix de ','Play mix by '))+entry.author
     const play=button(label,()=>listen(entry,item,play,label),'play','play',true)
     play.setAttribute('aria-pressed','false')
+    if(entry.demo){
+      item.classList.add('hg-demo')
+      item.append(play,info(entry),score(entry.song))
+      return item
+    }
     const actions=el('div','actions')
     actions.append(button(t('Partager le lien','Share link'),()=>{close();share(entry.id)},'','share',true))
     if(own(entry))actions.append(button(t('Retirer mon mix','Remove my mix'),e=>confirmMix(entry,e.currentTarget),'remove','remove',true))
@@ -319,14 +352,17 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
         tab.setAttribute('aria-pressed',String(mine===value))
         nav.append(tab)
       }
-    }else nav.append(el('strong','',t('Mix récents','Recent mixes')))
+    }else nav.append(el('strong','',items.length?t('Mix récents','Recent mixes'):samplesTitle))
     nav.append(button(t('Actualiser','Refresh'),()=>send('songs'),'','refresh',true))
     notify()
     list.replaceChildren()
     for(const entry of items)if(!mine||own(entry))list.append(row(entry))
-    if(!list.children.length){
+    if(!mine){
+      if(author||items.length)list.append(el('h3','samples',samplesTitle))
+      for(const entry of samples)list.append(row(entry))
+    }else if(!list.children.length){
       const empty=el('div','empty')
-      empty.append(icon('music'),el('h3','',mine?t('Aucun mix publié','No published mixes yet'):t('La scène est libre','The stage is yours')),
+      empty.append(icon('music'),el('h3','',t('Aucun mix publié','No published mixes yet')),
         el('p','',t('Compose une boucle dans le studio et publie-la ici.','Create a loop in the studio and publish it here.')))
       list.append(empty)
     }
