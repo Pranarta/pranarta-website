@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142528">
+  <title>War of Emporium · Les voies du héros</title>
+  <link rel="icon" href="./blason.svg">
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin: 0; height: 100%; background: #111e21; color: #eff1db; }
+    body { font: 1rem system-ui, sans-serif; }
+    #game { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center;
+      padding: 24px; background: linear-gradient(180deg,#07182769,#03131cbb 60%,#051626e6),url(./aube.jpg) center/cover no-repeat; }
+    #loading[hidden], [hidden] { display: none !important }
+    #loading img { width: 82px; margin: 0 auto 14px; }
+    h1 { font: 500 clamp(2.3rem, 6vw, 4.4rem)/1.05 Georgia, serif; margin: 0 0 16px; color:#ffeec9; text-shadow: 0 3px 15px #031926; }
+    #status { margin: 4px auto 16px; max-width: 34rem; line-height: 1.5; color: #dae4d8; }
+    progress { display: block; width: min(17rem,80vw); height: 6px; margin: 0 auto; accent-color: #ffd187; }
+    button, a { color: #f5e7b2; font: inherit; }
+    button { background: #213b37; border: 1px solid #998e64; padding: .5rem 1rem; cursor: pointer; }
+    #credits { position: absolute; right: 1rem; bottom: .75rem; color: #bfd0c7; font-size: .875rem; }
+    #actions { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; }
+  </style>
+  <script>
+// Cache only versioned game data. No profiles, network commands or invitations.
+const emporiumResource = (() => {
+  const versions = {"campagne-368445277425.pck": "36844527742528f4334423b4cd9ad5d0f3282e523e2f6e58c8e286cd274c8270", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
+  const pending = new Map();
+  async function load(name) {
+    const file = "./" + name;
+    const tag = versions[name];
+    const key = file + "?sha256=" + tag;
+    let cache;
+    try {
+      cache = await caches.open("emporium-assets-v1");
+      const stored = await cache.match(key);
+      if (stored) return stored;
+    } catch { /* Browser storage can be disabled or full. */ }
+    const result = await fetch(file, {cache:"no-cache"});
+    if (result.ok && cache) {
+      // A truncated or outdated download must never replace a good local copy.
+      const copy = result.clone();
+      void (async () => {
+        const bytes = await copy.arrayBuffer();
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        const sha = Array.from(digest, n=>n.toString(16).padStart(2,"0")).join("");
+        if (sha !== tag) return;
+        await cache.put(key, new Response(bytes));
+        const active = new Set(Object.entries(versions).map(([asset, id]) =>
+          new URL("./" + asset + "?sha256=" + id, location.href).href));
+        for (const old of await cache.keys()) if (!active.has(old.url)) await cache.delete(old);
+      })().catch(()=>{});
+    }
+    return result;
+  }
+  for(const name of Object.keys(versions)) {
+    const request = load(name);
+    pending.set(name,request);
+    request.catch(()=>{});
+  }
+  return (file) => {
+    const name=String(file).replace(/^\.\//,"");
+    if (!pending.has(name)) return fetch(file);
+    const request = pending.get(name);
+    pending.delete(name);
+    return request;
+  };
+})();
+  </script>
+  <script defer src="./royaume.js"></script>
+  <script type="module" src="./lancement.mjs?build=368445277425"></script>
+</head>
+<body>
+  <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>
+  <main id="loading">
+    <div id="subtitle" style="font:600 .85rem system-ui;letter-spacing:.28rem;color:#ffdc91;margin-bottom:1.2rem">◆ &nbsp; LES VOIES DU HÉROS &nbsp; ◆</div>
+    <h1>War of Emporium</h1>
+    <p id="status" role="status">Ouverture du royaume…</p>
+    <progress id="progress" aria-label="Chargement du jeu"></progress>
+    <div id="actions" hidden><button id="again" type="button">Réessayer</button><a href="/jeu?mode=coop&amp;lang=fr" target="_top">Ouvrir la coop en ligne</a></div>
+    <a id="credits" href="./licences.txt" target="_blank" rel="noopener">Crédits du jeu</a>
+    <noscript>Activez JavaScript pour entrer dans le royaume.</noscript>
+  </main>
+  <script>
+    if (new URL(location.href).searchParams.get("lang") === "en") {
+      document.documentElement.lang="en";
+      document.title="War of Emporium · Hero paths";
+      const byId=id=>document.getElementById(id);
+      byId("game").setAttribute("aria-label","War of Emporium, adventure and castle siege");
+      byId("subtitle").textContent="◆   HERO PATHS   ◆";
+      byId("status").textContent="Opening the realm…";
+      byId("progress").setAttribute("aria-label","Loading the game");
+      byId("again").textContent="Retry";
+      byId("credits").textContent="Game credits";
+      const coop=document.querySelector("#actions a");
+      coop.textContent="Open online co-op";
+      coop.href="/jeu?mode=coop&lang=en";
+    }
+  </script>
+</body>
+</html>

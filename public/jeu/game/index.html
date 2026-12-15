@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b171d" />
+    <title>War of Emporium — Château d’Émeraude</title>
+    <link rel="icon" href="/jeu/favicon.svg" />
+    <link rel="stylesheet" href="style.css?v=6" />
+  </head>
+  <body>
+    <div
+      id="world"
+      aria-label="Château d’Émeraude, terrain de jeu en deux dimensions"
+    ></div>
+    <div class="vignette"></div>
+    <div id="boot">
+      <span class="sigil">✧</span>
+      <p>OUVERTURE DU CHÂTEAU</p>
+      <div class="load-line"></div>
+    </div>
+    <script>
+      if (new URL(location.href).searchParams.get("lang") === "en") {
+        document.documentElement.lang = "en";
+        document.title = "War of Emporium — Emerald Castle";
+        document.querySelector("#boot p").textContent = "OPENING THE CASTLE";
+      }
+    </script>
+    <header id="brand">
+      <a class="brand" href="/jeu#play/emporium" target="_top"
+        ><span class="brand-icon">✧</span
+        ><span>RETOUR AU<br /><b>ROYAUME</b></span></a
+      >
+      <div class="header-right">
+        <button id="sound" class="quiet" aria-label="Activer le son">
+          SON DÉSACTIVÉ</button
+        ><button id="quality" class="quiet">MODE FLUIDE</button
+        ><button id="guideButton" class="quiet">COMMENT JOUER</button>
+      </div>
+    </header>
+    <main id="menu">
+      <div class="eyebrow"><span></span> EXPÉDITION · SOLO &amp; COOP</div>
+      <h1>Le Château<span>d’Émeraude</span></h1>
+      <p class="intro">Le Régent marche sur vos remparts.<br />Formez votre garde et protégez le cristal.</p>
+      <div class="menu-actions">
+        <button id="begin" class="primary">Former mon équipe</button>
+        <button id="createGroup" class="secondary">Créer un groupe</button>
+      </div>
+      <button id="joinMenu" class="join-link">Rejoindre un groupe</button>
+    </main>
+    <section id="heroSelect" class="overlay" hidden>
+      <div class="select-panel">
+        <button id="backMenu" class="close" aria-label="Retour">×</button>
+        <div id="modeLabel" class="eyebrow">ASSAUT EN SOLO</div>
+        <h2>Choisissez votre héros</h2>
+        <div id="missionSetup"><label for="mission">Mission</label>
+          <select id="mission"><option value="defense">Défense du cristal</option><option value="assault">Assaut du château</option></select>
+        </div>
+        <div id="classes" class="class-grid"></div>
+        <fieldset id="retinueSetup">
+          <legend>Compagnons IA <span>· jusqu’à deux</span></legend>
+          <div id="recruits"></div>
+          <p class="roster-tip" id="rosterTip"></p>
+        </fieldset>
+        <section id="publicRooms" hidden aria-label="Groupes ouverts">
+          <div class="rooms-heading"><b>Groupes ouverts</b><button class="quiet" id="refreshRooms">Actualiser</button></div>
+          <div id="roomsList" aria-live="polite"></div>
+        </section>
+        <div class="identity">
+          <label
+            >Votre nom<input
+              id="name"
+              maxlength="18"
+              placeholder="Voyageur"
+              autocomplete="nickname" /></label
+          ><label id="joinLabel" hidden
+            >Code du groupe<input
+              id="roomInput"
+              maxlength="8"
+              placeholder="Ex. A7C2F901"
+              autocomplete="off"
+          /></label>
+        </div>
+        <div id="soloDifficulty" class="difficulty" hidden>
+          <label for="soloTier">Difficulté</label>
+          <select id="soloTier"><option value="1">Exploration</option><option value="2">Vétéran</option><option value="3">Éclipse</option></select>
+        </div>
+        <label id="openGroupLabel" class="public-toggle" hidden>
+          <input id="openGroup" type="checkbox" /> Afficher ce groupe aux joueurs qui cherchent une équipe
+        </label>
+        <p id="connectError" class="error" role="alert"></p>
+        <button id="connect" class="primary">Créer une expédition</button>
+      </div>
+    </section>
+    <section id="lobby" class="overlay" hidden>
+      <div class="lobby-panel">
+        <div class="eyebrow">COOP · 1 À 4 JOUEURS</div>
+        <h2>Au pont-levis</h2>
+        <p class="muted">
+          <span id="lobbyMission"></span> · Partagez le lien pour recruter vos amis.
+        </p>
+        <div class="invite-box">
+          <div><span>CODE DU GROUPE</span><strong id="roomCode"></strong></div>
+          <button id="invite" class="secondary">
+            Copier le lien d’invitation
+          </button>
+        </div>
+        <div id="lobbyParty"></div><p id="lobbyRetinue" class="roster-tip"></p>
+        <div class="difficulty">
+          <label for="difficulty">Intensité de l’expédition</label
+          ><select id="difficulty">
+            <option value="1">Exploration · pour découvrir</option>
+            <option value="2">Vétéran · pour se coordonner</option>
+            <option value="3">Éclipse · pour les téméraires</option>
+          </select>
+        </div>
+        <p id="lobbyError" role="alert" class="error"></p>
+        <button id="start" class="primary">Entrer au château</button
+        ><button id="leaveLobby" class="quiet">Quitter le groupe</button>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <div class="top-hud">
+        <div class="objective">
+          <span id="stageLabel"></span>
+          <h2 id="objective"></h2>
+          <p id="objectiveHint"></p>
+          <div id="crystalHud" hidden><span id="crystalLabel"></span><div class="crystal-track"><i id="crystalFill"></i></div></div>
+        </div>
+        <button id="invitePlay" class="quiet">
+          INVITER · <span id="playCode"></span>
+        </button>
+      </div>
+      <div id="party"></div>
+      <div id="boss" hidden>
+        <span>LE RÉGENT DE L’ÉCLIPSE</span>
+        <div class="boss-track"><i id="bossHealth"></i></div>
+        <p id="bossHint"></p>
+      </div>
+      <div id="message" role="status"></div>
+      <div id="skills"></div>
+      <div class="controls-hint">
+        <span id="moveHint">ZQSD · se déplacer</span> <span id="attackHint">A · frapper</span
+        ><span>ESPACE · esquiver</span><span>F · relever</span>
+      </div>
+      <button id="exitPlay" class="quiet exit-play">QUITTER</button>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <div class="touch-skills">
+          <button data-touch="attack" aria-label="Attaquer">✦</button
+          ><button data-touch="dash" aria-label="Esquiver">↯</button
+          ><button data-touch="one" aria-label="Première technique">1</button
+          ><button data-touch="two" aria-label="Seconde technique">2</button
+          ><button data-touch="help" aria-label="Relever un allié">✚</button>
+        </div>
+      </div>
+    </div>
+    <section id="boon" class="overlay" hidden>
+      <div class="boon-panel">
+        <div class="eyebrow" id="intermission">SALLE CONQUISE</div>
+        <h2>Choisissez une bénédiction</h2>
+        <p class="muted">
+          Choisissez avec 1, 2 ou 3, ou touchez une carte. La bataille reprend quand toute l’équipe est prête.
+        </p>
+        <div id="boonChoices" class="boon-grid"></div>
+        <p id="boonStatus" role="status"></p>
+      </div>
+    </section>
+    <section id="result" class="overlay" hidden>
+      <div class="result-panel">
+        <div id="resultRune">✧</div>
+        <div class="eyebrow" id="resultKicker"></div>
+        <h2 id="resultTitle"></h2>
+        <p id="resultText" class="muted"></p>
+        <div id="resultStats"></div>
+        <button id="retry" class="primary">Repartir ensemble</button
+        ><button id="leaveResult" class="quiet">Retour à l’accueil</button>
+      </div>
+    </section>
+    <dialog id="guide">
+      <button id="closeGuide" class="close" aria-label="Fermer">×</button>
+      <div class="eyebrow">COMMANDES</div>
+      <h2>Combattre au château</h2>
+      <label for="keyboardPreset">Commandes au clavier</label>
+      <select id="keyboardPreset"><option value="onehand">Une main · ZQSD + A</option><option value="wasd">Classiques · WASD + J</option></select>
+      <p><b id="guideKeys"></b> Maintenez l’attaque pour enchaîner les coups sur l’ennemi le plus proche à portée. À la souris, cliquez sur un adversaire pour le cibler.</p>
+      <p>
+        <b>Espace</b> esquive dans le sens du déplacement ou, à l’arrêt, dans la dernière direction visée. <b>E et R</b> ou <b>1 et 2</b> lancent les
+        techniques du héros. Sur téléphone, utilisez le joystick et les boutons.
+      </p>
+      <p>
+        Les marques orangées annoncent une attaque. Le bélier charge en ligne
+        droite. La tisseuse piège le sol. Le chaman soigne ses alliés :
+        éliminez-le en premier.
+      </p>
+      <p>
+        Un allié est tombé ? Approchez-vous et maintenez <b>F</b> ou le bouton ✚
+        pour le relever.
+      </p>
+      <p>
+        En défense, surveillez les deux voies d’attaque. Frappez un assaillant qui canalise au pied du cristal pour l’interrompre. Ses dégâts au cristal persistent entre les vagues.
+      </p>
+      <p>
+        Face au Régent, occupez les deux sceaux d’or en même temps. En solo, un
+        seul suffit. Quand son bouclier tombe, concentrez vos attaques.
+      </p>
+      <p>
+        Le groupe reprend sa partie après une brève coupure. Revenez dans le même onglet pour retrouver votre héros.
+      </p>
+      <button id="quitGroup" class="secondary">Retour à l’accueil</button>
+    </dialog>
+    <div id="network" role="status" hidden></div>
+    <script type="module" src="client.mjs?v=7"></script>
+  </body>
+</html>

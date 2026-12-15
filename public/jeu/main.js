@@ -1,0 +1,357 @@
+import {catalog,ico} from './data.js?v=141'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=141'
+const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
+const qs=new URLSearchParams(location.search)
+let lang=(qs.get('lang')||storage['jeux:lang'])==='en'?'en':'fr'
+const t=(f,e)=>lang==='en'?e:f
+const games=catalog(t), ids=Object.keys(games), slideIDs=['kart','emporium','crash']
+const play=t('Jouer','Play'),sign=t('Se connecter','Sign in'),ch=t('Défis','Challenges'),start=t('Défier','Challenge'),favs=t('Favoris','Favorites')
+const num=n=>(+n).toLocaleString(lang)
+const pic=id=>'/jeu/art/'+(id==='code'?'codeball':id)+'.jpg'
+const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
+let slide=0,q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
+const route=()=>location.hash.slice(1).split('/')
+if(!location.hash&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
+document.documentElement.lang=lang
+document.documentElement.classList.toggle('large',storage['jeux:comfort']==='1')
+function toast(s){const el=$('.toast');el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)}
+function aBtn(icon,label,cmd,css='round'){return `<button type="button" class="${css}" title="${label}" aria-label="${label}" data-do="${cmd}">${ico(icon)}</button>`}
+function info(label,body){if(document.fullscreenElement)document.exitFullscreen();modal.innerHTML=`<div class="row"><h2 id="modalname">${label}</h2>${aBtn('close',t('Fermer','Close'),'close')}</div>${body}`;modal.setAttribute('aria-labelledby','modalname');if(!modal.open)modal.showModal()}
+modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}})
+function sound(kind){
+ if(muted)return
+ try{
+ const c=soundContext??=new AudioContext();if(c.state==='suspended')c.resume()
+ const notes={tap:[440],good:[525,787],win:[523,660,784,1046],hit:[90,52],bad:[190,135],turbo:[240,360,540]}
+ ;(notes[kind]||notes.tap).forEach((freq,i)=>{const a=c.currentTime+i*.068,o=c.createOscillator(),v=c.createGain();o.type=kind==='hit'?'sawtooth':'sine';o.frequency.value=freq;v.gain.setValueAtTime(.0001,a);v.gain.exponentialRampToValueAtTime(.082,a+.01);v.gain.exponentialRampToValueAtTime(.0001,a+.17);o.connect(v).connect(c.destination);o.start(a);o.stop(a+.18)})
+ }catch{}
+}
+function myMatches(){return [...matches.values()].filter(m=>me&&(m.who===me||m.to===me)).reverse()}
+// Friendly link duels are self-contained. No name or login information goes into a link.
+const online=!document.documentElement.hasAttribute('data-guest')
+const baseLink=()=> (document.documentElement.dataset.share||location.origin+location.pathname)
+const localDuels=()=>get('linkDuels',[])
+function readDuel(game,code){
+ const parts=/^d([a-f0-9]{8})\.(fr|en)(?:\.(\d{1,6}))?$/.exec(code||'')
+ if(!parts||!Object.hasOwn(limits,game)||parts[3]>limits[game])return null
+ const id=parts[1]+'.'+parts[2],goal=parts[3]==null?null:Number(parts[3])
+ const points=localDuels().find(d=>d.id===id&&d.game===game)?.value
+ return {link:true,id,game,lang:parts[2],goal,results:{[me]:points}}
+}
+function linkPath(d,points){
+ return '#play/'+d.game+'/d'+d.id+(points==null?'':'.'+points)
+}
+function newDuel(id){
+ if(!Object.hasOwn(games,id))return
+ const code=crypto.randomUUID().slice(0,8)
+ location.hash=linkPath({game:id,id:code+'.'+lang})
+}
+function linkRow(d){
+ const mine=d.results[me]
+ const target=d.goal==null?'':t('À battre','Target')+' · '+num(d.goal)
+ const result=mine==null?target||t('Joue puis partage ton résultat','Play, then share your score'):(d.goal==null?t('Ton score','Your score'):mine>d.goal?t('Gagné','Won'):mine===d.goal?t('Égalité','Draw'):t('Perdu','Lost'))+' · '+num(mine)+(d.goal==null?'':' / '+num(d.goal))
+ return `<strong>${result}</strong> <button class="pill slim light" data-do="duellink/${d.game}/${d.id}">${ico('copy')}${mine==null?t('Copier le défi','Copy challenge'):t('Défier avec ce score','Share my score')}</button>`
+}
+function linksPanel(){
+ const done=localDuels().filter(d=>Object.hasOwn(games,d.game)&&/^[a-f0-9]{8}\.(fr|en)$/.test(d.id))
+ return `<section class="panel"><h3>${t('Défier par lien','Challenge by link')}</h3>
+ <p>${t('Joue, puis envoie ton score à battre. Tes amis auront la même épreuve, sans compte.','Play, then send a score to beat. Your friends get the same challenge, no account needed.')}</p>
+ <div class="row links-form"><select id="sharedGame" class="forminput" aria-label="${t('Jeu du défi','Challenge game')}">${ids.map(k=>`<option value="${k}">${games[k].name}</option>`).join('')}</select>
+ <button class="pill red" data-do="newlink">${ico('play')}${t('Jouer','Play')}</button></div>
+ ${done.map(d=>`<div class="row rowlist"><div class="group"><img src="${pic(d.game)}" alt=""><b>${games[d.game].name}</b></div><div class="group">${linkRow({...d,results:{[me]:d.value}})}</div></div>`).join('')}</section>`
+}
+async function copyURL(b,url){
+ try{await navigator.clipboard.writeText(url);b.textContent=t('Copié !','Copied!')}
+ catch{const code=document.createElement('code');code.className='recovery';code.textContent=url;b.replaceWith(code)}
+}
+
+
+function nav(){
+ const [page]=route(),isPlay=page==='play',notice=myMatches().filter(m=>m.to===me&&!m.declined&&m.results[me]==null).length
+ document.body.classList.toggle('played',isPlay)
+ const tabs=[['','pad',t('Jeux','Games')],['scores','cup','Scores'],['matches','swords',ch],['favs','heart',favs]]
+ top.innerHTML=`<div class="wrap head"><a class="brand" href="#"><img src="/jeu/favicon.svg" alt=""><span>Jeux <b>vous en prie</b></span></a><nav>${tabs.map(([r,icon,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${ico(icon)}${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}</nav><div class="actions"><button type="button" class="comfort" data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${t('Affichage confort','Large print')}" aria-label="${t('Affichage confort','Large print')}">A<span>+</span></button><label class="language">${ico('globe')}${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="pill" data-do="account">${online?ico('user'):ico('copy')}<span>${online?(players.get(me)||sign):t('Partager','Share')}</span></button></div></div>`
+ $('#lang').value=lang
+ $('#lang').onchange=e=>{const dest=new URL(location.href);dest.searchParams.set('lang',e.target.value);storage['jeux:lang']=e.target.value;location.replace(dest)}
+}
+const like=id=>{const yes=get('favorites',[]).includes(id);return aBtn('heart',yes?t('Retirer des favoris','Remove favorite'):t('Ajouter aux favoris','Add favorite'),'like/'+id,yes?'like active':'like')}
+function hero(){
+ const id=slideIDs[slide],g=games[id],block=$('#spot')
+ block.className='hero '+(id==='kart'?'kart':'other')
+ block.innerHTML=`<img src="/jeu/art/${id==='kart'?'cover':id+'-wide'}.jpg" fetchpriority="high" alt=""><div class="copy"><div class="featured">${ico('star')}${t('À la une','Featured game')}</div><h1>${id==='kart'?'Turbo <em>Kart</em>':g.name}</h1><p>${g.desc}</p><div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${t('Jouer maintenant','Play now')}</a>${like(id)}</div></div><div class="dots">${slideIDs.map((k,i)=>`<button data-do="slide/${i}" class="${slide===i?'sel':''}" aria-label="${games[k].name}"></button>`).join('')}</div><div class="cyclebuttons">${aBtn('left',t('Précédent','Previous'),'slide/'+((slide+2)%3),'cycle')}${aBtn('right',t('Suivant','Next'),'slide/'+((slide+1)%3),'cycle')}</div>`
+}
+const empty=(title,desc,action='')=>`<div class="empt"><h3>${title}</h3><p>${desc}</p>${action}</div>`
+function grid(){
+ const fav=route()[0]==='favs',saved=get('favorites',[])
+ const norm=x=>x.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
+ const show=ids.filter(id=>(!fav||saved.includes(id))&&(!cat||games[id].cat===cat)&&norm(games[id].name+' '+games[id].type).includes(norm(q.trim())))
+ $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt=""></a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
+ $('.categories').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('sel',i===cat);b.setAttribute('aria-pressed',i===cat)})
+}
+function home(fav){
+ const cats=[t('Tous','All'), 'Action',t('Lettres','Words'),t('Logique','Logic'),t('Plateau','Board'),t('Musique','Music')]
+ main.innerHTML=`<div class="wrap">${fav?'':'<section id="spot"></section>'}<div class="shelf"><h2>${fav?favs:t('Tous les jeux','All games')}</h2><div class="categories">${cats.map((n,i)=>`<button data-do="cat/${i}">${n}</button>`).join('')}</div><label class="search">${ico('search')}<input type="search" aria-label="${t('Rechercher un jeu','Search games')}" placeholder="${t('Rechercher un jeu','Search games')}"></label></div><div class="grid"></div><footer class="foot"><div class="row"><b>${t("La pub est au piquet.","Ads are in time-out.")}</b><div class="group"><button data-do="share">${t("Copier le lien","Copy site link")}</button> · <button data-do="about">${t('À propos et confidentialité','About and privacy')}</button> · <button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer></div>`
+ if(!fav){hero();let x;$('#spot').ontouchstart=e=>x=e.touches[0].clientX;$('#spot').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60){slide=(slide+(dx>0?2:1))%3;hero()}}}
+ $('.search input').value=q;$('.search input').oninput=e=>{q=e.target.value;grid()};grid()
+}
+function closeProfile(){
+ if(!me)return
+ const id=me,name=players.get(me)
+ info(t('Supprimer mon compte','Delete my account'),`<p>${name} · ${t('Cette action est définitive. Ton compte en ligne, tes records publiés et les défis associés seront supprimés. Les autres joueurs garderont leurs records.','This cannot be undone. Your online profile, published scores and associated challenges will be removed. Other players keep their scores.')}</p>
+ <form><label for="confirmPin">${t('Confirme ton code à 4 chiffres','Confirm your 4-digit PIN')}</label>
+ <input id="confirmPin" class="forminput" type="password" maxlength="4" required pattern="[0-9]{4}" autocomplete="off" inputmode="numeric">
+ <p class="error" role="alert"></p>
+ <button type="submit" class="pill red">${t('Supprimer définitivement','Permanently delete')}</button></form>
+ <button class="pill light" data-do="close">${t('Annuler','Cancel')}</button>`)
+ const f=modal.querySelector('form')
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  const b=f.querySelector('button');b.disabled=true
+  try{
+   if(id!==me)throw Error('signin')
+   await send({op:'close',name,pin:f.querySelector('input').value})
+   modal.close();await render();toast(t('Compte supprimé','Account deleted'))
+  }catch(err){
+   f.querySelector('.error').textContent=err.message==='code'?t('Code incorrect.','Incorrect PIN.'):err.message==='wait'?t('Réessaie dans cinq minutes.','Try again in five minutes.'):t('Impossible de confirmer la suppression. Vérifie ta connexion.','Could not confirm deletion. Check your connection.')
+  }finally{b.disabled=false}
+ }
+}
+
+
+function account(existing=false){
+ if(me){
+ info(players.get(me),`<p>${t('Tes records et tes défis te suivent avec ton pseudo et ton code. Les sauvegardes et les favoris restent sur cet appareil.','Sign in on another device with your nickname and PIN to find your scores and challenges. Game saves and favorites stay on this device.')}</p>
+ <a class="pill" href="#scores">${ico('cup')}${t('Mes scores','My scores')}</a><button class="pill light" data-do="logout">${t('Se déconnecter','Sign out')}</button><button type="button" class="smaller txt" style="margin-top:22px" data-do="closeProfile">${t('Supprimer mon compte','Delete my account')}</button>`)
+ return}
+ const title=existing?sign:t('Créer mon compte','Create account')
+ info(title,`<p>${existing?t('Retrouve tes scores et tes défis.','Get back to your scores and challenges.'):t('Un pseudo et quatre chiffres suffisent. Choisis un code réservé aux jeux.','Just a nickname and four digits. Pick a PIN you only use for games.')}</p>
+ <form><label for="ident">${t('Pseudo public','Public nickname')}</label><input id="ident" name="username" class="forminput" required minlength="2" maxlength="18" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="${t('De 2 à 18 caractères','2 to 18 characters')}">
+ <label for="pin">${t('Code à 4 chiffres','4-digit PIN')}</label><input class="forminput" id="pin" name="pin" type="password" inputmode="numeric" minlength="4" maxlength="4" required pattern="[0-9]{4}" autocomplete="${existing?'current':'new'}-password" placeholder="••••">
+ ${existing?'':`<p class="smaller">${t('Pseudos et scores publics. Seuls les deux joueurs voient leur défi.','Nicknames and scores are public. Only the two players see their challenge.')}</p>`}
+ <p class="error" role="alert"></p><button class="pill">${title}</button></form>
+ <button class="pill light" data-do="${existing?'account':'signin'}">${existing?t('Créer mon compte','Create account'):t('J’ai déjà un compte','I have an account')}</button>`)
+ const f=modal.querySelector('form'), pin=f.querySelector('#pin')
+ pin.oninput=()=>pin.value=pin.value.replace(/[^0-9]/g,'').slice(0,4)
+ f.onsubmit=async e=>{
+ e.preventDefault();const button=f.querySelector('button');button.disabled=true
+ try{
+ await (existing?login:register)(f.querySelector('#ident').value,pin.value)
+ offline=false;pin.value='';modal.close();await render();sync()
+ }catch(err){
+ const messages={taken:t('Pseudo déjà pris. Choisis-en un autre.','That name is taken. Please choose another.'),name:t('Utilise des lettres, chiffres, espaces, tirets ou _.','Use letters, numbers, spaces, dashes or _.'),code:t('Pseudo ou code incorrect.','Incorrect nickname or PIN.'),wait:t('Trop d’essais. Réessaie dans cinq minutes.','Too many attempts. Try again in five minutes.')}
+ f.querySelector('.error').textContent=messages[err.message]||t('Connexion impossible. Vérifie le réseau.','Unable to sign in. Check your connection.')
+ }finally{button.disabled=false}
+ }
+}
+
+const signBtn=()=>`<button class="pill" data-do="account">${ico('user')}${sign}</button>`
+function playerOption(key,sel){return `<option value="${key}" ${key===sel?'selected':''}>${players.get(key)}</option>`}
+function invite(target='',game=''){
+ if(!online){if(game)newDuel(game);else location.hash='matches';return}
+ if(!me)return account()
+ const others=[...players.keys()].filter(k=>k!==me)
+ if(!others.length)return info(ch,`<p>${t('Invite un ami à créer son compte. Tu pourras ensuite le choisir par son pseudo.','Ask a friend to create an account. Then pick them by nickname.')}</p><button class="pill" data-do="share">${t('Copier le lien du site','Copy site link')}</button>`)
+ info(t('Lancer un défi','New challenge'),`<form><label for="rival">${t('Adversaire','Opponent')}</label><select class="forminput" required id="rival"><option value="">${t('Choisir un joueur','Choose a player')}</option>${others.map(k=>playerOption(k,target)).join('')}</select><label for="which">${t('Jeu','Game')}</label><select class="forminput" id="which">${ids.map(id=>`<option value="${id}" ${id===game?'selected':''}>${games[id].name}</option>`).join('')}</select><p class="smaller">${t('Chacun joue à son rythme. Le premier résultat de chacun décide du duel. Le défi apparaît dans le menu Défis de ton adversaire.','Play at your own pace. Your first results decide the match. Your opponent will see the invitation in Challenges.')}</p><p class="error"></p><button class="pill red">${ico('swords')}${t('Envoyer le défi','Send challenge')}</button></form>`)
+ const form=modal.querySelector('form')
+ form.onsubmit=async e=>{e.preventDefault();form.querySelector('button').disabled=true
+ const game=$('#which').value,to=$('#rival').value
+ try{
+ const duplicate=myMatches().some(m=>m.to===to&&m.game===game&&!m.declined&&Object.keys(m.results).length<2)
+ if(!duplicate)await send({op:'invite',game,to,lang})
+ modal.close();if(route()[0]!=='matches')location.hash='matches';else matchPage()
+ toast(duplicate?t('Un défi est déjà ouvert.','You have a pending challenge.'):t('Défi envoyé !','Challenge sent!'))
+ }catch{form.querySelector('.error').textContent=t('Envoi impossible. Réessaie.','Could not send. Try again.')}
+ finally{form.querySelector('button').disabled=false}}
+}
+function shell(title,html,extra=''){
+ main.innerHTML=`<div class="smallwrap"><div class="row"><h2>${title}</h2><div class="group">${online?aBtn('refresh',t('Actualiser','Refresh'),'sync'):''}${extra}</div></div>${offline?`<p class="error">${t('Connexion indisponible. Records locaux affichés.','Offline. Showing local records.')}</p>`:''}${html}</div>`
+}
+const personal=id=>Math.max(get('scores',{})[id]||0,best.get(me)?.[id]||0)
+function scores(id){
+ if(!Object.hasOwn(games,id))id=''
+ const ranked=k=>[...players.keys()].filter(key=>best.get(key)[k]>0).sort((a,b)=>best.get(b)[k]-best.get(a)[k])
+ const link=`<button class="pill" data-do="invite//${id}">${ico('swords')}${start}</button>`
+ const guest=me?'':!online?`<p class="sub">${t('Tes records sont enregistrés dans ce navigateur.','Your records are saved in this browser.')}</p>`:`<div class="row panel"><p>${t('Connecte-toi pour publier tes prochaines parties.','Sign in to post your next results.')}</p>${signBtn()}</div>`
+ if(!id)return shell('Scores',guest+`<div class="panel"><div class="row sub"><span>${online?t('Jeu et meilleur joueur','Game and leader'):t('Jeu','Game')}</span><span>${t('Ton record','Your best')}</span></div>${ids.map(k=>{const leader=ranked(k)[0];return `<a class="row rowlist" href="#scores/${k}"><div class="group"><img src="${pic(k)}" alt=""><div><h3>${games[k].name}</h3><span class="sub">${!online?games[k].type:leader?players.get(leader)+' · '+num(best.get(leader)[k]):t('Première place à prendre','Top spot open')}</span></div></div><div class="stat">${personal(k)?num(personal(k)):'—'} ${ico('right')}</div></a>`}).join('')}</div>`,link)
+ const order=ranked(id)
+ shell(`<a href="#scores">Scores</a> / ${games[id].name}`,guest+`<section class="panel"><div class="row"><div><p class="sub">${t('Ton record','Your best')}</p><h2>${num(personal(id))}</h2></div><a class="pill red" href="#play/${id}">${ico('play')}${play}</a></div><p class="smaller">${games[id].rules}</p></section>${!online?linksPanel():`<div class="panel"><h3>${t('Classement','Leaderboard')}</h3>${order.map((k,i)=>`<div class="row rowlist"><div class="group"><span class="rank">${i+1}</span><span class="avatar">${players.get(k)[0].toUpperCase()}</span><strong>${players.get(k)}</strong></div><div class="group"><span class="stat">${num(best.get(k)[id])}</span>${me===k?'':`<button class="pill light slim" data-do="invite/${k}/${id}">${start}</button>`}</div></div>`).join('')||empty(t('Aucun score publié','No scores yet'),t('La première place est libre.','The top spot is open.'))}</div>`}`,link)
+ if(!online)$('#sharedGame').value=id
+}
+function matchPage(){
+ const all=myMatches()
+ const newBtn=`<button class="pill" data-do="invite">${ico('swords')}${t('Nouveau défi','New challenge')}</button>`
+ if(!online)return shell(ch,linksPanel())
+ if(!me)return shell(ch,linksPanel()+empty(t('Joue contre tes amis','Play your friends'),t('Connecte-toi puis choisis un adversaire par son pseudo.','Sign in, then pick a player by nickname.'),signBtn()))
+ const rows=all.sort((a,b)=>Number(a.declined||Object.keys(a.results).length===2)-Number(b.declined||Object.keys(b.results).length===2)).map(m=>{
+ const other=me===m.to?m.who:m.to,my=m.results[me],their=m.results[other],ended=my!=null&&their!=null
+ const result=m.declined?t('Décliné','Declined'):ended?my>their?t('Gagné','Won'):my===their?t('Égalité','Draw'):t('Perdu','Lost'):my!=null?t('En attente','Waiting'):m.to===me?t('Défi reçu','Incoming'):t('Défi envoyé','Sent')
+ return `<article class="row rowlist"><div class="group"><img src="${pic(m.game)}" alt=""><div><h3>${games[m.game].name}</h3><div class="sub">${result} · ${players.get(other)}</div></div></div><div class="group"><b>${my??'—'} / ${their??'—'}</b>${m.declined||ended?`<button class="pill light slim" data-do="invite/${other}/${m.game}">${t('Revanche','Rematch')}</button>`:my==null?`<a class="pill slim red" href="#play/${m.game}/${m.id}">${play}</a>${m.to===me?aBtn('close',t('Décliner','Decline'),'pass/'+m.id):''}`:''}</div></article>`})
+ shell(ch,`<section class="panel"><p>${t('À chacun son tour, même à distance. Ton score apparaît à gauche, celui de ton adversaire à droite.','Take turns from anywhere. Your score is on the left, your opponent’s on the right.')}</p>${rows.join('')||empty(t('Aucun défi pour le moment','No challenges yet'),t('Propose une partie à un autre joueur ou invite tes amis sur le site.','Challenge another player or invite a friend to the site.'),`<button class="pill light" data-do="share">${ico('copy')}${t('Copier le lien du site','Copy site link')}</button>`)}</section>`+linksPanel(),newBtn)
+}
+
+let syncLock=false
+async function sync(){
+ if(syncLock||!me)return
+ syncLock=true
+ const key=owner()
+ try{
+  let next
+  while(owner()===key&&(next=get('queue',[])[0])){
+    try{await send(next)}catch(e){
+     if(e.message!=='invalid')throw e
+     put('queue',get('queue',[]).filter(r=>r.ticket!==next.ticket))
+     toast(t('Ce défi est terminé. Ton record local est conservé.','Challenge closed. Local record saved.'))
+     continue
+    }
+    if(owner()!==key)break
+    put('queue',get('queue',[]).filter(r=>r.ticket!==next.ticket))
+    if(next.match&&route()[2]===next.match){
+     const bar=$('.matchline')
+     if(bar)bar.innerHTML=`${t('Score envoyé','Score sent')} · ${num(next.value)} · <a class="txt" href="#matches">${ch}</a>`
+    }
+  }
+  offline=false
+ }catch{offline=true;toast(t('Score en attente de connexion.','Your score is waiting for a connection.'))}
+ finally{syncLock=false}
+}
+function record(id,match,value){
+ if(!Number.isInteger(value)||value<0||value>limits[id])return
+ if(match?.link&&match.results[me]!=null)return
+ if(match&&!match.link&&(match.declined||match.results[me]!=null||get('queue',[]).some(e=>e.match===match.id)))return
+ const previous=personal(id),record=value>previous,improved=value>(best.get(me)?.[id]||0)
+ if(record){const b=get('scores',{});b[id]=value;put('scores',b)}
+ if(match?.link){
+  match.results[me]=value
+  put('linkDuels',[{id:match.id,game:id,goal:match.goal,value},...localDuels().filter(d=>d.id!==match.id)].slice(0,8))
+  const bar=$('.matchline')
+  if(bar)bar.innerHTML=linkRow(match)
+  toast(t('Défi terminé','Challenge complete')+' · '+num(value))
+  match=null
+ }
+ if(me&&(improved||match)){
+ const queue=get('queue',[]).filter(r=>r.match||r.game!==id||r.value>value)
+ queue.push({op:'score',game:id,value,match:match?.id||'',ticket:crypto.randomUUID()})
+ put('queue',queue);sync()
+ }
+ if(record||match)toast((record?t('Nouveau record','New record'):t('Résultat du défi','Challenge score'))+' · '+num(value))
+}
+async function war(el,match,coop,token){
+ const iframe=document.createElement('iframe')
+ iframe.className='gameframe';iframe.title=games.emporium.name;iframe.allow='autoplay; fullscreen; clipboard-write; gamepad'
+ let slot='guest'
+ if(me||match){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
+ slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
+ if(generation!==token)return
+ const params=new URLSearchParams({slot,lang})
+ if(coop&&/^[a-f0-9]{8}$/i.test(qs.get('salon')))params.set('salon',qs.get('salon'))
+ iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
+ el.append(iframe)
+ const receive=e=>{
+ if(!coop&&e.source===iframe.contentWindow&&e.origin===location.origin&&e.data?.type==='gwna-war'&&Number.isInteger(e.data.kills)&&e.data.kills>0){
+ if(match){
+ const v=e.data.kills,bar=$('.matchline')
+ if(match.results[me]==null&&bar){bar.innerHTML=`${t('Monstres vaincus','Monsters defeated')} · ${v} <button class="pill slim">${t('Valider ce score','Submit this score')}</button>`;bar.querySelector('button').onclick=()=>record('emporium',match,v)}
+ }else record('emporium',null,e.data.kills)
+ }}
+ window.addEventListener('message',receive)
+ return ()=>{window.removeEventListener('message',receive);iframe.remove()}
+}
+async function gamePage(id,param,token){
+ const g=games[id],coop=id==='emporium'&&param==='coop'
+ const match=param&&!coop?(readDuel(id,param)||matches.get(param)):null
+ if(param&&!coop&&!match?.link&&(!me||!match||match.declined||match.game!==id||![match.who,match.to].includes(me)||match.results[me]!=null)){location.replace('#matches');return}
+ const seed=match?(parseInt(match.id.slice(0,8),16)||1):0
+ const language=match&&['clairbois','sprint','entrelacs'].includes(id)?match.lang:lang
+ const saveKey='save/'+id+'/'+(['clairbois','sprint','entrelacs'].includes(id)?language:'')+'/'+(match?.id||'solo')
+ const muteBtn=()=>aBtn(muted?'mute':'volume',muted?t('Activer le son','Enable sound'):t('Couper le son','Mute'),'mute')
+ main.innerHTML=`<div class="playarea"><div class="toolbar"><div class="ctitle"><a class="round" href="${match?'#matches':'#'}" aria-label="${t('Retour','Back')}">${ico('left')}</a><span>${g.name}</span></div><div class="group">${id==='emporium'&&!match?`<a class="pill slim light" href="${coop?'#play/emporium':'#play/emporium/coop'}">${coop?t('Aventure','Adventure'):'Co-op'}</a>`:''}${['handpan','emporium'].includes(id)?'':muteBtn()}${aBtn('help',t('Règles','Rules'),'rules/'+id)}${aBtn('cup','Scores','rank/'+id)}${aBtn('expand',t('Plein écran','Full screen'),'expand')}</div></div>${match?`<div class="matchline">${match.link?linkRow(match):`${ch} · ${players.get(match.who===me?match.to:match.who)} ${language!==lang?'· '+language.toUpperCase():''}`}</div>`:''}<div class="stage"></div></div>`
+ const el=$('.stage')
+ const accountKey=owner(); const api={lang:language,seed,sound,muted:()=>muted,score:value=>{if(token===generation&&accountKey===owner())record(id,match,value)},save:v=>{if(token===generation&&accountKey===owner())put(saveKey,v)},load:()=>get(saveKey,null)}
+ try{
+ if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
+ const module=await import('./'+id+'.js?v=141')
+ if(token===generation)clean=module.mount(el,api)
+ }catch(err){
+ console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)
+ }
+}
+async function render(){
+ if(modal.open)modal.close()
+ if(typeof clean==='function')clean()
+ clean=null;const token=++generation
+ const [page,id,param]=route();document.body.classList.remove('compact');nav()
+ document.title=((page==='play'&&games[id]?.name)||({scores:'Scores',matches:ch,favs}[page])||'')+(page?' · ':'')+'Jeux vous en prie'
+ window.scrollTo(0,0)
+ if(page==='scores')scores(id)
+ else if(page==='matches')matchPage()
+ else if(page==='play'&&Object.hasOwn(games,id))await gamePage(id,param,token)
+ else home(page==='favs')
+}
+async function update(){
+ if(!online||!ready||busy)return
+ busy=true
+ try{
+ await refresh();offline=false
+
+ await sync()
+ }catch{offline=true}
+ finally{busy=false}
+ if(!modal.open&&['scores','matches'].includes(route()[0])){nav();route()[0]==='scores'?scores(route()[1]):matchPage()}
+ else if(!modal.open&&route()[0]!=='play')nav()
+}
+document.addEventListener('click',async e=>{
+ if(e.target.closest(".stage")&&e.target.closest("[data-do]")?.dataset.do!=="sync")return
+ const b=e.target.closest('[data-do]')
+ if(!b){if(e.target.closest('dialog a'))modal.close();return}
+ const [action,arg,id]=b.dataset.do.split('/')
+ if(action==='slide'){slide=Number(arg);hero()}
+ if(action==='comfort'){const enabled=storage['jeux:comfort']!=='1';storage['jeux:comfort']=enabled?'1':'0';document.documentElement.classList.toggle('large',enabled);b.setAttribute('aria-pressed',enabled);toast(enabled?t('Affichage confort activé','Large print on'):t('Affichage standard','Standard view'))}
+ if(action==='like'){
+ const saved=get('favorites',[]),had=saved.includes(arg)
+ put('favorites',had?saved.filter(k=>k!==arg):[...saved,arg])
+ if(route()[0]==='favs')grid()
+ else document.querySelectorAll(`[data-do="like/${arg}"]`).forEach(btn=>btn.outerHTML=like(arg))
+ sound('tap')}
+ if(action==='cat'){cat=+arg;grid()}
+ if(action==='reset'){cat=0;q='';home(route()[0]==='favs')}
+ if(action==='close')modal.close()
+ if(action==='account')online?account():copyURL(b,baseLink()+'?lang='+lang)
+ if(action==='signin')account(true)
+ if(action==='closeProfile')closeProfile()
+ if(action==='logout'){
+ info(t('Se déconnecter ?','Sign out?'),`<p>${t('Ton pseudo et tes quatre chiffres suffiront pour revenir.','Use your nickname and four-digit PIN to sign in again.')}</p><button class="pill" data-do="confirmout">${t('Me déconnecter','Sign out')}</button><button class="pill light" data-do="close">${t('Annuler','Cancel')}</button>`)}
+ if(action==='confirmout'){b.disabled=true;try{await logout()}catch{offline=true}render()}
+ if(action==='share')copyURL(b,baseLink()+'?lang='+lang)
+ if(action==='newlink')newDuel($('#sharedGame').value)
+ if(action==='duellink'){
+  const duel=readDuel(arg,'d'+id)
+  if(duel)copyURL(b,baseLink()+'?lang='+lang+linkPath(duel,duel.results[me]))
+ }
+ if(action==='rank')location.hash='scores/'+arg
+ if(action==='invite')invite(arg,id)
+ if(action==='pass')info(t('Décliner ce défi ?','Decline this challenge?'),`<button class="pill" data-do="decline/${arg}">${t('Décliner','Decline')}</button>`)
+ if(action==='decline'){b.disabled=true;try{await send({op:'pass',match:arg});render()}catch{b.disabled=false;b.textContent=t('Réessayer','Try again')}}
+ if(action==='sync'){
+ b.disabled=true;try{await update();if(offline)toast(t('Connexion indisponible','Unable to connect'));if(route()[0]==='play')render()}finally{b.disabled=false}}
+ if(action==='rules')info(games[arg].name,`<p>${games[arg].rules}</p><button class="pill" data-do="close">${t('Compris','Got it')}</button>`)
+ if(action==='mute'){muted=!muted;storage['jeux:silent']=muted?'1':'0';b.outerHTML=aBtn(muted?'mute':'volume',muted?t('Activer le son','Enable sound'):t('Couper le son','Mute'),'mute');sound('good')}
+ if(action==='expand'){
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await $('.stage').requestFullscreen()}
+ catch{document.body.classList.toggle('compact');toast(t('Vue agrandie','Wide view'))}}
+ if(action==='about'&&!online)info('Jeux vous en prie',`<p>${t('Jeux gratuits sans inscription ni publicité. Tes records et sauvegardes restent dans ce navigateur. Les liens de défi contiennent le jeu, le tirage, la langue et ton résultat si tu as terminé.','Free games with no ads or registration. Scores and saves stay in this browser. Challenge links include the game, seed, language and your result if you finished.')}</p>`)
+ if(action==='about'&&online)info('Jeux vous en prie',`<p>${t('Ici, la pub est au piquet. Tu peux jouer gratuitement sans compte. Tes sauvegardes et tes records invités restent dans ce navigateur.','No ads, just games. Play for free without an account. Saves and guest scores stay in this browser.')}</p><p>${t('Avec un compte, les pseudos et records sont publics. Seuls les deux joueurs voient leur défi. Chaque navigateur calcule les scores. La session dure 30 jours et tu peux te déconnecter à tout moment. Utilise un code unique pour ce site.','With an account, nicknames and personal bests are public. Only the two players see a challenge. Scores are calculated in the browser. Sessions last 30 days and you can sign out anytime. Pick a PIN just for this site.')}</p>` )
+ if(action==='credits')info(t('Crédits','Credits'),`<p>Clairbois · War of Emporium · Jeux vous en prie</p><p><a class="txt" href="/jeu/royaume/licences.txt" target="_blank" rel="noopener">Godot</a> · <a class="txt" href="/jeu/game/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a></p><p>Outfit · Racing Sans One · Lilita One (OFL)</p><p>Entrelacs · Grammalecte · SCOWL</p>`)
+})
+modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
+window.addEventListener('hashchange',()=>{q='';cat=0;render();if(['scores','matches'].includes(route()[0]))update()})
+window.addEventListener('online',update)
+window.addEventListener('focus',()=>{if(route()[0]==='matches')update()})
+setInterval(()=>{if(!document.hidden&&me&&!modal.open&&route()[0]!=='play')update()},30000)
+async function init(){
+ if(online&&(hasSession()||route()[2]&&route()[2]!=='coop'&&!readDuel(route()[1],route()[2]))){
+ try{await refresh()}catch{offline=true}}
+ ready=true;await render()
+ if(!me)update();else sync()
+}
+init()
