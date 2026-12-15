@@ -1213,3 +1213,95 @@ body:has(#crystalHud:not([hidden])) #boss { top: 153px; }
   #crystalHud { margin-left: 0; }
   body:has(#crystalHud:not([hidden])) #party { top: 155px; }
 }
+
+/* A compact field HUD keeps movement and skill targets away from allies and objectives. */
+#stick i {left:50%;top:50%;margin:-21px 0 0 -21px;pointer-events:none}
+#stick,.touch-skills button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.touch-skills button:active{border-color:#fff5cb;background:#366861dc}
+#heroSelect,.overlay{overscroll-behavior:contain}
+#heroSelect input,#heroSelect select{font-size:16px;min-width:0}
+#party,.objective{pointer-events:none}
+.party-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.touchscreen .exit-play{background:#07171fd9;padding:9px 10px;border-radius:4px;min-height:36px}
+@media(min-width:601px) and (max-width:1100px){
+  .playing .brand{display:none}
+  .playing #brand{padding:10px 12px}
+  .playing .header-right{margin-left:auto}
+  .playing .header-right #guideButton,.playing .header-right #quality{display:none}
+  .objective{max-width:calc(100vw - 290px)}
+}
+@media(max-width:600px){
+  .playing #brand{padding:8px 7px}
+  .playing .header-right{max-width:86px}
+  .playing #sound{padding:9px 0;letter-spacing:.01em;font-size:10px}
+  .top-hud{top:9px;left:8px;max-width:calc(100% - 102px)}
+  .objective{max-width:100%;padding:5px 8px}
+  .objective h2{margin:3px 0}
+  #party,body:has(#crystalHud:not([hidden])) #party{top:141px;left:8px;max-width:28vw;gap:3px}
+  .party-player{padding:5px 6px}
+  .hp-track{margin:4px 0 2px}
+  .invite-box,.identity,.select-panel,.lobby-panel,.difficulty{min-width:0}
+  .difficulty{flex-wrap:wrap}
+  #missionSetup select,.difficulty select{min-width:0;max-width:100%}
+  #message{max-width:52%;text-align:center;bottom:158px}
+  body.touchscreen .exit-play{right:12px;bottom:147px}
+  .touch-skills{bottom:16px;right:10px}
+  #stick{width:min(28vw,112px);height:min(28vw,112px);left:12px;bottom:22px}
+  #brand{padding:8px 10px}
+  #quality{display:none}
+  #menu .menu-actions{flex-wrap:nowrap}
+  #menu .primary,#menu .secondary{padding:10px;flex:auto}
+}
+@media(max-height:400px) and (orientation:landscape){
+  #brand{padding:4px 12px}
+  .brand,.brand b{font-size:10px}
+  .brand-icon{font-size:25px}
+  #menu{top:auto;bottom:4px;left:5%;right:auto;transform:none;width:90%}
+  #menu h1{font-size:clamp(34px,12vh,45px);margin:7px 0}
+  #menu h1 span{display:inline;padding-left:.2em}
+  #menu .eyebrow{display:none}
+  #menu .intro{margin:8px 0 13px;font-size:14px;line-height:1.35}
+  #menu .menu-actions{max-width:395px;gap:8px}
+  #menu .menu-actions button{min-height:42px;padding:8px 14px}
+  #menu .join-link{padding:9px 0;margin:0}
+  .overlay{padding:10px;align-items:flex-start}
+  .overlay>div{padding:16px}
+  .class-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}
+  .class-card{min-height:0;padding:7px}
+  .class-card .hero-portrait{height:60px;margin:0}
+  .class-card p{display:none}
+  .class-card b{font-size:14px}
+  .class-card em{font-size:9px;letter-spacing:0}
+  #heroSelect h2{margin:8px 0 10px;font-size:22px}
+  .playing #brand{padding:4px 8px}
+  .playing .brand,.playing #guideButton,.playing #quality{display:none}
+  .playing .header-right{margin-left:auto;padding-inline:6px;max-width:110px}
+  .playing #sound{padding:8px 0;font-size:10px}
+  .top-hud{left:50%;transform:translateX(-50%);top:4px;max-width:52%;text-align:center}
+  .objective{max-width:100%;text-align:center;margin:auto;background:#061722c4;border:none;border-radius:5px;padding:3px 9px;line-height:1.04}
+  .objective h2{font-size:16px;margin:2px 0}
+  .objective span{font-size:9px;letter-spacing:.09em}
+  .objective p{display:none}
+  #crystalHud{display:flex;align-items:center;gap:6px;margin:5px auto 1px}
+  #crystalHud[hidden]{display:none}
+  .crystal-track{flex:1;margin:0}
+  #crystalHud span{font-size:11px}
+  #invitePlay{margin-top:2px}
+  #party,body:has(#crystalHud:not([hidden])) #party{top:6px;left:8px;width:clamp(91px,18vw,138px);gap:3px}
+  .party-player{padding:4px 5px}
+  .party-detail,.party-name span{display:none}
+  .party-name{font-size:11px}
+  .hp-track{margin:3px 0 0;height:4px}
+  body.touchscreen .exit-play{top:44px;right:8px;bottom:auto;padding:8px 10px}
+  #message{bottom:9px;max-width:42%;font-size:13px;background:#0b1c22cc;line-height:1.13}
+  #boss,body:has(#crystalHud:not([hidden])) #boss{left:50%;right:auto;top:82px;transform:translateX(-50%);width:40%}
+  #boss>span,#bossHint{font-size:10px}
+  #stick{width:98px;height:98px;bottom:12px;left:16px}
+  .touch-skills{bottom:10px;right:12px;gap:5px;grid-template-columns:52px 46px 46px}
+  .touch-skills button{width:46px;height:46px}
+  .touch-skills button:first-child{width:52px}
+}
+@media(max-height:265px) and (orientation:landscape){
+  #menu .intro{display:none}
+  #menu h1{margin-top:0;font-size:28px}
+}

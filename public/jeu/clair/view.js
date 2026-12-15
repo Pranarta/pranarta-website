@@ -76,5 +76,22 @@ export const styles=`
   .clairplay .cb-keys .cb-erase{grid-column:span 2}
   .clairplay .cb-sheet h2{font-size:1.35em}
 }
+.stage.is-full .clairplay{
+  margin:auto;min-height:var(--game-h);width:100%;max-width:1100px;
+  padding:clamp(7px,1.5vmin,20px);align-content:safe center
+}
+.stage.is-full .cb-keys button{min-height:clamp(45px,calc(var(--game-h)*.079),69px)}
+@media(max-height:700px){
+ .stage.is-full .cb-keys{gap:5px}
+ .stage.is-full .cb-keys button{min-height:clamp(40px,calc(var(--game-h)*.071),46px)}
+}
+@media(orientation:landscape) and (max-height:640px){
+ .stage.is-full .cb-keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ .stage.is-full .cb-keys>div{display:contents}
+ .stage.is-full .cb-keys button,.stage.is-full .cb-keys .cb-erase{
+    width:100%;min-height:clamp(36px,calc(var(--game-h)*.134),55px);font-size:1.2em;border-radius:10px
+ }
+ .stage.is-full .cb-keys .cb-erase{grid-column:span 2}
+}
 @media(prefers-reduced-motion:reduce){.clairplay *{animation:none!important;transition:none!important}}
 `

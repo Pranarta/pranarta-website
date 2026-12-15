@@ -260,7 +260,6 @@ function serpent(c,s,t,time){
 const styles=[
 '.croque{--ink:#163949;--cream:#fff8df;position:relative;isolation:isolate;width:100%;height:clamp(420px,calc(100dvh - 163px),820px);margin:0 auto 10px;overflow:hidden;border-radius:22px;color:var(--ink);background:#b4dd68;user-select:none;-webkit-user-select:none;container-type:inline-size}',
 '.matchline+.stage .croque{height:clamp(415px,calc(100dvh - 214px),810px)}',
-'.stage:fullscreen .croque{height:100dvh;min-height:310px;border-radius:0;margin:0}',
 '.croque *{box-sizing:border-box}.croque canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}',
 '.croque .cp-play{touch-action:none;position:absolute;inset:0;outline:none}',
 '.croque .cp-play:focus-visible{outline:3px solid #ffffff99;outline-offset:-3px}',
@@ -292,7 +291,19 @@ const styles=[
 '@container(max-width:600px){.croque .cp-info{width:calc(100% - 16px);gap:5px}.croque .cp-stat{padding:0 5px;gap:4px}.croque .cp-stat svg{width:20px}.croque .cp-stat small{font-size:.72rem}.croque .cp-stat b{font-size:1.08rem}.croque .cp-pause{width:46px}.croque .cp-hint{display:none}.croque .cp-gold .cp-steps{font-size:.84rem}.croque .cp-dpad button{height:55px;width:clamp(54px,19cqw,74px)}}',
 '@container(max-width:485px){.croque .cp-stat svg{display:none}.croque .cp-stat small{font-size:min(3.47cqw,.81rem)}.croque .cp-stat b{font-size:min(5.3cqw,1.15rem)}.croque .cp-pause{width:42px}.croque .cp-stat,.croque .cp-pause{height:48px;border-radius:12px}.croque .cp-track i{min-width:7px}.croque .cp-gold .cp-steps{font-size:min(.88rem,4cqw)}}',
 '@media(max-width:660px){.croque,.matchline+.stage .croque{height:calc(72vw + 187px);min-height:375px;max-height:calc(100dvh - 136px);border-radius:17px}}',
-'@media(max-height:520px) and (orientation:landscape){.croque,.matchline+.stage .croque{height:100dvh;min-height:300px;max-height:none}.croque .cp-hint{display:none}.croque .cp-info{top:5px;max-width:530px}.croque .cp-stat,.croque .cp-pause{height:41px;padding:0 6px;gap:6px;border-radius:10px}.croque .cp-stat svg{width:22px}.croque .cp-pause{width:42px}.croque .cp-foot{bottom:9px}.croque .cp-dpad button{height:41px}.croque .cp-stat b{font-size:1rem}.croque .cp-stat small{font-size:.68rem}}'
+'@media(max-height:520px) and (orientation:landscape){.croque,.matchline+.stage .croque{height:100dvh;min-height:300px;max-height:none}.croque .cp-hint{display:none}.croque .cp-info{top:5px;max-width:530px}.croque .cp-stat,.croque .cp-pause{height:41px;padding:0 6px;gap:6px;border-radius:10px}.croque .cp-stat svg{width:22px}.croque .cp-pause{width:42px}.croque .cp-foot{bottom:9px}.croque .cp-dpad button{height:41px}.croque .cp-stat b{font-size:1rem}.croque .cp-stat small{font-size:.68rem}}',
+'.stage.is-full .croque{height:var(--game-h);min-height:0;max-height:none;border-radius:0;margin:0}',
+'.stage.is-full .croque .cp-pause{min-height:44px;min-width:44px}',
+'.croque .cp-dpad{-webkit-touch-callout:none;touch-action:none}',
+'@media(any-pointer:coarse){.croque .cp-hint{display:none}.stage.is-full .croque .cp-dpad button{width:clamp(54px,19cqw,90px);height:clamp(54px,9dvh,75px)}}',
+'@media(max-height:520px) and (orientation:landscape) and (min-width:560px){',
+' .stage.is-full .croque .cp-foot{width:100%;height:0;bottom:16px;pointer-events:none}',
+' .stage.is-full .croque .cp-dpad{position:absolute;inset:auto 2.5% 0;display:grid;grid-template-columns:auto auto 1fr auto;align-items:end}',
+' .stage.is-full .croque .cp-dpad button{width:clamp(48px,8cqw,78px);height:clamp(48px,16dvh,72px);pointer-events:auto}',
+' .stage.is-full .croque [data-dir="2"]{grid-area:2/1}.stage.is-full .croque [data-dir="0"]{grid-area:2/2}',
+' .stage.is-full .croque [data-dir="3"]{grid-area:1/4}.stage.is-full .croque [data-dir="1"]{grid-area:2/4}',
+' .stage.is-full .croque .cp-stat small{font-size:13px}.stage.is-full .croque .cp-stat b{font-size:16px}',
+'}'
 ].join('\n')
 const svg=inner=>'<svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">'+inner+'</svg>'
 const fruitIcon=gold=>svg('<path fill="'+(gold?'#b46115':'#852833')+'" d="M16 10C-2 2 0 28 13 31Q16 30 19 31C32 29 34 3 16 10"/><path fill="'+(gold?'#ffac00':'#f94836')+'" d="M16 12C-1 4 5 30 14 29Q16 28 18 29C28 30 33 4 16 12"/><path d="M16 11Q16 5 12 3" fill="none" stroke="#60391b" stroke-linecap="round" stroke-width="2.5"/><path d="M17 8Q18 0 28 2Q25 10 17 8" fill="#41853f"/><ellipse fill="#ffffcd" cx="10" cy="16" rx="1.7" ry="3" transform="rotate(22 10 16)"/>')
@@ -347,7 +358,8 @@ export function mount(root,api){
     }
     const header=$('.cp-info'),footer=$('.cp-foot')
     const top=header.offsetTop+header.offsetHeight+6,bottom=footer.offsetTop-7
-    u=Math.min((w-6)/(W+1.12),(bottom-top)/(H+1.21))
+    const room=footer.offsetHeight===0?w*.59:w-6
+    u=Math.min(room/(W+1.12),(bottom-top)/(H+1.21))
     ox=(w-W*u)/2;oy=top+(bottom-top-H*u)/2
     panel.style.setProperty('--bw',W*u+'px')
     panel.style.setProperty('--bh',H*u+'px')
@@ -476,7 +488,7 @@ export function mount(root,api){
     }
     last=0;mode='run';view();tone('tap')
     field.focus({preventScroll:true})
-    if(panel.getBoundingClientRect().bottom>innerHeight+2)panel.scrollIntoView({block:'nearest',behavior:'instant'})
+    if(!root.classList.contains('is-full')&&panel.getBoundingClientRect().bottom>innerHeight+2)panel.scrollIntoView({block:'nearest',behavior:'instant'})
     paint();schedule()
   }
   function pause(){
@@ -499,7 +511,7 @@ export function mount(root,api){
   })
   const keys={ArrowUp:3,ArrowDown:1,ArrowLeft:2,ArrowRight:0,w:3,z:3,a:2,q:2,s:1,d:0}
   on(window,'keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||!panel.isConnected||document.querySelector('dialog[open]')||
+    if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||e.key==='Escape'&&root.classList.contains('is-full')||!panel.isConnected||document.querySelector('dialog[open]')||
        e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return
     const key=e.key.length===1?e.key.toLowerCase():e.key
     if(Object.hasOwn(keys,key)){
@@ -523,7 +535,7 @@ export function mount(root,api){
     pointer.x=e.clientX;pointer.y=e.clientY
     turn(Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?1:3))
   })
-  on(field,'lostpointercapture',e=>{if(pointer?.id===e.pointerId)pointer=null})
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(field,name,e=>{if(pointer?.id===e.pointerId)pointer=null})
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
   on(window,'blur',pause)
   const ro=new ResizeObserver(resize)

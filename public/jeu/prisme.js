@@ -53,16 +53,49 @@ const css=`
 .pm .pm-curtain button{color:#082043;background:#72f5e6;border:none;border-bottom:4px solid #29abaf;min-width:130px;justify-self:center;padding:12px 24px;font-size:1.08rem}
 .pm [hidden]{display:none}.pm-keys{display:flex;gap:6px;max-width:380px;justify-content:center}.pm-keys button{font-size:1.27rem;flex:1;min-width:0;padding:9px 0}
 .pm .pm-popup{pointer-events:none;position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(18px,2.6vw,32px);font-weight:850;text-shadow:0 2px 6px #07112c,0 2px 10px #07112c;color:#fff7be}
-.stage:fullscreen .pm,.compact .pm{height:100dvh;border-radius:0}.stage:fullscreen .pm-field,.compact .pm-field{width:min(56vw,calc((100dvh - 28px)*.6),500px)}
 @media(max-height:680px){.pm-caption{display:none}.pm .pm-forecast canvas{max-width:92px}.pm-side{gap:7px}.pm .pm-forecast,.pm .pm-record{padding:9px 13px}}
 @media(max-width:655px) and (orientation:portrait){
 .pm{flex-direction:column;justify-content:center;gap:10px;min-height:480px;height:calc(100dvh - 124px);padding:8px;border-radius:16px}
-.pm .pm-field{width:min(88vw,calc((100dvh - 292px)*.6));min-width:182px}.stage:fullscreen .pm-field,.compact .pm-field{width:min(88vw,calc((100dvh - 155px)*.6))}
+.pm .pm-field{width:min(88vw,calc((100dvh - 292px)*.6));min-width:182px}
 .pm-side{display:contents}.pm h2,.pm-caption,.pm .pm-forecast small{display:none}.pm-record{order:-2;margin-right:auto;border:0;background:transparent;padding:0 6px;height:54px}.pm .pm-record small{display:none}.pm .pm-level{font-size:.87rem;margin-top:0}.pm .pm-forecast{order:-1;position:absolute;left:50%;transform:translate(-50%,0);top:calc(50% - min(73.34vw,(100dvh - 292px)/2) - 62px);padding:0 4px;width:78px;border:0;background:transparent}
 .pm .pm-pause{position:absolute;right:9px;top:calc(50% - min(73.34vw,(100dvh - 292px)/2) - 56px);font-size:.88rem}.pm-keys{width:100%;order:3}.pm-keys button{font-size:1.45rem;padding:10px 0}
-.stage:fullscreen .pm .pm-forecast,.compact .pm .pm-forecast,.stage:fullscreen .pm .pm-pause,.compact .pm .pm-pause{top:calc(50% - min(73.34vw,(100dvh - 155px)/2) - 58px)}
 }
 @media(max-height:530px) and (orientation:landscape){.pm{height:94dvh;min-height:290px}.pm .pm-field{min-width:156px;width:min(48vw,52dvh)}.pm h2,.pm-forecast small{display:none}.pm-side{width:210px}.pm .pm-forecast{padding:0}.pm .pm-record{padding:6px 12px}.pm .pm-level{margin-top:0}.pm-keys button{padding:5px 0}}
+.stage.is-full .pm{min-height:0;height:var(--game-h);border-radius:0;padding:10px;overflow:hidden}
+.stage.is-full .pm .pm-field{flex:none;min-width:0;width:min(56vw,calc((var(--game-h) - 22px)*.6),620px)}
+.stage.is-full .pm .pm-side{width:clamp(236px,22vw,300px)}
+.stage.is-full .pm .pm-keys button,.stage.is-full .pm .pm-pause{min-height:44px}
+.pm .pm-keys button{touch-action:none;-webkit-touch-callout:none}
+@media(any-pointer:coarse){.pm .pm-caption{display:none}}
+@media(max-width:655px) and (orientation:portrait){
+ .stage.is-full .pm{
+   display:grid;grid-template-columns:1fr minmax(48px,78px) 1fr;grid-template-rows:54px auto 50px;
+   align-content:center;justify-items:center;gap:8px 0;padding:8px
+ }
+ .stage.is-full .pm .pm-field{grid-area:2/1/3/4;width:min(100%,calc((var(--game-h) - 138px)*.6))}
+ .stage.is-full .pm .pm-keys{grid-area:3/1/4/4;max-width:460px}
+ .stage.is-full .pm .pm-keys button{height:50px;line-height:1}
+ .stage.is-full .pm .pm-record{grid-area:1/1;display:grid;align-content:center}
+ .stage.is-full .pm .pm-record strong{font-size:clamp(21px,6.6cqw,29px)}
+ .stage.is-full .pm .pm-forecast{grid-area:1/2;position:static;transform:none;width:100%;padding:0 3px}
+ .stage.is-full .pm .pm-pause{grid-area:1/3;position:static;justify-self:end;padding:9px;font-size:15px}
+}
+@media(max-height:590px) and (orientation:landscape){
+ .stage.is-full .pm{padding:5px;gap:clamp(12px,4vw,36px)}
+ .stage.is-full .pm .pm-field{width:min(47vw,calc((var(--game-h) - 12px)*.6))}
+ .stage.is-full .pm .pm-side{gap:7px;grid-template-columns:1fr 1fr}
+ .stage.is-full .pm .pm-side h2,.stage.is-full .pm .pm-caption,.stage.is-full .pm .pm-forecast small{display:none}
+ .stage.is-full .pm .pm-record,.stage.is-full .pm .pm-forecast{padding:5px;align-content:center;text-align:center}
+ .stage.is-full .pm .pm-forecast canvas{max-width:94px}
+ .stage.is-full .pm .pm-record strong{font-size:23px}
+ .stage.is-full .pm .pm-record .pm-level{margin-top:0;font-size:14px}
+ .stage.is-full .pm .pm-keys,.stage.is-full .pm .pm-pause{grid-column:1/-1}
+ .stage.is-full .pm .pm-keys button{font-size:21px;padding:8px 0}
+ .stage.is-full .pm .pm-curtain{gap:10px;padding:5%}
+ .stage.is-full .pm .pm-curtain h3{font-size:22px}
+ .stage.is-full .pm .pm-curtain p,.stage.is-full .pm .pm-curtain button{font-size:15px}
+ .stage.is-full .pm .pm-curtain button{padding:9px;min-height:44px}
+}
 `
 function crystal(c,x,y,v,alpha=1){
  c.save();c.translate(x*U+1.6,y*U+1.6);c.globalAlpha=alpha
@@ -214,24 +247,25 @@ export function mount(el,api){
  observer.observe(document.querySelector('#modal')||document.body,{attributes:true,attributeFilter:['open']})
  for(const b of el.querySelectorAll('[data-pm]')){
   on(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.pm,e.pointerId)})
-  on(b,'lostpointercapture',e=>{if(hold?.id===e.pointerId)hold=null})
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(b,name,e=>{if(hold?.id===e.pointerId)hold=null})
   on(b,'click',e=>{if(!e.detail)action(b.dataset.pm)})
  }
- on(board,'pointerdown',e=>{if(mode!=='fall'||paused)return;board.setPointerCapture(e.pointerId);touch={x:e.clientX,y:e.clientY,last:e.clientX,moved:false,piece:current}})
+ on(board,'pointerdown',e=>{if(mode!=='fall'||paused||touch||e.button!==0)return;board.setPointerCapture(e.pointerId);touch={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,moved:false,piece:current}})
  on(board,'pointermove',e=>{
-  if(!touch||touch.piece!==current)return
+  if(touch?.id!==e.pointerId||touch.piece!==current||!board.clientWidth)return
   const step=board.clientWidth/W
   while(Math.abs(e.clientX-touch.last)>=step*.76){const d=Math.sign(e.clientX-touch.last);action(d>0?'right':'left');touch.moved=true;touch.last+=step*d}
  })
  on(board,'pointerup',e=>{
-  if(touch&&touch.piece===current){
+  if(touch?.id!==e.pointerId)return
+  if(touch.piece===current){
    const dy=e.clientY-touch.y
    if(dy>board.clientWidth*.17)action('drop')
    else if(!touch.moved)action('rotate')
   }
   touch=null
  })
- on(board,'pointercancel',()=>touch=null)
+ for(const name of ['pointercancel','lostpointercapture'])on(board,name,e=>{if(touch?.id===e.pointerId)touch=null})
  reset();mode='intro';pauseBtn.disabled=true
  for(let x=0;x<W;x++)for(let y=0;y<[3,4,2,1,1,0,2,4,3][x];y++)grid[H-1-y][x]=1+(x*2+y*3)%5
  announce(name,intro,t('Jouer','Play'),start)

@@ -1183,12 +1183,12 @@ const css=`
 .tkart .tk-touch button[data-key=brake]{background:#e8e9ee;color:#192342}
 .tkart .tk-touch button[data-key=use]{box-shadow:none;animation:none}
 .tkart .tk-touch button.tk-held{background:#f9cb10;color:#15234a}
-.tkart:fullscreen{display:flex;flex-direction:column;background:#0a1a33;max-width:none;justify-content:center}
-.tkart:fullscreen .tk-view{height:auto;min-height:0;flex:1;border-radius:0}
-.tkart:fullscreen .tk-wrap{display:none}
-.tkart:fullscreen .tk-touch{margin:6px 8px}
+.stage.is-full .tkart{display:flex;flex-direction:column;height:var(--game-h);width:100%;margin:0;background:#0a1a33;max-width:none;justify-content:center}
+.stage.is-full .tkart .tk-view{height:auto;min-height:0;flex:1;border-radius:0}
+.stage.is-full .tkart .tk-wrap{display:none}
+.stage.is-full .tkart .tk-touch{margin:6px 8px}
 @keyframes tk-pulse{to{filter:brightness(1.16)}}
-@media (pointer:coarse),(max-width:780px){
+@media (any-pointer:coarse),(max-width:780px){
  .tkart .tk-wrap{display:none}
  .tkart .tk-touch{display:flex}
  .tkart .tk-boost{bottom:12px;width:62px;height:62px;padding:6px}
@@ -1327,6 +1327,34 @@ const css=`
  .tkart .tk-stash>div{grid-template-columns:32px 1fr}
  .tkart .tk-stash img{width:32px;height:32px}
  .tkart .tk-center .tk-info.tk-book{width:min(97%,628px)}
+ .tkart .tk-start button,.tkart .tk-level button{min-height:44px}
+ .tkart .tk-center .tk-stash{margin:5px 0}
+ .tkart .tk-center .tk-stash span,.tkart .tk-center .tk-note{font-size:clamp(12px,.83rem,14px)}
+ .tkart .tk-center .tk-stash strong{font-size:14px}
+ .tkart .tk-screen.tk-center{padding:5px}
+ .tkart .tk-screen.tk-center .tk-info.tk-book{padding:8px 14px}
+ .tkart .tk-book .tk-label{display:none}
+ .tkart .tk-touch button{min-height:46px}
+ .tkart .tk-touch button[data-key=use] img{width:36px;height:36px}
+ .tkart .tk-call:not(.tk-big){font-size:clamp(16px,3cqw,22px);top:9%}
+ .tkart .tk-call.tk-big{font-size:min(17dvh,75px)}
+ .tkart .tk-meter,.tkart .tk-pockets{bottom:8px}
+ .tkart .tk-progress{bottom:15px}
+ .tkart .tk-pos,.tkart .tk-tools{top:7px}
+}
+.stage.is-full .tkart .tk-touch{flex:none}
+.stage.is-full .tkart:has(.tk-screen:not([hidden])) .tk-touch{display:none}
+.tkart .tk-tools .tk-circle{min-width:44px;min-height:44px}
+.tkart .tk-touch{touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media(any-pointer:coarse){
+ .tkart .tk-pockets .tk-reserve{min-height:44px}
+ .tkart .tk-touch button[data-key=drift]{font-size:clamp(12px,3.35cqw,15px)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ .tkart .tk-screen:not(.tk-center) .tk-info{width:70%;max-width:415px}
+ .tkart .tk-screen:not(.tk-center) .tk-title{font-size:29px}
+ .tkart .tk-screen:not(.tk-center) .tk-help{font-size:14px}
+ .tkart .tk-screen:not(.tk-center){background:linear-gradient(90deg,#082142fc,#0821429e 55%,transparent)}
 }
 `
 const icons={
@@ -1351,7 +1379,7 @@ export function mount(root,api) {
  view.className='tkart'
  const driftLabel=t('Dérapage','Drift'), brakeLabel=t('Frein','Brake')
  const active=t('Espace','Space'), restart=t('Recommencer','Restart')
- const touch=matchMedia('(pointer:coarse),(max-width:780px)')
+ const touch=matchMedia('(any-pointer:coarse),(max-width:780px)')
  const lapLabel=t('Tour','Lap')
  const pauseLabel=t('Pause','Pause')
  const inventory=t('Bonus','Items')
@@ -1369,8 +1397,7 @@ export function mount(root,api) {
    comet:[t('Comète','Comet'),t('Dès la 4ᵉ place, rattrape le groupe sous protection et attire les pièces.','In fourth or lower, speed up with protection and attract coins.')]
  }
  const scoreFactor=i=>'×'+String(levels[i].bonus).replace('.',en?'.':',')
- const layout=css.replaceAll('.tkart:fullscreen','.stage:fullscreen .tkart')
- view.innerHTML=`<style>${layout}.stage:fullscreen .tkart{height:100dvh}</style>
+ view.innerHTML=`<style>${css}</style>
  <div class="tk-view">
    <canvas role="img" aria-label="${t('Turbo Kart · course sur la Riviera','Turbo Kart · Riviera race')}"></canvas>
    <div class="tk-hud" hidden>
@@ -1593,7 +1620,7 @@ export function mount(root,api) {
    api.sound('tap')
    stamp=performance.now()
    screen()
-   if (window.innerHeight<570 && view.getBoundingClientRect().bottom>window.innerHeight) view.scrollIntoView({block:'start'})
+   if (!root.classList.contains('is-full') && window.innerHeight<570 && view.getBoundingClientRect().bottom>window.innerHeight) view.scrollIntoView({block:'start'})
  }
  function pause(force=false) {
    if (mode==='count'||mode==='race') {
@@ -1670,6 +1697,17 @@ export function mount(root,api) {
    key[btn.dataset.key]=true
    btn.classList.add('tk-held')
  }
+ function steer(e) {
+   const current=pointers.get(e.pointerId)
+   if(current!=='left'&&current!=='right')return
+   const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')
+   const next=dest?.dataset.key
+   if((next!=='left'&&next!=='right')||next===current||!view.contains(dest))return
+   up(e)
+   pointers.set(e.pointerId,next)
+   key[next]=true
+   dest.classList.add('tk-held')
+ }
  function up(e) {
    const k=pointers.get(e.pointerId)
    if(!k)return
@@ -1679,7 +1717,7 @@ export function mount(root,api) {
    $('[data-key='+k+']').classList.remove('tk-held')
  }
  function onKey(e) {
-   if (e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||e.target.matches?.('input,textarea,select'))return
+   if (e.defaultPrevented||e.code==='Escape'&&root.classList.contains('is-full')||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||e.target.matches?.('input,textarea,select'))return
    const pressed=e.type==='keydown'
    if(guide){
      if(pressed && e.code==='Escape'){guide=false;screen()}
@@ -1706,7 +1744,7 @@ export function mount(root,api) {
  const observer=new ResizeObserver(resize)
  observer.observe(canvas)
  const listeners=[
-   [view,'click',controls],[view,'pointerdown',down],[view,'lostpointercapture',up],
+   [view,'click',controls],[view,'pointerdown',down],[view,'pointermove',steer],[view,'lostpointercapture',up],
    [view,'pointerup',up],[view,'pointercancel',up],[window,'blur',blur],
    [window,'keydown',onKey],[window,'keyup',onKey],[document,'visibilitychange',blur]
  ]

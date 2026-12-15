@@ -5,16 +5,16 @@ const css=`
 .ca .dash{position:absolute;top:0;left:0;right:0;padding:13px 20px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:linear-gradient(180deg,#0f141fdf 55%,transparent);pointer-events:none;gap:12px;padding-bottom:30px}
 .ca .meter{height:12px;max-width:180px;background:#1a2131;transform:skew(-10deg);border:1px solid #fff9;border-radius:3px;margin:2px 0;overflow:hidden}.ca .meter i{height:100%;display:block;background:repeating-linear-gradient(90deg,transparent 0 16px,#0b203657 16px 18px),#53efaa}
 .ca b{font:400 1.5rem Race,Outfit}.ca .clock{font:400 2.2rem Race,Outfit;text-shadow:0 2px 3px #000}.ca .stats{display:flex;align-items:center;justify-content:end;gap:12px}
-.ca .pause{width:44px;height:44px;pointer-events:auto;border-radius:100%;border:2px solid #fff8;background:#131623b8;font-size:1.08rem;font-weight:800}
+.ca button.pause{width:44px;height:44px;pointer-events:auto;border-radius:100%;border:2px solid #fff8;background:#131623b8;font-size:1.08rem;font-weight:800}
 .ca .screen{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;text-align:center;padding:24px;background:linear-gradient(#0f132239,#121524e6 70%);backdrop-filter:blur(3px);z-index:3}
 .ca .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;justify-items:start;text-align:left;padding-left:6%}
 .ca h2{color:#ffcb33;font:400 clamp(50px,8cqw,102px)/.85 Race,Outfit;text-transform:uppercase;transform:rotate(-4deg);text-shadow:0 5px #ca3c1b,0 8px #2c1517;margin-bottom:26px}.ca h2 span{color:white;display:block}.ca p{font-size:clamp(1rem,1.7cqw,1.32rem);max-width:21em;line-height:1.4;margin-bottom:24px;text-shadow:0 1px 5px #000}.ca .pill{background:#ffcf32;color:#231714;min-width:170px;font-size:1.2rem;box-shadow:0 5px #b84903}
 .ca .pill:hover{background:#ffe488}.ca .screen:not(.start) h2{font-size:clamp(40px,6cqw,74px)}
 .ca [hidden]{display:none!important}.ca .touch{position:absolute;inset:auto 0 3% 0;display:flex;align-items:end;justify-content:space-between;padding:0 4%;pointer-events:none}.ca .touch>*{pointer-events:auto}.ca .stick,.ca .boost{width:110px;height:110px;border-radius:50%;border:2px solid #fffc;background:#17142466;display:grid;place-items:center;touch-action:none}.ca .stick i{display:block;width:45%;height:45%;background:#fffc;border-radius:100%}.ca .boost{background:#f45728e0;width:86px;height:86px;font:1.13rem Race,Outfit;box-shadow:0 4px #912c10}.ca .boost.wait{background:#292c35c9}
 .ca .boost-label{font-size:.92rem;font-weight:700;color:#7ce6ff}.ca .report{margin-bottom:20px;background:#141829e0;color:white;border:1px solid #fff6;padding:14px 28px;border-radius:12px}
-.ca-help{margin:12px auto 16px;text-align:center;font-size:1rem;color:#484851}.stage:fullscreen .ca{max-width:100%;border-radius:0}
-@media(pointer:fine) and (min-width:801px){.ca .touch{display:none}}@container(max-width:600px){.ca .dash{padding:9px 10px 24px;gap:6px}.ca b{font-size:1.04rem}.ca .stats{gap:7px}.ca .clock{font-size:1.55rem}.ca .pause{width:36px;height:36px}.ca .meter{height:10px}.ca .screen.start{background:linear-gradient(0deg,#18131bf5,#19111dd9 39%,transparent 78%),url(/jeu/art/crash-wide.jpg) 70% top/auto 65% no-repeat;align-content:end;padding-bottom:10%}.ca h2{font-size:clamp(2rem,14cqw,4rem)}.ca p{font-size:.98rem}.ca .boost-label{font-size:.78rem}}
-.ca .pill{justify-content:center}.ca .pause,.ca .boost{touch-action:manipulation}
+.ca-help{margin:12px auto 16px;text-align:center;font-size:1rem;color:#484851}
+@media(not (any-pointer:coarse)) and (min-width:801px){.ca .touch{display:none}}@container(max-width:600px){.ca .dash{padding:9px 10px 24px;gap:6px}.ca b{font-size:1.04rem}.ca .stats{gap:7px}.ca .clock{font-size:1.55rem}.ca button.pause{width:36px;height:36px}.ca .meter{height:10px}.ca .screen.start{background:linear-gradient(0deg,#18131bf5,#19111dd9 39%,transparent 78%),url(/jeu/art/crash-wide.jpg) 70% top/auto 65% no-repeat;align-content:end;padding-bottom:10%}.ca h2{font-size:clamp(2rem,14cqw,4rem)}.ca p{font-size:.98rem}.ca .boost-label{font-size:.78rem}}
+.ca .pill{justify-content:center}.ca button.pause,.ca .boost{touch-action:manipulation}
 .ca .clock,.ca .stats b,.ca .boost-label{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ca .stats b{font-size:clamp(.95rem,2cqw,1.5rem)}
 .ca .meter i{transition:width .12s}
@@ -32,13 +32,49 @@ const css=`
 .ca .stats b{font-variant-numeric:tabular-nums}
 .ca .dash>:first-child{min-width:0}
 .ca .stats{min-width:0}
-@media (pointer:coarse),(max-width:800px){.ca{padding-top:27px}.ca .dash{padding-bottom:18px}.ca-help .ca-keyboard{display:none}}
+@media (any-pointer:coarse),(max-width:800px){.ca{padding-top:27px}.ca .dash{padding-bottom:18px}.ca-help .ca-keyboard{display:none}}
 @container(max-width:350px){.ca .stats b{font-size:.84rem}.ca .stats{gap:4px}.ca .clock{font-size:1.25rem}.ca .dash{gap:3px;padding:8px 7px 14px}.ca .stick-tips{display:none}.ca .screen.start{padding:14px 18px 24px}.ca .screen.start p{font-size:.91rem;margin-bottom:16px}}
 @media(max-height:500px) and (orientation:landscape){
 .ca .screen{padding:9px 16px}.ca .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;align-content:center;padding:10px 24px}
 .ca h2,.ca .screen:not(.start) h2{font-size:clamp(2rem,7cqw,3rem);margin-bottom:13px}.ca .screen p{font-size:.91rem;margin-bottom:10px}.ca .pill{min-height:37px;font-size:1rem;padding:10px}
 .ca .touch{height:82px}.ca .stick,.ca .boost{width:72px;height:72px}
 .ca .dash{padding:5px 12px 12px}.ca .clock{font-size:1.25rem}.ca b{font-size:1.04rem}
+}
+.ca [hidden],.stage.is-full .ca-help{display:none!important}
+.ca .touch{touch-action:none;-webkit-touch-callout:none}
+.stage.is-full .ca{
+ --hud:54px;--dock:98px;--wing:108px;
+ max-width:none;border-radius:0;width:100%;height:var(--game-h);padding:0;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ background:radial-gradient(ellipse,#383f4e,#151924 75%);
+}
+.stage.is-full .ca canvas{flex:none}
+.stage.is-full .ca .dash{
+ order:-1;position:relative;inset:auto;height:var(--hud);padding:0 12px;flex:none;
+ align-items:center;background:none;width:min(100%,1170px)
+}
+.stage.is-full .ca .dash>div:first-child{display:flex;flex-direction:column;gap:3px}
+.stage.is-full .ca .dash b{font-size:clamp(15px,3.8cqw,20px)}
+.stage.is-full .ca .meter{height:8px;margin:0}
+.stage.is-full .ca button.pause{height:44px;width:44px}
+.stage.is-full .ca .boost-label{display:none}
+.stage.is-full .ca .touch{width:100%;height:var(--dock);flex:none;margin:0}
+.stage.is-full .ca .stick{height:82px;width:82px}
+.stage.is-full .ca .boost{height:76px;width:76px}
+.stage.is-full .ca.ca-wing .touch{
+ position:absolute;inset:var(--hud) 0 0;height:auto;padding:0 10px;
+ background:none;border:0;align-items:flex-end;padding-bottom:14px
+}
+.stage.is-full .ca.ca-wing .stick-tips{display:none}
+.stage.is-full .ca.ca-keyboard .touch{display:none}
+.stage.is-full .ca.ca-keyboard .boost-label{display:block;font-size:.81rem}
+.stage.is-full .ca.ca-keyboard{--hud:64px}
+@media(max-height:500px) and (orientation:landscape){
+ .stage.is-full .ca{--hud:46px;--dock:82px}
+ .stage.is-full .ca .stick,.stage.is-full .ca .boost{height:72px;width:72px}
+ .stage.is-full .ca .screen.start h2{font-size:clamp(40px,14dvh,62px)}
+ .stage.is-full .ca .screen.start{background:linear-gradient(90deg,#18131bfa,#19111dd1 27%,#25172316 80%),url(/jeu/art/crash-wide.jpg) center/cover;align-content:center;padding:12px 5%}
+ .stage.is-full .ca .screen.start p{font-size:15px}
 }
 `
 const cos=Math.cos,sin=Math.sin,PI=Math.PI,tau=PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -111,17 +147,34 @@ export function mount(root,api){
  // Rotate the arena and input coordinates together, keeping all labels upright.
  const container=$('.ca')
  function layout(){
-   const width=root.clientWidth, vh=window.innerHeight
-   portrait=width<620 && vh>width
-   const touch=matchMedia('(pointer:coarse),(max-width:800px)').matches
-   const dock=touch ? (vh<=500 && !portrait ? 109 : 129) : 0
-   const chrome=document.fullscreenElement || vh<520 ? 0 : (api.seed?184:147)
+   const full=root.classList.contains('is-full')
+   const width=root.clientWidth, vh=full?root.clientHeight:window.innerHeight
+   const touch=matchMedia('(any-pointer:coarse),(max-width:800px)').matches
+   portrait=(full||width<620)&&vh>width
    const areaWidth=portrait?h:w,areaHeight=portrait?w:h
-   const available=(vh-chrome-dock)*areaWidth/areaHeight
-   container.style.width=Math.max(1,Math.min(width,Math.max(portrait?268:400,available)))+'px'
-   canvas.width=areaWidth*1.5;canvas.height=areaHeight*1.5
-   canvas.style.aspectRatio=areaWidth+'/'+areaHeight
-   bg=art(areaWidth,areaHeight)
+   if(full){
+     // In landscape, leave each thumb its own strip outside the arena.
+     const wings=touch&&!portrait&&width>=560&&width>=vh*1.72
+     container.classList.toggle('ca-wing',wings)
+     container.classList.toggle('ca-keyboard',!touch)
+     container.style.width=''
+     const css=getComputedStyle(container)
+     const space=name=>parseFloat(css.getPropertyValue(name))
+     const roomW=width-(wings?2*space('--wing'):0)
+     const roomH=vh-space('--hud')-(touch&&!wings?space('--dock'):0)
+     canvas.style.width=Math.max(1,Math.floor(Math.min(roomW,roomH*areaWidth/areaHeight)))+'px'
+   }else{
+     const dock=touch ? (vh<=500 && !portrait ? 109 : 129) : 0
+     const chrome=vh<520 ? 0 : (api.seed?184:147)
+     const available=(vh-chrome-dock)*areaWidth/areaHeight
+     container.style.width=Math.max(1,Math.min(width,Math.max(portrait?268:400,available)))+'px'
+     canvas.style.width=''
+   }
+   if(!bg||canvas.width!==areaWidth*1.5){
+     canvas.width=areaWidth*1.5;canvas.height=areaHeight*1.5
+     canvas.style.aspectRatio=areaWidth+'/'+areaHeight
+     bg=art(areaWidth,areaHeight)
+   }
    if(player)paintAll()
  }
  function start(){
@@ -129,7 +182,7 @@ export function mount(root,api){
   random=rng(api.seed);time=0;points=0;knock=0;shake=0;lastHeal=-4;power=[];dust=[]
   cars=paint.map((_,i)=>{const a=i*tau/paint.length+PI
   return {x:w/2+(w*.34)*cos(a),y:h/2+(h*.30)*sin(a),vx:0,vy:0,rot:a+PI,i,hp:i?76:120,cd:i?1+random()*3:0,turbo:0,inv:0,think:0,focus:null,respawn:0}})
-  player=cars[0];prev=performance.now();acc=0;phase='play';screen.hidden=true;showUI();if(container.getBoundingClientRect().bottom>innerHeight)container.scrollIntoView({block:'center'})
+  player=cars[0];prev=performance.now();acc=0;phase='play';screen.hidden=true;showUI();if(!root.classList.contains('is-full')&&container.getBoundingClientRect().bottom>innerHeight)container.scrollIntoView({block:'center'})
  }
  function showUI(){
  $('.dash').hidden=phase!=='play';$('.touch').hidden=phase!=='play'
@@ -144,7 +197,7 @@ export function mount(root,api){
  function pause(){if(phase==='play'){phase='pause';overlay()}}
  function resetKeys(){held.clear();charge=false;stickId=null;stickX=stickY=0;pad.firstElementChild.style.transform=''}
  function down(e){
- if(document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return
+ if(e.defaultPrevented||e.key==='Escape'&&root.classList.contains('is-full')||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return
  let k=e.key.toLowerCase();if(k==='p'||k==='escape'){if(!e.repeat){if(phase==='play')pause();else if(phase==='pause')screen.querySelector('button').click()}return}
  if(phase!=='play')return
  if([' ','arrowleft','arrowup','arrowright','arrowdown','a','s','w','d','q','z'].includes(k)){
@@ -153,10 +206,10 @@ export function mount(root,api){
  const up=e=>held.delete(e.key.toLowerCase())
  $('.pause').onclick=pause;$('.boost').onpointerdown=e=>{e.preventDefault();charge=true};$('.boost').onclick=e=>{if(!e.detail)charge=true}
  function move(e){if(e.pointerId!==stickId)return
- const b=pad.getBoundingClientRect();let x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,m=Math.max(32,Math.hypot(x,y))
+ const b=pad.getBoundingClientRect();let x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,m=Math.max(b.width*.36,Math.hypot(x,y))
  stickX=x/m;stickY=y/m;pad.firstElementChild.style.transform=`translate(${stickX*b.width*.27}px,${stickY*b.width*.27}px)`}
  pad.onpointerdown=e=>{if(stickId!==null)return;pad.setPointerCapture(e.pointerId);stickId=e.pointerId;move(e)}
- pad.onpointermove=move;pad.onlostpointercapture=e=>{if(e.pointerId===stickId){stickId=null;stickX=stickY=0;pad.firstElementChild.style.transform=''}}
+ pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===stickId){stickId=null;stickX=stickY=0;pad.firstElementChild.style.transform=''}}
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',pause)
  const visibility=()=>{if(document.hidden)pause()};document.addEventListener('visibilitychange',visibility)
  function emit(x,y,n,kind='spark'){
@@ -283,8 +336,9 @@ export function mount(root,api){
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  layout()
- const resize=()=>{layout();if(phase==='play'&&container.getBoundingClientRect().bottom>innerHeight)container.scrollIntoView({block:'center'})}
- window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize)
+ const resize=()=>{layout();if(phase==='play'&&!root.classList.contains('is-full')&&container.getBoundingClientRect().bottom>innerHeight)container.scrollIntoView({block:'center'})}
+ const observer=new ResizeObserver(layout);observer.observe(root)
+ window.addEventListener('resize',resize)
  overlay();frame=requestAnimationFrame(loop)
- return ()=>{window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);cancelAnimationFrame(frame);window.removeEventListener('blur',pause);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);document.removeEventListener('visibilitychange',visibility)}
+ return ()=>{window.removeEventListener('resize',resize);observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('blur',pause);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);document.removeEventListener('visibilitychange',visibility)}
 }

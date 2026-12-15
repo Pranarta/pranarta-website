@@ -357,6 +357,59 @@ box-shadow:inset 0 0 0 .24em #4b2516,inset 0 .55em .28em #efb775ac,inset 0 -.48e
   .bgm-player{grid-template-columns:1fr auto}
   .bgm-player .bgm-puck{display:none}
 }
+.stage.is-full .bgm{
+  min-height:var(--game-h);max-width:1510px;width:100%;padding:clamp(7px,1.3vmin,16px);
+  align-content:safe center
+}
+.stage.is-full .bgm-board{width:min(100%,calc((var(--game-h) - 36px)*1.42));margin:auto}
+@media(orientation:portrait){
+  .stage.is-full .bgm{max-width:842px}
+  .stage.is-full .bgm-body{max-width:none;gap:clamp(11px,2vh,22px)}
+  .stage.is-full .bgm-board{width:min(100%,max(300px,calc((var(--game-h) - 316px)*1.16)))}
+  .stage.is-full .bgm-frame{aspect-ratio:1.16}
+  .stage.is-full .bgm-panel{gap:8px}
+  .stage.is-full .bgm-turn{padding:10px}
+  .stage.is-full .bgm-turn p{margin:4px 0 7px}
+}
+@media(orientation:portrait) and (max-height:640px){
+  .stage.is-full .bgm-panel{gap:5px}
+  .stage.is-full .bgm-frame{aspect-ratio:1.28}
+  .stage.is-full .bgm-player,.stage.is-full .bgm-turn{padding:6px}
+  .stage.is-full .bgm-turn p{font-size:.84rem;line-height:1.25}
+}
+@media(orientation:landscape) and (max-width:860px),(orientation:landscape) and (max-height:616px){
+  .stage.is-full .bgm-body{
+    max-width:none;grid-template-columns:minmax(0,1fr) clamp(207px,34cqw,310px);
+    gap:clamp(9px,2cqw,22px);margin:auto;width:min(100%,calc(var(--game-h)*1.42 + 304px))
+  }
+  .stage.is-full .bgm-board{width:min(100%,calc((var(--game-h) - 21px)*1.42))}
+  .stage.is-full .bgm-frame{aspect-ratio:1.42;padding:3.85em 2em}
+  .stage.is-full .bgm-board .bgm-num{height:3.85cqw}
+  .stage.is-full .bgm-panel{display:flex;gap:8px}
+  .stage.is-full .bgm-controls{order:2}
+  .stage.is-full .bgm-players{grid-template-columns:1fr 1fr;gap:5px}
+  .stage.is-full .bgm-player{display:grid;grid-template-columns:16px 1fr;gap:1px 5px;padding:7px;border-radius:10px}
+  .stage.is-full .bgm-player .bgm-puck{width:16px;display:block}
+  .stage.is-full .bgm-player>div:not(.bgm-total){display:contents}
+  .stage.is-full .bgm-player strong{font-size:clamp(12px,1.91cqw,16px)}
+  .stage.is-full .bgm-player small{grid-column:1/3;grid-row:2;font-size:12px}
+  .stage.is-full .bgm-total{grid-area:2/2;align-self:center}
+  .stage.is-full .bgm-total small{display:none}
+  .stage.is-full .bgm-total b,.stage.is-full .bgm-total span{font-size:13px}
+  .stage.is-full .bgm-turn{padding:9px}
+  .stage.is-full .bgm-turn .bgm-lead{font-size:1.05rem}
+  .stage.is-full .bgm-turn p{font-size:.875rem;line-height:1.25;margin:3px 0 7px;min-height:2.5em}
+  .stage.is-full .bgm-turn .bgm-cta{min-height:40px;padding:5px}
+  .stage.is-full .bgm-sub{margin-top:4px;gap:0}
+  .stage.is-full .bgm-sub button{min-height:36px;font-size:.81rem;gap:4px}
+  .stage.is-full .bgm-tabs{font-size:.81rem}
+}
+@media(orientation:landscape) and (max-height:360px){
+  .stage.is-full .bgm-panel{gap:4px}
+  .stage.is-full .bgm-turn{padding:6px}
+  .stage.is-full .bgm-player{padding:4px 6px}
+  .stage.is-full .bgm-turn p{font-size:13px;margin:2px 0 5px}
+}
 @media(prefers-reduced-motion:reduce){
   .bgm *{transition:none!important;animation:none!important}
 }
@@ -757,7 +810,7 @@ export function mount(root,api) {
     if(m) execute(m,false,true)
   }
   function onKey(e) {
-    if (e.key==='Escape' && selected!==null && !dialog.open) {
+    if (e.key==='Escape' && selected!==null && !dialog.open && !root.classList.contains('is-full')) {
       e.stopPropagation()
       resetPick()
       draw(true)

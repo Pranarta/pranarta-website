@@ -90,6 +90,63 @@ const css=`
  .clairplay .cb-pages{justify-content:center}
  .clairplay .cb-pages .cb-button{padding-inline:.5em}
 }
+/* Keep the letter keys on screen. Only the puzzle scrolls, unless expanded. */
+.stage.is-full .clairplay:has(.cb-input:not([hidden])):not(:has(.cb-full)){
+  display:grid;height:var(--game-h);grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(138px,1fr) auto;align-content:normal
+}
+.stage.is-full .cb-board{display:flex;flex-direction:column;min-width:0}
+.stage.is-full .cb-track{flex-shrink:0}
+.stage.is-full .cb-code:not(.cb-full){flex:auto;min-height:0;max-height:none;scroll-snap-type:none;width:100%}
+.stage.is-full .cb-under{margin:0;width:100%}
+.stage.is-full .cb-input{align-self:center;min-width:0}
+.stage.is-full .cb-tools{justify-content:center;gap:8px;margin:0 auto 10px;width:100%}
+.stage.is-full .cb-switch{min-height:34px}
+.stage.is-full .cb-board-head>div:first-child{flex:1}
+.stage.is-full .cb-prompt{margin:12px auto}
+.stage.is-full .cb-board-head h2{font-size:clamp(1.05em,4cqw,1.55em)}
+@container clairbox (max-width:635px){
+ .stage.is-full .cb-tools:not(.cb-duel){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:7px}
+ .stage.is-full .cb-tools .cb-button{display:flex;flex-direction:column;padding:4px 1px;gap:3px;letter-spacing:-.02em;min-height:47px;font-size:clamp(12.5px,3.54cqw,16px)}
+ .stage.is-full .cb-tools .cb-button svg{display:block;width:18px;height:18px}
+ .stage.is-full .cb-tools.cb-duel button{flex-direction:row;padding-inline:12px}
+ .stage.is-full .cb-board-head{margin-bottom:7px}
+ .stage.is-full .cb-tag,.stage.is-full .cb-under{font-size:clamp(13px,3.7cqw,16px);gap:4px}
+ .stage.is-full .cb-score{padding:7px 8px;min-width:0}
+ .stage.is-full .cb-tally{gap:7px}
+ .stage.is-full .cb-prompt{margin:8px auto}
+ .stage.is-full .cb-prompt p{font-size:max(14px,.9em)}
+ .stage.is-full .cb-prompt strong{font-size:1em}
+ .stage.is-full .cb-code{margin:8px auto}
+}
+@media(orientation:landscape) and (max-height:640px){
+ .stage.is-full .clairplay:has(.cb-input:not([hidden])):not(:has(.cb-full)){
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(174px,1fr);
+   column-gap:clamp(9px,1.8vw,22px)
+ }
+ .stage.is-full .cb-tools:not(.cb-duel){grid-column:span 2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px;gap:6px}
+ .stage.is-full .cb-tools .cb-button,.stage.is-full .cb-prompt .cb-button{min-height:38px;flex-direction:row;gap:5px;padding:4px 5px;font-size:14px}
+ .stage.is-full .cb-tools.cb-duel{grid-column:span 2;justify-content:center;margin-bottom:6px}
+ .stage.is-full .cb-board{padding:8px;border-radius:16px}
+ .stage.is-full .cb-board-head{margin-bottom:5px}
+ .stage.is-full .cb-board-head h2{font-size:1em}
+ .stage.is-full .cb-track{height:5px}
+ .stage.is-full .cb-code{margin:6px auto;gap:10px .72em}
+ .stage.is-full .cb-under,.stage.is-full .cb-tag{font-size:13px;gap:4px}
+ .stage.is-full .cb-tally{gap:6px}
+ .stage.is-full .cb-score{padding:6px 8px;font-size:14px}
+ .stage.is-full .cb-prompt{margin:0 auto 7px;line-height:1.13}
+ .stage.is-full .cb-prompt strong{font-size:clamp(14px,1.9vw,18px)}
+ .stage.is-full .cb-prompt p{font-size:14px;line-height:1.15}
+ .stage.is-full .cb-prompt .cb-button svg{display:none}
+ .stage.is-full .cb-switch{min-height:32px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .stage.is-full .cb-prompt p:not(.cb-oops){display:none}
+ .stage.is-full .cb-prompt{margin-bottom:4px}
+ .stage.is-full .cb-tally{gap:3px}
+ .stage.is-full .cb-under,.stage.is-full .cb-tag{font-size:12px}
+}
 `
 
 export function mount(root,api){
@@ -121,7 +178,9 @@ export function mount(root,api){
   const solved=()=>known.size===puzzle.chars.length
   const chosen=()=>puzzle.plain[selection]
   const sound=s=>api.sound?.(s)
+  const sizeObserver=new ResizeObserver(()=>adjustBoard())
   function page(content){
+    sizeObserver.disconnect()
     wrapper.className='clairplay cb-'+state.palette+(state.zoom?' cb-zoom':'')
     wrapper.innerHTML='<style>'+styles+css+'</style>'+content
   }
@@ -177,6 +236,7 @@ export function mount(root,api){
       '<div class="cb-input"><div class="cb-prompt"><div aria-live="polite"><strong></strong><p></p></div>'+button('hint',t('Indice −20','Hint −20'),'hint','cb-warm')+'</div>'+
       keyboard(state.layout)+'</div><div class="cb-answer" hidden></div>')
     const stage=$('.cb-code')
+    sizeObserver.observe(stage)
     let index=0
     const long=puzzle.plain.length>60&&!state.zoom
     for (const word of puzzle.plain.split(' ')){
@@ -202,6 +262,26 @@ export function mount(root,api){
     }
     refresh()
   }
+  function adjustBoard(){
+    const stage=$('.cb-code'),active=$('.cb-picked'),under=$('.cb-under')
+    if(!stage||!under)return
+    const expanded=stage.classList.contains('cb-full')
+    const needed=expanded||stage.scrollHeight>stage.clientHeight+1
+    let expand=$('.cb-switch')
+    if(needed){
+      if(!expand){
+        expand=document.createElement('button')
+        expand.type='button';expand.className='cb-switch';expand.dataset.act='expand'
+        under.firstChild.after(expand)
+      }
+      expand.textContent=expanded?t('Réduire','Collapse'):t('Tout voir','Show all')
+    }else expand?.remove()
+    // Keep the selected cell in view after rotation or a fullscreen change.
+    if(active && !expanded){
+      const area=stage.getBoundingClientRect(),at=active.getBoundingClientRect()
+      if(at.top<area.top+5 || at.bottom>area.bottom-5)stage.scrollTop+=at.top-area.top-(area.height-at.height)/2
+    }
+  }
   function refresh(message='',error=false,just=''){
     const c=chosen()
     wrapper.querySelectorAll('.cb-space').forEach(tile=>{
@@ -212,21 +292,10 @@ export function mount(root,api){
       tile.setAttribute('aria-pressed',String(pos===selection))
       tile.tabIndex=pos===selection?0:-1
     })
-    const stage=$('.cb-code'),active=$('.cb-picked')
-    // Keep the selected cell in view without scrolling the surrounding portal.
-    if(active) {
-      const area=stage.getBoundingClientRect(),at=active.getBoundingClientRect()
-      if(at.top<area.top+5 || at.bottom>area.bottom-5)stage.scrollTop+=at.top-area.top-(area.height-at.height)/2
-    }
     $('.cb-score').textContent=points()+' pts'
     $('.cb-track i').style.width=(known.size/puzzle.chars.length)*100+'%'
     $('.cb-under').innerHTML='<span>'+known.size+' / '+puzzle.chars.length+t(' lettres',' letters')+'</span><div class="cb-tally"><strong>'+t('Erreurs','Mistakes')+' · '+g.errors+'</strong><strong>'+t('Indices','Hints')+' · '+g.hints+'</strong></div>'
-    if(stage.classList.contains('cb-full')||stage.scrollHeight>stage.clientHeight+1) {
-      const expand=document.createElement('button')
-      expand.type='button';expand.className='cb-switch';expand.dataset.act='expand'
-      expand.textContent=stage.classList.contains('cb-full')?t('Réduire','Collapse'):t('Tout voir','Show all')
-      $('.cb-under').firstChild.after(expand)
-    }
+    adjustBoard()
     if(solved())return celebrate()
     wrapper.querySelectorAll('[data-key]').forEach(key=>{
       const letter=key.dataset.key,wrong=g.miss[c]?.includes(letter)
@@ -412,5 +481,5 @@ export function mount(root,api){
   }
   document.addEventListener('keydown',handleKey)
   begin(state.index,state.daily,false,true)
-  return ()=>{document.removeEventListener('keydown',handleKey);wrapper.remove()}
+  return ()=>{sizeObserver.disconnect();document.removeEventListener('keydown',handleKey);wrapper.remove()}
 }

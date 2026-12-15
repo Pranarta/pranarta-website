@@ -198,6 +198,7 @@ function drawPan(canvas) {
 }
 
 const ICONS={
+  steps:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
   loop:'<path d="M4 10V8c0-2 2-4 4-4h11m-3-3 3 3-3 3M20 14v2c0 2-2 4-4 4H5m3 3-3-3 3-3"/><path d="M8 11v2m4-4v6m4-4v2"/>',
   challenge:'<path d="M8 6.3a3 3 0 0 1 4-3 3 3 0 0 1 4 3A4 4 0 0 1 19 13a4.5 4.5 0 0 1-3 7 3 3 0 0 1-4 .2A3 3 0 0 1 8 20a4.5 4.5 0 0 1-3-7 4 4 0 0 1 3-6.7ZM12 3.3v17M8 6a5 5 0 0 0 1 3m7-3a5 5 0 0 1-1 3M5 13h2m12 0h-2M9 17a3 3 0 0 0 3-3 3 3 0 0 0 3 3"/>',
   volume:'<path d="M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
@@ -359,6 +360,133 @@ const STYLE=`
  .panmusic .pm-title{font-size:1.15rem}
  .panmusic .pm-mini{padding:6px}
 }
+/* On small screens the loop and the instrument get their own touch surfaces.
+   The transport stays shared, so the sound keeps playing between views. */
+.stage.is-full .panmusic{
+  min-height:var(--game-h);padding:12px clamp(10px,2.1vw,36px);
+  max-width:1420px;grid-template-rows:auto auto;
+}
+.stage.is-full .panmusic .pm-steel{width:min(100%,calc(var(--game-h) - 110px),690px);min-width:0}
+.stage.is-full .panmusic .pm-mini{min-height:40px}
+.stage.is-full .panmusic .pm-board{margin:8px 0}
+.stage.is-full .panmusic .pm-step{height:clamp(22px,calc((var(--game-h) - 437px)/9),36px)}
+.stage.is-full .panmusic .pm-controls select{font-size:16px}
+.stage.is-full .panmusic .pm-notes.pm-paged{grid-template-columns:34px repeat(8,minmax(0,1fr))}
+.stage.is-full .panmusic .pm-notes.pm-paged[data-page="0"] [data-measure="1"],
+.stage.is-full .panmusic .pm-notes.pm-paged[data-page="1"] [data-measure="0"]{display:none}
+.stage.is-full .panmusic .pm-board:has(.pm-paged) .pm-grid-head{display:block}
+.stage.is-full .panmusic.pm-portable{
+  grid-template-areas:'modes' 'drum' 'editor';grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  height:var(--game-h);gap:clamp(8px,2dvh,20px);max-width:640px;padding:8px 12px;
+}
+.panmusic.pm-portable .pm-tabs button{font-size:min(.94rem,16px);min-height:38px;gap:6px}
+.panmusic.pm-portable .pm-transport{margin:5px 0 0;order:0}
+.panmusic.pm-portable .pm-edit{display:flex;flex-direction:column}
+.panmusic.pm-portable .pm-edit>.pm-row:first-child{order:-2}
+.panmusic.pm-portable .pm-hint{margin:8px 0 0;min-height:2.7em;order:1;font-size:min(.92rem,16px);text-wrap:balance}
+.panmusic.pm-portable .pm-left{gap:10px;grid-template-columns:minmax(0,1fr)}
+.stage.is-full .panmusic.pm-portable:not(.pm-pattern) .pm-left{
+  min-height:0;align-self:stretch;container-type:size;display:flex;flex-direction:column;justify-content:center
+}
+.stage.is-full .panmusic.pm-portable .pm-steel{width:min(99%,calc(100cqh - 56px),600px);flex:none;margin:0 auto}
+.stage.is-full .panmusic.pm-portable .pm-controls{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(92px,1fr)}
+.stage.is-full .panmusic.pm-portable .pm-controls select{max-width:100%;width:100%}
+.stage.is-full .panmusic.pm-portable .pm-controls>div{max-width:none}
+.panmusic.pm-portable:not(.pm-pattern) .pm-board,.panmusic.pm-pattern :is(.pm-steel,.pm-hint){display:none}
+.panmusic.pm-portable .pm-game{padding:15px;gap:12px}
+.panmusic.pm-portable .pm-game-body{gap:8px}
+.panmusic.pm-portable .pm-game-body>.pm-emblem{display:none}
+.panmusic.pm-portable .pm-game-body h3{font-size:min(1.3rem,22px)}
+.panmusic.pm-portable .pm-game-body:has(.pm-emblem:not([hidden])) h3{display:none}
+.panmusic.pm-portable .pm-seq{gap:4px}
+.panmusic.pm-portable .pm-seq span{width:clamp(18px,5.6vw,32px);height:32px}
+.panmusic.pm-portable .pm-game-body p{font-size:min(1rem,16px);text-wrap:balance}
+.panmusic.pm-portable .pm-controls{gap:8px}
+.panmusic.pm-portable .pm-controls>div{gap:4px}
+.panmusic.pm-portable .pm-controls select{padding-inline:10px 29px}
+.stage.is-full .panmusic.pm-pattern{grid-template-rows:auto auto minmax(0,1fr)}
+.stage.is-full .panmusic.pm-pattern .pm-edit{min-height:0;align-self:stretch;justify-content:center}
+.stage.is-full .panmusic.pm-pattern .pm-step{height:auto}
+.stage.is-full .panmusic.pm-pattern .pm-notes{grid-template-rows:18px repeat(9,minmax(0,1fr));min-height:0}
+.stage.is-full .panmusic.pm-pattern .pm-board{
+ display:grid;grid-template-rows:auto minmax(0,1fr);flex:1;min-height:0;max-height:558px
+}
+.stage.is-full .panmusic.pm-pattern .pm-board{padding:8px 10px 10px 4px;margin:6px 0}
+.stage.is-full .panmusic.pm-pattern .pm-notes{gap:4px}
+@media(max-width:540px){
+ .panmusic.pm-portable .pm-tabs button{font-size:min(.9rem,15px)}
+ .panmusic.pm-portable .pm-game{padding:10px 12px;gap:8px}
+ .panmusic.pm-portable .pm-game-body p{font-size:min(.95rem,15px)}
+ .panmusic.pm-portable .pm-btn{font-size:min(.9rem,15px)}
+ .panmusic.pm-portable .pm-transport{gap:5px}
+ .panmusic.pm-portable .pm-title{font-size:min(1.3rem,22px)}
+}
+@media (max-width:390px){
+ .panmusic.pm-portable .pm-tabs svg{display:none}
+ .panmusic.pm-portable .pm-tabs [data-cmd=game]{flex:1.4}
+ .panmusic.pm-portable .pm-title{font-size:18px}
+ .panmusic.pm-portable .pm-mini{font-size:14px;padding:6px}
+ .panmusic.pm-portable .pm-transport button{padding-inline:8px;white-space:nowrap}
+ .panmusic.pm-portable .pm-transport .pm-rec svg{display:none}
+ .panmusic.pm-portable .pm-transport .pm-btn{font-size:14px}
+ .panmusic.pm-portable .pm-seq span{width:16px;height:24px}
+}
+@media (max-height:620px) and (max-width:555px){
+ .stage.is-full .panmusic.pm-portable{gap:6px;padding:5px 8px}
+
+ .stage.is-full .panmusic.pm-pattern .pm-notes{gap:3px}
+ .stage.is-full .panmusic.pm-portable .pm-hint{font-size:14px}
+ .stage.is-full .panmusic.pm-portable .pm-game-body p{font-size:14px}
+}
+@media (orientation:landscape) and (min-width:556px){
+ .stage.is-full .panmusic.pm-portable{
+   max-width:1130px;grid-template-areas:'drum modes' 'drum editor';
+   grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto auto;
+   gap:12px clamp(10px,2vw,24px);padding:6px 12px
+ }
+ .stage.is-full .panmusic.pm-portable:not(.pm-pattern) .pm-left{height:calc(var(--game-h) - 12px);align-self:center}
+ .stage.is-full .panmusic.pm-portable .pm-steel{width:min(100%,calc(var(--game-h) - 70px))}
+ .stage.is-full .panmusic.pm-portable .pm-tabs{align-self:end}
+ .stage.is-full .panmusic.pm-portable:not(.pm-pattern) .pm-edit{align-self:start}
+ .stage.is-full .panmusic.pm-portable .pm-tabs button{font-size:14px}
+ .stage.is-full .panmusic.pm-portable .pm-tabs [data-cmd=game]{flex:1.5}
+ .panmusic.pm-portable .pm-game .pm-row{gap:4px}
+ .panmusic.pm-portable .pm-game{gap:9px;padding:10px}
+ .panmusic.pm-portable .pm-game .pm-title{font-size:18px}
+ .panmusic.pm-portable .pm-game-body p{font-size:15px}
+ .panmusic.pm-portable .pm-seq span{width:min(3vw,26px);height:26px}
+ .panmusic.pm-portable .pm-transport{gap:6px}
+ .panmusic.pm-portable .pm-transport button{padding-inline:8px;white-space:nowrap}
+ .panmusic.pm-portable .pm-transport .pm-btn{font-size:15px}
+ .stage.is-full .panmusic.pm-pattern{grid-template-areas:'board modes' 'board drum' 'board title' 'board tempo' 'board transport';grid-template-rows:repeat(5,auto);gap:8px 14px}
+ .panmusic.pm-pattern .pm-edit{display:contents}
+ .panmusic.pm-pattern .pm-board{grid-area:board;align-self:center}
+ .panmusic.pm-pattern .pm-actions{margin-left:auto}
+ .panmusic.pm-pattern .pm-edit>.pm-row:first-child{grid-area:title}
+ .panmusic.pm-pattern .pm-tempo{grid-area:tempo}
+ .panmusic.pm-pattern .pm-transport{grid-area:transport}
+ .stage.is-full .panmusic.pm-pattern .pm-board{height:calc(var(--game-h) - 24px)}
+ .stage.is-full .panmusic.pm-pattern .pm-notes{gap:3px}
+}
+@media (orientation:landscape) and (max-width:755px){
+ .panmusic.pm-portable .pm-tabs svg,.panmusic.pm-portable .pm-transport .pm-rec svg{display:none}
+ .panmusic.pm-portable .pm-title{font-size:18px}
+ .panmusic.pm-portable .pm-mini{font-size:14px;padding:6px}
+ .panmusic.pm-portable .pm-transport .pm-btn{font-size:14px;padding:6px}
+ .panmusic.pm-portable .pm-game-body p,.panmusic.pm-portable .pm-hint{font-size:14px}
+ .panmusic.pm-portable .pm-controls select{padding-inline:7px 21px;background-position:right 5px center}
+ .panmusic.pm-portable .pm-game-body h3{font-size:18px}
+ .panmusic.pm-portable .pm-seq span{width:15px;height:23px}
+}
+@media (orientation:landscape) and (max-height:355px){
+ .stage.is-full .panmusic.pm-portable{gap:6px 12px;padding:4px 8px}
+ .stage.is-full .panmusic.pm-pattern .pm-board{height:calc(var(--game-h) - 8px)}
+ .stage.is-full .panmusic.pm-pattern .pm-board{padding-block:3px;margin:0}
+ .stage.is-full .panmusic.pm-pattern .pm-grid-head{margin-bottom:2px}
+ .panmusic.pm-portable .pm-game{gap:6px;padding:5px 8px}
+ .panmusic.pm-portable .pm-game-body{gap:5px}
+ .panmusic.pm-portable .pm-note{font-size:13px}
+}
 @media(prefers-reduced-motion:reduce){
  .panmusic button{transition:none}
  .panmusic .pm-pad.pm-lit:before{animation-duration:.35s}
@@ -378,7 +506,7 @@ export function mount(root,api) {
   const sayNote=k=>note(k)+octave(k);
   const title=str=>`title="${str}" aria-label="${str}"`;
   const btn=(name,text,svg,style='',label='')=>`<button type="button" class="${style}" data-cmd="${name}" ${label?title(label):''}>${svg?icon(svg):''}${text}</button>`;
-  const tabs=`<div class="pm-tabs" role="group" aria-label="Mode">${btn('studio','Studio','loop')}${btn('game',t('Défi mémoire','Memory game'),'challenge')}</div>`;
+  const tabs=`<div class="pm-tabs" role="group" aria-label="Mode">${btn('studio','Studio','loop')}${btn('pattern',t('Grille','Grid'),'steps')}${btn('game',t('Défi mémoire','Memory game'),'challenge')}</div>`;
   const mountNode=document.createElement('section');
   mountNode.className='panmusic';
   mountNode.setAttribute('aria-label','Handpan');
@@ -454,6 +582,23 @@ export function mount(root,api) {
   const cache=new Map(), voices=new Set(), scheduled=[];
   const game={sequence:[],phase:'idle',index:0,points:0,timer:0,random:Math.random};
   const compact=window.matchMedia('(max-width:540px)');
+  let editing=false, portable=false;
+  function layout(){
+    const full=root.classList.contains('is-full');
+    portable=full&&(root.clientWidth<900||root.clientHeight<665);
+    if(!portable)editing=false;
+    buttons.pattern.hidden=!portable;
+    mountNode.classList.toggle('pm-portable',portable);
+    mountNode.classList.toggle('pm-pattern',editing);
+    pressed(buttons.studio,mode==='studio'&&!editing);
+    pressed(buttons.pattern,editing);
+    // Keep eight steps within thumb reach on narrow touch displays.
+    const paged=full&&(portable||window.matchMedia('(pointer:coarse)').matches&&root.clientWidth<1230);
+    if(grid.classList.contains('pm-paged')!==paged){
+      grid.classList.toggle('pm-paged',paged);setPage(page);
+    }
+  }
+  const paged=()=>compact.matches||grid.classList.contains('pm-paged');
   const activeChallenge=()=>['listen','answer','success'].includes(game.phase);
   const secs=()=>30/state.bpm;
 
@@ -549,7 +694,7 @@ export function mount(root,api) {
     pressed(buttons.page1,n===0);pressed(buttons.page2,n===1);
     const prev=grid.querySelector('[tabindex="0"]');
     if(prev)prev.tabIndex=-1;
-    steps[compact.matches ? 8*n : 0][8].tabIndex=0;
+    steps[paged() ? 8*n : 0][8].tabIndex=0;
   }
   function setPosition(step){
     if(step===currentStep)return;
@@ -573,8 +718,8 @@ export function mount(root,api) {
       t('Jouez au rythme du clic. Chaque tour ajoute vos notes.','Play to the click. Each pass adds your notes.') :
       t('Jouez une première note pour lancer la boucle.','Play the first note to start the loop.') :
       playing ? t('Jouez par-dessus la boucle ou modifiez la grille.','Play along or edit the grid as it loops.') :
-      any ? t('Touchez une case pour ajouter ou retirer une note.','Tap a cell to add or remove a note.') :
-      t('Touchez une case ou enregistrez en jouant.','Tap a cell or record as you play.');
+      any ? t('Modifiez la grille pour ajouter ou retirer une note.','Edit the grid to add or remove a note.') :
+      t('Touchez le handpan ou créez une boucle avec la grille.','Tap the handpan or create a loop in the grid.');
   }
   function drawPattern(){
     steps.forEach((row,pos)=>row.forEach((el,k)=>pressed(el,Boolean(state.pattern[pos] & (1<<k)))));
@@ -746,11 +891,13 @@ export function mount(root,api) {
     game.timer=setTimeout(round,950);
   }
   function switchMode(next){
+    editing=next==='pattern';
+    if(editing)next='studio';
     if(mode==='game'&&next==='studio')finish('stopped');
     if(mode!==next)stop();
     mode=next;
     const studio=mode==='studio';
-    pressed(buttons.studio,studio);pressed(buttons.game,!studio);
+    pressed(buttons.game,!studio);layout();
     $('.pm-edit').hidden=!studio;$('.pm-game').hidden=studio;
     if(studio){
       scale.disabled=false;
@@ -759,7 +906,7 @@ export function mount(root,api) {
   }
   function command(name){
     switch(name){
-      case 'studio':case 'game':switchMode(name);break;
+      case 'studio':case 'game':case 'pattern':switchMode(name);break;
       case 'page1':case 'page2':setPage(name==='page1'?0:1);break;
       case 'volume':
         state.volume=state.volume?0:previousVolume;
@@ -772,6 +919,7 @@ export function mount(root,api) {
       case 'play':if(playing)stop();else if(occupied())begin();break;
       case 'rec':
         if(!recording&&!audio())return;
+        if(!recording&&editing)switchMode('studio');
         recording=!recording;
         if(!recording&&!occupied())stop();
         renderStudio();break;
@@ -840,7 +988,7 @@ export function mount(root,api) {
     e.preventDefault();e.stopPropagation();
     const k=clamp(+e.target.dataset.key+(e.key==='ArrowUp')-(e.key==='ArrowDown'),0,8);
     const pos=clamp(+e.target.dataset.pos+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),0,15);
-    if(compact.matches && (pos>>3)!==page)setPage(pos>>3);
+    if(paged() && (pos>>3)!==page)setPage(pos>>3);
     steps[pos][k].focus();
   });
   on(window,'keydown',e=>{
@@ -860,7 +1008,12 @@ export function mount(root,api) {
   });
   drawPan($('canvas'));updateNotes();reflectVolume();setPage(0);drawPattern();
   switchMode(api.seed?'game':'studio');
+  const observer=new ResizeObserver(layout);
+  observer.observe(root);
+  const fullscreen=new MutationObserver(layout);
+  fullscreen.observe(root,{attributes:true,attributeFilter:['class']});
   return ()=>{
+    observer.disconnect();fullscreen.disconnect();
     disposed=true;controller.abort();clearTimeout(game.timer);
     clearInterval(interval);cancelAnimationFrame(frame);
     for (const v of voices)v.source.stop();

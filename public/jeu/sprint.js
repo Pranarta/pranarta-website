@@ -51,6 +51,84 @@ const css=`
  .clairplay .cx-bar strong,.clairplay .cx-count strong{font-size:1.16em}
  .clairplay .cx-count{gap:7px}
 }
+.stage.is-full .cx-hero{padding-top:0}
+.stage.is-full .cx-info,.stage.is-full .cx-hero p{text-wrap:balance}
+.stage.is-full .cx-feedback{min-height:1.38em}
+.stage.is-full .cx-form input{font-size:max(16px,1.1em);outline-offset:0}
+.stage.is-full .cx-play{display:flex;flex-direction:column;max-height:calc(var(--game-h) - 42px)}
+.stage.is-full .cx-play>*:not(.cx-list){flex-shrink:0}
+.stage.is-full .cx-play>.cx-list{flex-basis:clamp(50px,calc(var(--game-h)*.16),206px);min-height:40px;overflow-y:auto;align-content:start}
+@media(orientation:portrait) and (max-height:800px){
+ .stage.is-full .cx-play{max-height:calc(var(--game-h) - 16px)}
+ .stage.is-full .cx-play .cb-sheet{padding:9px}
+ .stage.is-full .cx-score{margin:6px 0}
+ .stage.is-full .cx-feedback{min-height:2.5em;margin:8px 0 10px;font-size:.95em;line-height:1.25}
+ .stage.is-full .cx-play>.cx-list{margin-top:5px}
+ .stage.is-full .cx-play .cx-form,.stage.is-full .cx-play>.cb-row{margin-top:8px}
+ .stage.is-full .cx-bar strong,.stage.is-full .cx-count strong{font-size:1em}
+ .stage.is-full .cx-count button svg{display:none}
+ .stage.is-full .cx-count button{padding-inline:7px}
+ .stage.is-full .cx-choice{padding:9px;min-height:76px}
+ .stage.is-full .cx-choice strong{font-size:1.03em}
+ .stage.is-full .cx-hero p{font-size:1em;line-height:1.25}
+ .stage.is-full .cx-info{font-size:.94em;margin-top:14px;line-height:1.25}
+}
+@media(orientation:portrait) and (max-height:610px){
+ .stage.is-full .cx-hero h2{margin:4px 0}
+ .stage.is-full .cx-choice{min-height:69px;padding:6px 9px}
+ .stage.is-full .cx-info{margin-top:11px}
+ .stage.is-full .cx-play .cb-sheet{padding:7px}
+ .stage.is-full .cx-feedback{margin:4px 0 7px;font-size:.86em}
+ .stage.is-full .cx-play .cx-form,.stage.is-full .cx-play>.cb-row{margin-top:6px}
+ .stage.is-full .cx-form input{min-height:43px;padding-block:6px}
+ .stage.is-full .cx-play>.cx-list{font-size:.89em}
+}
+@media(orientation:landscape) and (max-height:640px){
+ .stage.is-full .clairplay:has(.cx-play){padding-block:7px}
+ .stage.is-full .cx-play{
+   display:grid;max-width:1020px;max-height:none;height:calc(var(--game-h) - 16px);
+   grid-template-columns:minmax(0, .87fr) minmax(0, 1fr);
+   grid-template-areas:'timer answer' 'timer feedback' 'words keyboard' 'list keyboard';
+   grid-template-rows:auto auto 45px minmax(0,1fr);column-gap:2.1vw
+ }
+ .stage.is-full .cx-play .cb-sheet{grid-area:timer;padding:7px 10px;border-radius:12px}
+ .stage.is-full .cx-score{margin:4px 0;font-size:.91em}
+ .stage.is-full .cx-play .cx-form{grid-area:answer;margin:0}
+ .stage.is-full .cx-form input{padding:5px 8px;min-height:40px}
+ .stage.is-full .cx-form .cb-button{padding:5px 11px;min-height:40px}
+ .stage.is-full .cx-feedback{grid-area:feedback;margin:5px 0;font-size:14px;min-height:2.5em;line-height:1.25}
+ .stage.is-full .cx-play>.cb-row{grid-area:words;margin:0}
+ .stage.is-full .cx-play>.cx-list{grid-area:list;margin:0;gap:4px;font-size:.84em}
+ .stage.is-full .cx-layout{grid-area:keyboard;align-self:start}
+ .stage.is-full .cx-bar>svg{width:32px;height:32px}
+ .stage.is-full .cx-count{gap:6px}
+ .stage.is-full .cx-count button{padding:5px 9px;min-height:36px;font-size:.88em}
+ .stage.is-full .cx-bar strong,.stage.is-full .cx-count strong{font-size:1.08em}
+ .stage.is-full .cx-count button svg,.stage.is-full .cx-form .cb-button svg{display:none}
+ .stage.is-full .cx-hero{padding:0 2px 7px}
+ .stage.is-full .cx-hero h2{margin:0 0 4px;font-size:1.39em}
+ .stage.is-full .cx-hero p,.stage.is-full .cx-info{font-size:.92em;line-height:1.2}
+ .stage.is-full .cx-info{margin-top:12px}
+ .stage.is-full .cx-choices{gap:10px}
+ .stage.is-full .cx-choice{
+   display:flex;flex-direction:column;width:min(295px,31%);padding:7px 4px;gap:3px;
+   min-height:0;text-align:center;border-radius:16px
+ }
+ .stage.is-full .cx-choice>svg{width:clamp(34px,calc(var(--game-h)*.13),71px);height:auto}
+ .stage.is-full .cx-choice strong,.stage.is-full .cx-choice span{align-self:center;font-size:1em}
+ .stage.is-full .cx-choice b{margin-top:3px;padding:7px 18px;font-size:.89em}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .stage.is-full .cx-play{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .stage.is-full .cx-choice span{display:none}
+ .stage.is-full .cx-play .cb-sheet{padding:7px}
+ .stage.is-full .cx-hero .cb-tag{display:none}
+ .stage.is-full .cx-feedback{margin:3px 0}
+ .stage.is-full .cx-count button{padding:4px}
+ .stage.is-full .cx-bar strong,.stage.is-full .cx-count strong{font-size:.92em}
+}
+.clairplay .cx-form{margin-top:16px}
+.clairplay .cx-layout+.cb-row{margin-top:15px}
 `
 export function mount(root,api){
   const en=api.lang==='en',t=(fr,us)=>en?us:fr,seed=api.seed>>>0
@@ -161,13 +239,13 @@ export function mount(root,api){
   function play(){
     if(!left())return finish()
     const bank=banks[round.theme]
-    page('<div class="cb-screen"><div class="cb-sheet"><div class="cb-row"><div class="cx-bar">'+art(round.theme)+'<strong>'+bank.title+'</strong></div>'+
+    page('<div class="cb-screen cx-play"><div class="cb-sheet"><div class="cb-row"><div class="cx-bar">'+art(round.theme)+'<strong>'+bank.title+'</strong></div>'+
       '<div class="cx-count"><strong role="timer">'+clock(left())+'</strong>'+(!seed?button('pause','Pause','pause'):'')+'</div></div>'+
       '<div class="cx-score"><span></span><strong></strong></div><div class="cb-track"><i></i></div></div>'+
-      '<form class="cx-form" style="margin-top:16px"><input aria-label="'+t('Ta réponse','Your answer')+'" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off" inputmode="none" placeholder="'+t('Écris un mot','Type a word')+'"><button type="submit" class="cb-button cb-go">'+icon('check')+t('Valider','Submit')+'</button></form>'+
+      '<form class="cx-form"><input aria-label="'+t('Ta réponse','Your answer')+'" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off" inputmode="none" placeholder="'+t('Écris un mot','Type a word')+'"><button type="submit" class="cb-button cb-go">'+icon('check')+t('Valider','Submit')+'</button></form>'+
       '<p class="cx-feedback" aria-live="polite">'+t('Tape au clavier ou touche les lettres. Les accents sont facultatifs.','Type or tap letters to spell a word.')+'</p>'+
       '<div class="cx-layout">'+keyboard(layout,t('Effacer','Delete'))+'</div>'+
-      '<div class="cb-row" style="margin-top:15px"><b>'+t('Mots trouvés','Words found')+'</b>'+button('layout',layout,'settings','cb-plain')+'</div>'+
+      '<div class="cb-row"><b>'+t('Mots trouvés','Words found')+'</b>'+button('layout',layout,'settings','cb-plain')+'</div>'+
       '<div class="cx-list"></div></div>')
     $('.cx-form').onsubmit=e=>{e.preventDefault();submit()}
     update();setTime()

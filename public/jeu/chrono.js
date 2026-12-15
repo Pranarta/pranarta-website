@@ -551,7 +551,7 @@ const styles=`
 .crush .cr-touch button.cr-pressed{filter:brightness(1.6);box-shadow:inset 0 0 0 3px #5789cd}
 .crush .cr-fail{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:8px 15px;border-radius:10px}
 .crush svg{display:block}
-@media (pointer:coarse),(max-width:760px){
+@media (any-pointer:coarse),(max-width:760px){
  .crush .cr-deck{display:none}
  .crush .cr-touch{display:grid;grid-template-columns:1fr 1fr .75fr .75fr 1.45fr;gap:6px;margin-top:8px}
 }
@@ -586,7 +586,25 @@ const styles=`
  .crush .cr-hint{top:12%;font-size:1rem}
  .crush .cr-center .cr-copy{padding:14px}
 }
-.stage:fullscreen .crush .cr-scene{height:calc(100dvh - 64px);border-radius:0;min-height:240px}
+.stage.is-full .crush{display:flex;flex-direction:column;height:var(--game-h);background:#07162a}
+.stage.is-full .crush .cr-scene{height:auto;flex:1;min-height:0;border-radius:0}
+.stage.is-full .crush .cr-deck,.stage.is-full .crush:has(.cr-panel:not([hidden])) .cr-touch{display:none}
+.stage.is-full .crush .cr-touch{flex:none;margin:6px 8px}
+.crush .cr-touch{touch-action:none;-webkit-touch-callout:none}
+.crush .cr-choices button,.crush .cr-primary{min-height:44px}
+@media(max-height:520px) and (orientation:landscape){
+ .crush .cr-touch button{min-height:46px}
+ .crush .cr-panel:not(.cr-center) .cr-copy{max-width:min(63cqw,430px);gap:7px}
+ .crush .cr-copy p{max-width:none}
+ .crush .cr-panel:not(.cr-center) h2{font-size:28px}
+ .crush .cr-copy .cr-overline{font-size:13px}
+ .crush .cr-hint{top:7%;font-size:16px}
+}
+@media(max-height:360px) and (orientation:landscape){
+ .crush .cr-panel:not(.cr-center) .cr-copy{gap:5px}
+ .crush .cr-panel .cr-copy p{font-size:14px}
+ .crush .cr-panel .cr-buttons button{padding:7px 10px}
+}
 `
 function mark(index){return '<i class="cr-medal m'+index+'"></i>'}
 function clock(sec){
@@ -787,7 +805,7 @@ export function mount(root,api){
    show(t('Partez !','Go!'),'hot',.56)
    screen();paint()
    api.sound('tap')
-   if(window.innerHeight<570&&view.getBoundingClientRect().bottom>window.innerHeight)view.scrollIntoView({block:'start'})
+   if(!root.classList.contains('is-full')&&window.innerHeight<570&&view.getBoundingClientRect().bottom>window.innerHeight)view.scrollIntoView({block:'start'})
  }
  function hold(){
    if(mode!=='race')return
@@ -816,7 +834,7 @@ export function mount(root,api){
  }
  const keys={ArrowLeft:'left',KeyQ:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',Space:'brake'}
  function down(e){
-   if(document.querySelector('dialog[open]') || e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
+   if(e.defaultPrevented||e.code==='Escape'&&root.classList.contains('is-full')||document.querySelector('dialog[open]') || e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return
    const code=e.code
    if(keys[code] && mode==='race'){
      e.preventDefault();held.add(keys[code]);update();return
@@ -835,6 +853,14 @@ export function mount(root,api){
    if(!b||mode!=='race')return
    e.preventDefault();ptr.set(e.pointerId,b.dataset.hold)
    b.setPointerCapture(e.pointerId);update()
+ }
+ function steer(e){
+   const current=ptr.get(e.pointerId)
+   if(current!=='left'&&current!=='right')return
+   const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-hold]')
+   const next=dest?.dataset.hold
+   if((next!=='left'&&next!=='right')||next===current||!view.contains(dest))return
+   ptr.set(e.pointerId,next);update()
  }
  function lift(e){if(ptr.delete(e.pointerId))update()}
  let resizing=true
@@ -861,6 +887,7 @@ export function mount(root,api){
  const controller=new AbortController(),opt={signal:controller.signal}
  view.addEventListener('click',action,opt)
  view.addEventListener('pointerdown',press,opt)
+ view.addEventListener('pointermove',steer,opt)
  for(const name of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(name,lift,opt)
  window.addEventListener('keydown',down,opt)
  window.addEventListener('keyup',up,opt)

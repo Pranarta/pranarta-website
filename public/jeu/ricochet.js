@@ -401,8 +401,17 @@ const CSS=`
 .ricochet .rc-legend svg{color:var(--power);font-size:1.28em}
 .ricochet .rc-legend .rc-on{color:var(--power);text-shadow:0 0 15px var(--power)}
 .ricochet .rc-event{position:absolute;pointer-events:none;top:52%;left:50%;padding:5px 13px;border-radius:10px;text-align:center;transform:translate(-50%,-50%);font-size:1rem;background:#111438db;font-weight:700;color:white}
-.stage:fullscreen:has(.ricochet){display:grid;place-items:center;background:#131431}
-.stage:fullscreen .ricochet{width:100%;margin:0;border-radius:0}
+.ricochet .rc-pad{display:none}
+.stage.is-full .ricochet{display:flex;flex-direction:column;justify-content:center;height:var(--game-h);width:100%;margin:0;border-radius:0;box-shadow:none}
+.stage.is-full .ricochet>*{flex:none}
+.stage.is-full .ricochet .rc-pause{width:44px;height:44px}
+.stage.is-full .ricochet .rc-pad{
+ display:grid;place-items:center;touch-action:none;user-select:none;-webkit-touch-callout:none;
+ background:repeating-linear-gradient(112deg,#302e5d 0 3px,#2a2850 3px 14px);border-block:1px solid #67629a
+}
+.ricochet .rc-pad span{font-size:clamp(14px,3.8vw,18px);color:#e2dfff;background:#1a1b3d;padding:8px 18px;border-radius:25px}
+.ricochet .rc-pad:active span{color:#fff3ac}
+
 @media(max-width:750px){
  .ricochet .rc-chapter span{display:none}
  .ricochet .rc-chapter b{font-size:.9rem}
@@ -459,6 +468,7 @@ export function mount(root,api){
         <span class="rc-info"></span>
       </div>
     </div>
+    <div class="rc-pad" hidden><span>↔ ${tr('Glisse ici pour piloter','Slide here to steer')}</span></div>
     <div class="rc-legend">${powers.map(k=>`<span data-power="${k}" style="--power:${powerColors[k]}">${icon(k)}${labels[k]}</span>`).join('')}</div>
   </div>`;
   const q=selector=>root.querySelector(selector);
@@ -471,12 +481,18 @@ export function mount(root,api){
   let game,s,side=0,factor=1,raf=0,previous=0,accumulator=0,time=0;
   let backdrop=true,tiles=true,hud=true,paused=false,submitted=false,contact=null;
   let flashUntil=0,lastSound=-5,lastHUD='';
+  const pad=q('.rc-pad'),touch=matchMedia('(any-pointer:coarse)');
   function setSize(){
     const panel=q('.ricochet');
     const width=panel.clientWidth;
-    const available=window.innerHeight-(document.fullscreenElement?0:Math.min(154,Math.max(0,panel.getBoundingClientRect().top)))
-      -q('.rc-top').offsetHeight-q('.rc-legend').offsetHeight-9;
-    const height=Math.round(Math.min(width*H/W,Math.max(innerHeight<501?265:390,available),document.fullscreenElement?1240:830));
+    const full=root.classList.contains('is-full');
+    const space=full?root.clientHeight:window.innerHeight-Math.min(154,Math.max(0,panel.getBoundingClientRect().top))-9;
+    const available=space-q('.rc-top').offsetHeight-q('.rc-legend').offsetHeight;
+    const height=Math.floor(Math.min(width*H/W,full?available:Math.min(830,Math.max(innerHeight<501?265:390,available))));
+    // Spare room below the playfield is a thumb track, keeping the ball unobstructed.
+    const extra=available-height;
+    pad.hidden=!full||!touch.matches||extra<58;
+    pad.style.height=Math.min(148,Math.max(0,extra-1))+'px';
     if(!width||height<1)return;
     const ratio=Math.min(2.5,devicePixelRatio||1,2400/width);
     scene.style.height=height+'px';
@@ -579,9 +595,9 @@ export function mount(root,api){
       title.textContent=paused?'Pause':next?tr('Niveau réussi !','Level clear!'):won?tr('Bravo !','You won!'):tr('Fin de partie','Game over');
       q('.rc-go span').textContent=paused?tr('Reprendre','Resume'):next?tr('Niveau suivant','Next level'):
         ready?(s.lives===3?tr('Lancer la balle','Launch ball'):tr('Relancer','Launch again')):tr('Rejouer','Play again');
-      info.textContent=ready?(matchMedia('(pointer:coarse)').matches?tr('Glisse le doigt pour déplacer la raquette.','Drag to move the paddle.'):
+      info.textContent=ready?(touch.matches?tr('Glisse le doigt pour déplacer la raquette.','Drag to move the paddle.'):
         tr('Souris ou flèches · Espace pour jouer','Mouse or arrows · Space to launch')):
-        paused?tr('P pour reprendre','Press P to resume'):
+        paused?(touch.matches?tr('Touche Reprendre pour continuer','Tap Resume to continue'):tr('P pour reprendre','Press P to resume')):
         next?tr('Bonus de niveau +1 000 pts','Level bonus +1,000 pts'):
         `${points.textContent} pts · ${tr('Niveau','Level')} ${s.stage+1} / ${plans.length}`;
     }
@@ -685,10 +701,11 @@ export function mount(root,api){
     }
     raf=requestAnimationFrame(frame);
   }
-  listen(canvas,'pointerdown',e=>{
+  for(const surface of [canvas,pad]){
+  listen(surface,'pointerdown',e=>{
     if(e.button!==0||contact!==null||paused||!['ready','playing'].includes(s.phase))return;
     e.preventDefault();contact=e.pointerId;
-    canvas.setPointerCapture(e.pointerId);
+    surface.setPointerCapture(e.pointerId);
     canvas.focus({preventScroll:true});
     position(e);
     if(s.phase==='ready'){
@@ -696,10 +713,11 @@ export function mount(root,api){
       activate();
     }
   });
-  listen(canvas,'pointermove',e=>{
+  listen(surface,'pointermove',e=>{
     if(contact===e.pointerId||e.pointerType==='mouse'&&contact===null&&s.phase==='playing')position(e);
   });
-  listen(canvas,'lostpointercapture',e=>{if(contact===e.pointerId)contact=null});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(surface,type,e=>{if(contact===e.pointerId)contact=null});
+  }
   listen(go,'click',activate);
   listen(pause,'click',()=>{toggle();canvas.focus({preventScroll:true})});
   function key(e){return e.key.length===1?e.key.toLowerCase():e.key}
@@ -710,7 +728,7 @@ export function mount(root,api){
     if(k===' '||k==='Enter'){
       if(e.target.closest?.('button,a'))return;
       if(!e.repeat)activate();
-    }else if(k==='p'||k==='Escape'&&!document.fullscreenElement){
+    }else if(k==='p'||k==='Escape'&&!root.classList.contains('is-full')){
       if(!e.repeat)toggle();
     }else if(['ArrowRight','ArrowLeft','a','q','d'].includes(k)){
       if(!paused)held.add(k);
@@ -721,11 +739,11 @@ export function mount(root,api){
   listen(window,'blur',freeze);
   listen(document,'visibilitychange',()=>{if(document.hidden)freeze()});
   listen(window,'resize',setSize);
-  listen(document,'fullscreenchange',setSize);
+  listen(touch,'change',setSize);
   const dialogs=new MutationObserver(()=>{if(document.querySelector('dialog[open]'))freeze()});
   dialogs.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true});
   const measures=new ResizeObserver(setSize);
-  measures.observe(q('.ricochet'));measures.observe(q('.rc-top'));
+  measures.observe(q('.ricochet'));measures.observe(q('.rc-top'));measures.observe(q('.rc-legend'));
   restart();setSize();
   raf=requestAnimationFrame(frame);
   return ()=>{

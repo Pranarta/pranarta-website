@@ -6,6 +6,15 @@ import { keyAction } from "./keyboard.mjs?v=6";
 import { createWorld } from "./castle-world.mjs?v=6";
 import { createSolo, resumeSolo, advanceSolo, soloAction } from "./solo.mjs?v=6";
 const $ = (id) => document.getElementById(id);
+// Keep the portal and its fullscreen owner intact when returning to Adventure.
+if (window.parent !== window) {
+  document.querySelector("#brand a").addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (window.parent.location.pathname !== "/jeu") return;
+    event.preventDefault();
+    window.parent.location.hash = "play/emporium";
+  });
+}
 const heroes = {
   sentinel: {
     name: tr("Sentinelle"),
@@ -928,6 +937,7 @@ function moveStick(event) {
   joystick.firstChild.style.transform = `translate(${stick.x * 32}px,${stick.z * 32}px)`;
 }
 joystick.onpointerdown = (e) => {
+  if (stickId !== null) return;
   stickId = e.pointerId;
   joystick.setPointerCapture(e.pointerId);
   moveStick(e);
@@ -942,6 +952,9 @@ const resetStick = () => {
 };
 joystick.onpointerup = resetStick;
 joystick.onpointercancel = resetStick;
+joystick.onlostpointercapture = (e) => { if (e.pointerId === stickId) resetStick(); };
+window.addEventListener("blur", resetStick);
+window.addEventListener("resize", resetStick);
 for (const b of document.querySelectorAll("[data-touch]")) {
   b.onpointerdown = (e) => {
     e.preventDefault();
@@ -953,7 +966,7 @@ for (const b of document.querySelectorAll("[data-touch]")) {
     if (a === "one") cast(1);
     if (a === "two") cast(2);
   };
-  b.onpointerup = b.onpointercancel = () => {
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
     if (b.dataset.touch === "attack") touchAttack = false;
     if (b.dataset.touch === "help") touchHelp = false;
   };

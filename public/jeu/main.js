@@ -1,5 +1,6 @@
-import {catalog,ico} from './data.js?v=141'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=141'
+import {toggleView,closeView} from './plein-ecran.js?v=2'
+import {catalog,ico} from './data.js?v=152'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=152'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 const qs=new URLSearchParams(location.search)
 let lang=(qs.get('lang')||storage['jeux:lang'])==='en'?'en':'fr'
@@ -7,16 +8,35 @@ const t=(f,e)=>lang==='en'?e:f
 const games=catalog(t), ids=Object.keys(games), slideIDs=['kart','emporium','crash']
 const play=t('Jouer','Play'),sign=t('Se connecter','Sign in'),ch=t('Défis','Challenges'),start=t('Défier','Challenge'),favs=t('Favoris','Favorites')
 const num=n=>(+n).toLocaleString(lang)
-const pic=id=>'/jeu/art/'+(id==='code'?'codeball':id)+'.jpg'
+const pic=id=>'/jeu/art/'+(id==='code'?'codeball':id)+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
 let slide=0,q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
 const route=()=>location.hash.slice(1).split('/')
+// A game can resize the page or change orientation. Remember the tile, not only scrollY.
+let shelf=null
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+main.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#play/"]')
+ if(!link||!link.closest('.grid,.hero')||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+ shelf={page:route()[0],cat,q,top:window.scrollY,x:$('.categories').scrollLeft,
+        hash:link.hash,hero:!!link.closest('.hero'),width:innerWidth,account:owner()}
+})
+function restoreShelf(state){
+ const tile=state.hero?$('.heroactions a'):[...document.querySelectorAll('.tilepic')].find(a=>a.hash===state.hash)
+ $('.categories').scrollLeft=state.x
+ window.scrollTo(0,state.top)
+ if(tile){
+   tile.focus({preventScroll:true})
+   const box=tile.getBoundingClientRect()
+   if(innerWidth!==state.width||box.bottom<=0||box.top>=innerHeight)tile.scrollIntoView({block:'center'})
+ }
+}
 if(!location.hash&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
 document.documentElement.lang=lang
 document.documentElement.classList.toggle('large',storage['jeux:comfort']==='1')
 function toast(s){const el=$('.toast');el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)}
 function aBtn(icon,label,cmd,css='round'){return `<button type="button" class="${css}" title="${label}" aria-label="${label}" data-do="${cmd}">${ico(icon)}</button>`}
-function info(label,body){if(document.fullscreenElement)document.exitFullscreen();modal.innerHTML=`<div class="row"><h2 id="modalname">${label}</h2>${aBtn('close',t('Fermer','Close'),'close')}</div>${body}`;modal.setAttribute('aria-labelledby','modalname');if(!modal.open)modal.showModal()}
+function info(label,body){modal.innerHTML=`<div class="row"><h2 id="modalname">${label}</h2>${aBtn('close',t('Fermer','Close'),'close')}</div>${body}`;modal.setAttribute('aria-labelledby','modalname');if(!modal.open)modal.showModal()}
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}})
 function sound(kind){
  if(muted)return
@@ -66,11 +86,44 @@ async function copyURL(b,url){
 }
 
 
+// Only share public game links. No account IDs, private duels or room codes.
+async function shareGame(){
+ const [page,id,mode]=route()
+ const game=page==='play'&&Object.hasOwn(games,id)?games[id]:null
+ const address=new URL(baseLink())
+ address.searchParams.set('lang',lang)
+ if(game)address.hash='play/'+game.id+(game.id==='emporium'&&mode==='coop'?'/coop':'')
+ const url=address.href,title=game?game.name:'Jeux vous en prie'
+ const share=t('Partager','Share')
+ info(title,`<div class="handoff">
+ <div class="qr" role="img" aria-label="${t('QR code pour ouvrir sur mobile','QR code to open on mobile')}"></div>
+ <div><p>${t('Scanne ce code avec l’appareil photo de ton téléphone.','Scan this code with your phone camera.')}</p>
+ <a class="address" href="${url}">${address.hostname+address.pathname+address.hash}</a>
+ <button class="pill" data-do="copygame">${ico('copy')}${t('Copier le lien','Copy link')}</button>
+ ${navigator.share?`<button class="pill light" data-do="sendgame">${ico('share')}${share}</button>`:''}
+ </div></div>
+ <p class="smaller">${t('Sur mobile, choisis « Ajouter à l’écran d’accueil » dans le menu du navigateur pour retrouver les jeux en un geste.','On mobile, choose “Add to Home Screen” from your browser menu to return to the games in one tap.')}</p>`)
+ const block=modal.querySelector('.handoff')
+ const copy=block.querySelector('[data-do=copygame]')
+ copy.onclick=()=>copyURL(copy,url)
+ const sendButton=block.querySelector('[data-do=sendgame]')
+ if(sendButton)sendButton.onclick=async()=>{
+  try{await navigator.share({title,url})}
+  catch(err){if(err.name!=='AbortError')copyURL(copy,url)}
+ }
+ try{
+  const {qrcode}=await import('./qrcode.mjs')
+  const qr=qrcode(0,'M')
+  qr.addData(url)
+  qr.make()
+  block.querySelector('.qr').innerHTML=qr.createSvgTag({scalable:true,cellSize:6})
+ }catch{block.querySelector('.qr').hidden=true;block.querySelector('p').hidden=true}
+}
 function nav(){
  const [page]=route(),isPlay=page==='play',notice=myMatches().filter(m=>m.to===me&&!m.declined&&m.results[me]==null).length
  document.body.classList.toggle('played',isPlay)
  const tabs=[['','pad',t('Jeux','Games')],['scores','cup','Scores'],['matches','swords',ch],['favs','heart',favs]]
- top.innerHTML=`<div class="wrap head"><a class="brand" href="#"><img src="/jeu/favicon.svg" alt=""><span>Jeux <b>vous en prie</b></span></a><nav>${tabs.map(([r,icon,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${ico(icon)}${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}</nav><div class="actions"><button type="button" class="comfort" data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${t('Affichage confort','Large print')}" aria-label="${t('Affichage confort','Large print')}">A<span>+</span></button><label class="language">${ico('globe')}${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="pill" data-do="account">${online?ico('user'):ico('copy')}<span>${online?(players.get(me)||sign):t('Partager','Share')}</span></button></div></div>`
+ top.innerHTML=`<div class="wrap head"><a class="brand" href="#"><img src="/jeu/favicon.svg" alt=""><span>Jeux <b>vous en prie</b></span></a><nav>${tabs.map(([r,icon,label])=>`<a href="#${r}" ${r===page?'class="on" aria-current="page"':''}>${ico(icon)}${label}${notice&&r==='matches'?`<span class="navcount">${notice}</span>`:''}</a>`).join('')}<button class="pass-mobile" data-do="phone" aria-label="${t('Partager sur mobile','Share on mobile')}" title="${t('Partager sur mobile','Share on mobile')}">${ico('phone')}<span>${t('Sur mobile','On mobile')}</span></button></nav><div class="actions">${isPlay?aBtn('share',t('Partager le jeu','Share game'),'phone','small-share'):''}<button type="button" class="comfort"  data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${t('Affichage confort','Large print')}" aria-label="${t('Affichage confort','Large print')}">A<span>+</span></button><label class="language">${ico('globe')}${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="pill" data-do="account">${online?ico('user'):ico('copy')}<span>${online?(players.get(me)||sign):t('Partager','Share')}</span></button></div></div>`
  $('#lang').value=lang
  $('#lang').onchange=e=>{const dest=new URL(location.href);dest.searchParams.set('lang',e.target.value);storage['jeux:lang']=e.target.value;location.replace(dest)}
 }
@@ -78,19 +131,19 @@ const like=id=>{const yes=get('favorites',[]).includes(id);return aBtn('heart',y
 function hero(){
  const id=slideIDs[slide],g=games[id],block=$('#spot')
  block.className='hero '+(id==='kart'?'kart':'other')
- block.innerHTML=`<img src="/jeu/art/${id==='kart'?'cover':id+'-wide'}.jpg" fetchpriority="high" alt=""><div class="copy"><div class="featured">${ico('star')}${t('À la une','Featured game')}</div><h1>${id==='kart'?'Turbo <em>Kart</em>':g.name}</h1><p>${g.desc}</p><div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${t('Jouer maintenant','Play now')}</a>${like(id)}</div></div><div class="dots">${slideIDs.map((k,i)=>`<button data-do="slide/${i}" class="${slide===i?'sel':''}" aria-label="${games[k].name}"></button>`).join('')}</div><div class="cyclebuttons">${aBtn('left',t('Précédent','Previous'),'slide/'+((slide+2)%3),'cycle')}${aBtn('right',t('Suivant','Next'),'slide/'+((slide+1)%3),'cycle')}</div>`
+ block.innerHTML=`<img src="/jeu/art/${id==='kart'?'cover':id+'-wide'}.webp" fetchpriority="high" alt=""><div class="copy"><div class="featured">${ico('star')}${t('À la une','Featured game')}</div><h1>${id==='kart'?'Turbo <em>Kart</em>':g.name}</h1><p>${g.desc}</p><div class="heroactions"><a href="#play/${id}" class="pill">${ico('play')}${t('Jouer maintenant','Play now')}</a>${like(id)}</div></div><div class="dots">${slideIDs.map((k,i)=>`<button data-do="slide/${i}" class="${slide===i?'sel':''}" aria-label="${games[k].name}"></button>`).join('')}</div><div class="cyclebuttons">${aBtn('left',t('Précédent','Previous'),'slide/'+((slide+2)%3),'cycle')}${aBtn('right',t('Suivant','Next'),'slide/'+((slide+1)%3),'cycle')}</div>`
 }
 const empty=(title,desc,action='')=>`<div class="empt"><h3>${title}</h3><p>${desc}</p>${action}</div>`
 function grid(){
  const fav=route()[0]==='favs',saved=get('favorites',[])
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
  const show=ids.filter(id=>(!fav||saved.includes(id))&&(!cat||games[id].cat===cat)&&norm(games[id].name+' '+games[id].type).includes(norm(q.trim())))
- $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt=""></a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
+ $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt="" decoding="async" loading="lazy"></a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
  $('.categories').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('sel',i===cat);b.setAttribute('aria-pressed',i===cat)})
 }
 function home(fav){
  const cats=[t('Tous','All'), 'Action',t('Lettres','Words'),t('Logique','Logic'),t('Plateau','Board'),t('Musique','Music')]
- main.innerHTML=`<div class="wrap">${fav?'':'<section id="spot"></section>'}<div class="shelf"><h2>${fav?favs:t('Tous les jeux','All games')}</h2><div class="categories">${cats.map((n,i)=>`<button data-do="cat/${i}">${n}</button>`).join('')}</div><label class="search">${ico('search')}<input type="search" aria-label="${t('Rechercher un jeu','Search games')}" placeholder="${t('Rechercher un jeu','Search games')}"></label></div><div class="grid"></div><footer class="foot"><div class="row"><b>${t("La pub est au piquet.","Ads are in time-out.")}</b><div class="group"><button data-do="share">${t("Copier le lien","Copy site link")}</button> · <button data-do="about">${t('À propos et confidentialité','About and privacy')}</button> · <button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer></div>`
+ main.innerHTML=`<div class="wrap">${fav?'':'<section id="spot"></section>'}<div class="shelf"><h2>${fav?favs:t('Tous les jeux','All games')}</h2><div class="categories">${cats.map((n,i)=>`<button data-do="cat/${i}">${n}</button>`).join('')}</div><label class="search">${ico('search')}<input type="search" aria-label="${t('Rechercher un jeu','Search games')}" placeholder="${t('Recherche','Search')}"></label></div><div class="grid"></div><footer class="foot"><div class="row"><b>${t("La pub est au piquet.","Ads are in time-out.")}</b><div class="group"><button data-do="share">${t("Copier le lien","Copy site link")}</button> · <button data-do="about">${t('À propos et confidentialité','About and privacy')}</button> · <button data-do="credits">${t('Crédits','Credits')}</button></div></div></footer></div>`
  if(!fav){hero();let x;$('#spot').ontouchstart=e=>x=e.touches[0].clientX;$('#spot').ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60){slide=(slide+(dx>0?2:1))%3;hero()}}}
  $('.search input').value=q;$('.search input').oninput=e=>{q=e.target.value;grid()};grid()
 }
@@ -244,7 +297,8 @@ async function war(el,match,coop,token){
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
  const params=new URLSearchParams({slot,lang})
- if(coop&&/^[a-f0-9]{8}$/i.test(qs.get('salon')))params.set('salon',qs.get('salon'))
+ const room=new URLSearchParams(location.search).get('salon')
+ if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
  el.append(iframe)
  const receive=e=>{
@@ -265,27 +319,47 @@ async function gamePage(id,param,token){
  const language=match&&['clairbois','sprint','entrelacs'].includes(id)?match.lang:lang
  const saveKey='save/'+id+'/'+(['clairbois','sprint','entrelacs'].includes(id)?language:'')+'/'+(match?.id||'solo')
  const muteBtn=()=>aBtn(muted?'mute':'volume',muted?t('Activer le son','Enable sound'):t('Couper le son','Mute'),'mute')
- main.innerHTML=`<div class="playarea"><div class="toolbar"><div class="ctitle"><a class="round" href="${match?'#matches':'#'}" aria-label="${t('Retour','Back')}">${ico('left')}</a><span>${g.name}</span></div><div class="group">${id==='emporium'&&!match?`<a class="pill slim light" href="${coop?'#play/emporium':'#play/emporium/coop'}">${coop?t('Aventure','Adventure'):'Co-op'}</a>`:''}${['handpan','emporium'].includes(id)?'':muteBtn()}${aBtn('help',t('Règles','Rules'),'rules/'+id)}${aBtn('cup','Scores','rank/'+id)}${aBtn('expand',t('Plein écran','Full screen'),'expand')}</div></div>${match?`<div class="matchline">${match.link?linkRow(match):`${ch} · ${players.get(match.who===me?match.to:match.who)} ${language!==lang?'· '+language.toUpperCase():''}`}</div>`:''}<div class="stage"></div></div>`
+ main.innerHTML=`<div class="playarea"><div class="toolbar"><div class="ctitle"><a class="round" href="${match?'#matches':shelf?.page==='favs'?'#favs':'#'}" aria-label="${t('Retour','Back')}">${ico('left')}</a><span>${g.name}</span></div><div class="group">${id==='emporium'&&!match?`<a class="pill slim light" href="${coop?'#play/emporium':'#play/emporium/coop'}">${coop?t('Aventure','Adventure'):'Co-op'}</a>`:''}${['handpan','emporium'].includes(id)?'':muteBtn()}${aBtn('help',t('Règles','Rules'),'rules/'+id)}${aBtn('cup','Scores','rank/'+id)}${aBtn('share',t('Partager le jeu','Share game'),'phone','round share-game')}<button type="button" class="round view-switch" title="${t('Plein écran','Full screen')}" aria-label="${t('Plein écran','Full screen')}" data-do="expand">${ico('expand')}<span>${t('Plein écran','Full screen')}</span></button></div></div>${match?`<div class="matchline">${match.link?linkRow(match):`${ch} · ${players.get(match.who===me?match.to:match.who)} ${language!==lang?'· '+language.toUpperCase():''}`}</div>`:''}<div class="stage"></div></div>`
  const el=$('.stage')
+ el.dataset.game=id
+ el.tabIndex=-1
+ el.setAttribute('aria-label',g.name)
+ const focusBar=document.createElement('div')
+ focusBar.className='focusbar'
+ focusBar.innerHTML=`<strong>${g.name}</strong><div class="group">${['handpan','emporium'].includes(id)?'':muteBtn()}<button type="button" class="reduce" data-do="expand" aria-label="${t('Quitter le plein écran','Exit full screen')}">${ico('shrink')}${t('Réduire','Exit')}</button></div>`
+ $('.toolbar').after(focusBar)
  const accountKey=owner(); const api={lang:language,seed,sound,muted:()=>muted,score:value=>{if(token===generation&&accountKey===owner())record(id,match,value)},save:v=>{if(token===generation&&accountKey===owner())put(saveKey,v)},load:()=>get(saveKey,null)}
  try{
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v=141')
+ const module=await import('./'+id+'.js?v=152')
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)
  }
 }
 async function render(){
+ const [page,id,param]=route()
+ // Switching between the two kingdom scenes should not drop native fullscreen.
+ const keepView=page==='play'&&id==='emporium'&&(!param||param==='coop')&&!!$('.stage.is-full[data-game="emporium"]')
+ closeView(true,keepView)
+ const address=new URL(location.href)
+ if(!(page==='play'&&id==='emporium'&&param==='coop')&&(address.searchParams.has('salon')||address.searchParams.get('mode')==='coop')){
+   address.searchParams.delete('salon')
+   address.searchParams.delete('mode')
+   history.replaceState(null,'',address)
+ }
  if(modal.open)modal.close()
  if(typeof clean==='function')clean()
  clean=null;const token=++generation
- const [page,id,param]=route();document.body.classList.remove('compact');nav()
+ document.body.classList.remove('compact');nav()
  document.title=((page==='play'&&games[id]?.name)||({scores:'Scores',matches:ch,favs}[page])||'')+(page?' · ':'')+'Jeux vous en prie'
  window.scrollTo(0,0)
  if(page==='scores')scores(id)
  else if(page==='matches')matchPage()
- else if(page==='play'&&Object.hasOwn(games,id))await gamePage(id,param,token)
+ else if(page==='play'&&Object.hasOwn(games,id)){
+   await gamePage(id,param,token)
+   if(keepView&&token===generation&&!$('.stage.is-full'))toggleView()
+ }
  else home(page==='favs')
 }
 async function update(){
@@ -322,6 +396,7 @@ document.addEventListener('click',async e=>{
  if(action==='logout'){
  info(t('Se déconnecter ?','Sign out?'),`<p>${t('Ton pseudo et tes quatre chiffres suffiront pour revenir.','Use your nickname and four-digit PIN to sign in again.')}</p><button class="pill" data-do="confirmout">${t('Me déconnecter','Sign out')}</button><button class="pill light" data-do="close">${t('Annuler','Cancel')}</button>`)}
  if(action==='confirmout'){b.disabled=true;try{await logout()}catch{offline=true}render()}
+ if(action==='phone')shareGame()
  if(action==='share')copyURL(b,baseLink()+'?lang='+lang)
  if(action==='newlink')newDuel($('#sharedGame').value)
  if(action==='duellink'){
@@ -335,16 +410,30 @@ document.addEventListener('click',async e=>{
  if(action==='sync'){
  b.disabled=true;try{await update();if(offline)toast(t('Connexion indisponible','Unable to connect'));if(route()[0]==='play')render()}finally{b.disabled=false}}
  if(action==='rules')info(games[arg].name,`<p>${games[arg].rules}</p><button class="pill" data-do="close">${t('Compris','Got it')}</button>`)
- if(action==='mute'){muted=!muted;storage['jeux:silent']=muted?'1':'0';b.outerHTML=aBtn(muted?'mute':'volume',muted?t('Activer le son','Enable sound'):t('Couper le son','Mute'),'mute');sound('good')}
- if(action==='expand'){
- try{if(document.fullscreenElement)await document.exitFullscreen();else await $('.stage').requestFullscreen()}
- catch{document.body.classList.toggle('compact');toast(t('Vue agrandie','Wide view'))}}
+ if(action==='mute'){
+  muted=!muted;storage['jeux:silent']=muted?'1':'0'
+  for(const button of document.querySelectorAll('.playarea [data-do=mute]')){
+   button.innerHTML=ico(muted?'mute':'volume')
+   button.title=muted?t('Activer le son','Enable sound'):t('Couper le son','Mute')
+   button.setAttribute('aria-label',button.title)
+  }
+  sound('good')
+ }
+ if(action==='expand')toggleView()
  if(action==='about'&&!online)info('Jeux vous en prie',`<p>${t('Jeux gratuits sans inscription ni publicité. Tes records et sauvegardes restent dans ce navigateur. Les liens de défi contiennent le jeu, le tirage, la langue et ton résultat si tu as terminé.','Free games with no ads or registration. Scores and saves stay in this browser. Challenge links include the game, seed, language and your result if you finished.')}</p>`)
  if(action==='about'&&online)info('Jeux vous en prie',`<p>${t('Ici, la pub est au piquet. Tu peux jouer gratuitement sans compte. Tes sauvegardes et tes records invités restent dans ce navigateur.','No ads, just games. Play for free without an account. Saves and guest scores stay in this browser.')}</p><p>${t('Avec un compte, les pseudos et records sont publics. Seuls les deux joueurs voient leur défi. Chaque navigateur calcule les scores. La session dure 30 jours et tu peux te déconnecter à tout moment. Utilise un code unique pour ce site.','With an account, nicknames and personal bests are public. Only the two players see a challenge. Scores are calculated in the browser. Sessions last 30 days and you can sign out anytime. Pick a PIN just for this site.')}</p>` )
- if(action==='credits')info(t('Crédits','Credits'),`<p>Clairbois · War of Emporium · Jeux vous en prie</p><p><a class="txt" href="/jeu/royaume/licences.txt" target="_blank" rel="noopener">Godot</a> · <a class="txt" href="/jeu/game/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a></p><p>Outfit · Racing Sans One · Lilita One (OFL)</p><p>Entrelacs · Grammalecte · SCOWL</p>`)
+ if(action==='credits')info(t('Crédits','Credits'),`<p>Clairbois · War of Emporium · Jeux vous en prie</p><p><a class="txt" href="/jeu/royaume/licences.txt" target="_blank" rel="noopener">Godot</a> · <a class="txt" href="/jeu/game/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a></p><p>Outfit · Racing Sans One · Lilita One (OFL)</p><p><a class="txt" href="/jeu/qrcode-LICENSE.txt" target="_blank" rel="noopener">QR Code Generator · Kazuhiko Arase</a></p><p>Entrelacs · Grammalecte · SCOWL</p>`)
 })
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
-window.addEventListener('hashchange',()=>{q='';cat=0;render();if(['scores','matches'].includes(route()[0]))update()})
+window.addEventListener('hashchange',async()=>{
+ const [page]=route()
+ const resume=shelf&&page===shelf.page&&owner()===shelf.account?shelf:null
+ if(page!=='play')shelf=null
+ q=resume?.q||'';cat=resume?.cat||0
+ await render()
+ if(resume&&$('.categories'))restoreShelf(resume)
+ if(['scores','matches'].includes(page))update()
+})
 window.addEventListener('online',update)
 window.addEventListener('focus',()=>{if(route()[0]==='matches')update()})
 setInterval(()=>{if(!document.hidden&&me&&!modal.open&&route()[0]!=='play')update()},30000)

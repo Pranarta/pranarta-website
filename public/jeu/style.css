@@ -19,8 +19,11 @@ svg.ico{width:21px;height:21px;flex-shrink:0;vertical-align:middle}
 .pill:hover{background:#3a3b43}.pill.light,.round{background:white;border:1px solid #dedde0;color:var(--ink)}.pill.light:hover,.round:hover{background:#f2f1ec}.pill.red{background:var(--orange);color:white}.pill.red:hover{background:#de3611}.pill.slim{font-size:.9rem;min-height:36px;padding:8px 15px}
 .actions .pill{padding:12px 19px;font-size:.95rem;max-width:180px}.actions .pill span{overflow:hidden;text-overflow:ellipsis}
 .hero{margin-top:28px;position:relative;isolation:isolate;border-radius:26px;overflow:hidden;background:#0c2952;color:white;height:clamp(320px,26.8vw,409px)}
-.hero:before,.hero>img{content:"";position:absolute;inset:0;width:100%;height:100%;z-index:-1;object-fit:cover;object-position:55% 44%}
-.hero>img{z-index:-2;animation:scene .45s ease both}
+.hero:before,.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 44%;pointer-events:none}
+.hero:before{content:"";z-index:1}
+.hero .copy{position:relative}
+.hero .copy,.hero .dots,.hero .cyclebuttons{z-index:2}
+.hero>img{z-index:0;animation:scene .45s ease both}
 @keyframes scene{from{opacity:.45;transform:scale(1.02)}}
 .hero:before{background:linear-gradient(90deg,rgba(3,14,37,.85),rgba(4,17,42,.53) 27%,transparent 55%),linear-gradient(0deg,#07132c50,transparent 30%)}
 .hero.other:before{background:linear-gradient(90deg,#10102afc,#0d193bc4 33%,#0a1c3722 79%)}
@@ -68,3 +71,84 @@ dialog{border:none;background:white;color:var(--ink);border-radius:24px;padding:
 @media(max-width:365px){.head .actions .pill svg{display:block;width:21px;height:21px}.head .actions .pill span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.head .actions .pill{border-radius:50%;width:38px;height:38px;padding:8px;gap:0;justify-content:center}.head .actions{gap:10px}}
 .links-form{gap:12px;margin:16px 0}.links-form select{flex:1;min-width:0}.matchline .pill{vertical-align:middle;margin-left:10px}.matchline strong{font-weight:620}.panel h3{margin-bottom:3px}
 @media(max-width:620px){.panel .rowlist:has([data-do^="duellink"]){align-items:flex-start;flex-direction:column}.panel .rowlist:has([data-do^="duellink"]) .group{flex-wrap:wrap}.links-form .pill{padding:10px 12px}.matchline{font-size:.87rem;padding:6px}.matchline .pill{margin:3px 4px}}
+
+/* Same layout for native fullscreen, standalone mode and mobile browsers without the API. */
+.focusbar{display:none}
+.stage:focus{outline:none}
+.in-game,.in-game body{overflow:hidden;overscroll-behavior:none}
+.in-game #top,.in-game .toolbar,.in-game .matchline{display:none}
+.in-game .playarea{position:fixed;inset:var(--viewport-y,0) 0 auto;z-index:65;width:100%;height:var(--viewport-h,100dvh);max-width:none;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#161924}
+.in-game .focusbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px 0 14px;color:#f6f7ff;flex:none;height:40px;font-size:15px;line-height:1}
+.focusbar strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.focusbar .group{gap:4px;flex:none}
+.focusbar .round,.focusbar .reduce{color:white;border:none;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:42px;font-size:14px;background:none;border-radius:12px;font-weight:600;position:relative}
+.focusbar .reduce{padding:0 12px;isolation:isolate}
+.focusbar .reduce:before{content:'';position:absolute;inset:4px 0;z-index:-1;background:#353948;border-radius:20px}
+.focusbar button:hover:before,.focusbar .round:hover{background:#474c5f}
+.focusbar button:focus-visible{outline-offset:-3px}
+.focusbar .ico{width:18px}
+.stage.is-full{flex:1 1 0;min-height:0;min-width:0;width:100%;overflow:auto;overscroll-behavior:contain;background:var(--paper);--game-h:calc(100dvh - 40px)}
+.stage.is-full .gameframe{display:block;width:100%;height:100%;min-height:0;border-radius:0}
+.in-game .toast{pointer-events:none;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.toolbar [data-do=expand]{color:white;border-color:#232634;background:#232634}
+.toolbar [data-do=expand]:hover{background:#393e50}
+/* Sharing, safe insets and touch targets. */
+#top{padding-top:env(safe-area-inset-top,0px)}
+body:not(:has(.is-full)){padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.pass-mobile{display:inline-flex;gap:5px;align-items:center;color:#505159;min-height:44px;font-weight:550;white-space:nowrap}
+.pass-mobile:hover{color:#ee4725}
+.pass-mobile svg.ico{width:19px}
+.view-switch{width:auto;min-width:42px;border-radius:26px;gap:8px;padding-inline:16px;font-size:.95rem;font-weight:620}
+.qr{width:min(224px,90%,35dvh);aspect-ratio:1;margin:0 auto}
+.qr svg{display:block;width:100%;height:auto}
+.handoff{text-align:center}
+.handoff p{line-height:1.28}
+.handoff .address{display:block;font-weight:600;overflow-wrap:anywhere;color:#b83816}
+dialog:has(.handoff) .smaller{margin:18px 0 0;text-align:center;line-height:1.32}
+@media(min-width:650px) and (max-height:580px){
+ dialog:has(.handoff){width:min(90vw,596px);padding:16px 22px}
+ dialog:has(.handoff) .row{margin-bottom:4px}
+ .handoff{display:grid;grid-template-columns:40% 1fr;gap:14px;align-items:center}
+ .handoff .qr{width:min(96%,54dvh)}
+ .handoff .pill{margin-top:7px}
+}
+@media(max-width:1240px){.head nav{gap:16px}.pass-mobile span{display:none}.pass-mobile{width:32px;justify-content:center}}
+@media(max-width:690px){.view-switch{min-width:40px;height:40px;padding:0}.view-switch span{display:none}
+ .toolbar .ctitle{flex:1;min-width:0}.ctitle span{max-width:none;min-width:0}
+ .toolbar .group{flex:none}.head .pass-mobile{width:26px}
+ .search input,.forminput{font-size:16px}
+ .large .toolbar .group .pill{min-height:36px;font-size:.81rem}
+ .tile .like{width:34px;height:34px}
+ .tile .like:before,.toolbar .round:before{content:'';position:absolute;inset:-4px;border-radius:50%}
+ .toolbar .round{position:relative}
+ .head .comfort{min-width:25px;min-height:40px}
+}
+@media(max-width:450px){.toolbar .group{gap:6px}.head .pass-mobile{min-width:23px;width:23px}.large .search input::placeholder{font-size:13px}}
+@media(max-width:380px){.toolbar .share-game{display:none}.hero .copy{margin-left:4%}.hero .like{display:none}.head .pass-mobile{width:22px;min-width:22px}.head .pass-mobile svg.ico{width:17px}.large .head nav{gap:4px}.head nav a{font-size:.82rem}}
+@media(max-height:500px) and (orientation:landscape){
+ .played #top{display:none}.toolbar{padding:4px 0}.toolbar .round{height:38px;min-width:38px}.playarea{width:98%}.gameframe{height:calc(100dvh - 54px);min-height:190px}
+}
+
+/* Keep every category discoverable with large text or a narrow display. */
+.small-share{display:none}
+@media(max-width:500px){
+ .shelf .categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;overflow:visible}
+ .categories button{min-height:39px;padding:7px 4px;line-height:1.15}
+ .categories button:not(.sel){background:#efeee9}
+ .head .pass-mobile{min-width:36px;justify-content:center}
+ .head nav{gap:4px}
+ .head .language select{min-height:36px;top:50%;transform:translateY(-50%)}
+}
+@media(max-width:450px){.head nav a svg{display:none}}
+@media(max-width:380px){
+ .small-share{display:grid;place-items:center;min-height:38px;min-width:32px}
+ .played .head .actions{gap:6px}
+ .played .head .actions .pill svg{display:block;width:20px;height:20px}
+ .played .head .actions .pill span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .played .head .actions .pill{border-radius:50%;width:38px;height:38px;padding:8px;gap:0}
+}
+@media(max-width:360px){.large .shelf .search{width:100%}}
+@media(min-width:501px) and (max-width:620px){
+ .shelf .categories{justify-content:space-between;gap:2px}
+ .shelf .categories button{padding-inline:7px}
+}

@@ -241,6 +241,68 @@ const CSS=`
  .sud9 .sd-stat,.sud9 .sd-message{font-size:.92rem}
  .sud9 .sd-confirm{padding:12px}
 }
+.stage.is-full .sud9{
+ margin:0 auto;min-height:var(--game-h);padding:10px;
+ grid-template-columns:minmax(0,min(61vw,calc(var(--game-h) - 36px),760px)) minmax(312px,min(37vw,25rem));
+ gap:clamp(16px,3vw,60px)
+}
+.stage.is-full .sd-square{font-size:clamp(17px,6.45cqw,3rem)}
+.stage.is-full .sd-confirm{border:1px solid #e3d2ad}
+.stage.is-full .sud9:has(.sd-confirm:not([hidden])) .sd-message{display:none}
+@media (max-width:980px) and (orientation:portrait),(max-width:559px){
+ .stage.is-full .sud9{display:flex;flex-direction:column;justify-content:center;max-width:738px;height:var(--game-h);gap:clamp(7px,1.3dvh,17px)}
+ .stage.is-full .sud9 .sd-panel{display:contents}
+ .stage.is-full .sud9 .sd-panel>*{width:100%;flex-shrink:0}
+ .stage.is-full .sud9 .sd-tools button{min-height:50px}
+ .stage.is-full .sud9 .sd-fig{min-height:0;display:flex;justify-content:center;aspect-ratio:1;width:100%}
+ .stage.is-full .sud9 .sd-grid{width:auto;height:100%;max-width:100%}
+ .stage.is-full .sud9 .sd-message{text-align:center;text-wrap:balance}
+ .stage.is-full .sud9 .sd-win{padding:14px}
+ .stage.is-full .sud9 .sd-win svg{height:28px;margin-bottom:4px}
+ .stage.is-full .sud9 .sd-win h3{margin-bottom:4px}
+ .stage.is-full .sud9:has(.sd-confirm:not([hidden])) .sd-tools{display:none}
+}
+@media (max-width:559px) and (max-height:740px){
+ .stage.is-full .sud9{padding:6px;gap:7px}
+ .stage.is-full .sud9 .sd-panel .sd-tools button{gap:3px;padding:5px 0}
+ .stage.is-full .sud9 .sd-message{font-size:min(.93rem,15px)}
+}
+@media (min-width:560px) and (orientation:landscape) and (max-height:670px){
+ .stage.is-full .sud9{
+  max-width:none;display:grid;grid-template-columns:minmax(0,min(calc(var(--game-h) - 18px),54vw)) minmax(278px,min(45vw,408px));
+  padding:6px 12px 10px;gap:clamp(12px,3vw,40px)
+ }
+ .stage.is-full .sud9 .sd-panel{display:flex;gap:clamp(6px,1.5dvh,10px)}
+ .stage.is-full .sud9 .sd-panel>*{order:0}
+ .stage.is-full .sud9 :is(.sd-stat,.sd-message){font-size:min(.93rem,15px)}
+ .stage.is-full .sud9 .sd-pad{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .stage.is-full .sud9 .sd-digit{height:clamp(36px,calc((var(--game-h) - 257px)/3),66px);font-size:1.47rem}
+ .stage.is-full .sud9 .sd-game .sd-new,.stage.is-full .sud9 .sd-game select{font-size:min(.98rem,16px);min-height:42px;padding-block:8px}
+ .stage.is-full .sud9 .sd-game select{padding-inline:9px 24px}
+ .stage.is-full .sud9 .sd-new{padding-inline:10px}
+ .stage.is-full .sud9 .sd-tools button{font-size:min(.9rem,15px);gap:3px;padding:5px 0}
+ .stage.is-full .sud9 .sd-tools svg{width:19px;height:19px}
+ .stage.is-full .sud9 .sd-progress{height:5px;margin-top:3px}
+ .stage.is-full .sud9 .sd-confirm{padding:12px;gap:4px}
+ .stage.is-full .sud9:has(.sd-confirm:not([hidden])) .sd-tools{display:none}
+ .stage.is-full .sud9 .sd-message{min-height:2.4em;line-height:1.2}
+}
+@media(min-width:560px) and (orientation:landscape) and (max-height:382px){
+ .stage.is-full .sud9 .sd-pad{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .stage.is-full .sud9 .sd-digit{height:clamp(36px,calc((var(--game-h) - 228px)/2),48px)}
+ .stage.is-full .sud9 .sd-digit:last-child{grid-column:span 2}
+ .stage.is-full .sud9 .sd-tools button{font-size:14px}
+ .stage.is-full .sud9 .sd-message{font-size:14px}
+ .stage.is-full .sud9 .sd-win{padding:12px}
+ .stage.is-full .sud9 .sd-win svg{display:none}
+}
+@media(min-width:560px) and (orientation:landscape) and (max-height:350px){
+ .stage.is-full .sud9 .sd-panel{gap:4px}
+ .stage.is-full .sud9 .sd-progress{display:none}
+ .stage.is-full .sud9 .sd-tools button{padding:2px 0}
+ .stage.is-full .sud9 .sd-confirm{font-size:15px}
+ .stage.is-full .sud9 .sd-panel .sd-game .sd-new,.stage.is-full .sud9 .sd-game select{font-size:14px;min-height:38px}
+}
 @media(prefers-reduced-motion:reduce){.sud9 *{transition:none!important}}
 `;
 

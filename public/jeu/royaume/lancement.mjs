@@ -1,4 +1,4 @@
-import { pack, packBytes, engineBytes } from "./version.mjs?build=368445277425";
+import { pack, packBytes, engineBytes } from "./version.mjs?build=9e349ea7e8ff";
 
 const canvas = document.getElementById("game");
 const loading = document.getElementById("loading");
