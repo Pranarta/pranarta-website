@@ -6,10 +6,35 @@ let token=localStorage.getItem(key)||'', pending=Promise.resolve()
 export const hasSession=()=>!!token
 const validName=n=>typeof n==='string' && /^[\p{L}\d][\p{L}\d _-]{1,17}$/u.test(n) && n===n.trim()
 const isId=id=>typeof id==='string'&&/^[0-9a-f]{32}$/.test(id)
-async function request(obj){
+async function exchange(obj){
  const r=await fetch('/jeu/api/club',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(token?{...obj,token}:obj),signal:AbortSignal.timeout(12000)})
  const data=await r.json()
  if(!r.ok||data.error)throw Error(data.error||'offline')
+ return data
+}
+export function songRequest(op,fields={}){
+ if(!['songs','publishSong','removeSong'].includes(op))throw Error('unavailable')
+ const who=me
+ return run(async()=>{
+  if(who!==me||op!=='songs'&&!token)throw Error('login')
+  const obj={op}
+  if(op==='publishSong'){
+   const {bpm,scale,beat,tracks}=fields.song
+   obj.song={bpm,scale,beat,tracks:tracks.map(notes=>notes.map(n=>n.toString(36).padStart(4,'0')).join(''))}
+  }else if(fields.id)obj.id=fields.id
+  try{
+   const data=await exchange(obj)
+   if(!Array.isArray(data.items))throw Error('unavailable')
+   return data
+  }catch(e){
+   if(e.message==='signin'){forget();throw Error('login')}
+   if(e.message==='wait')throw Error('rate')
+   throw e
+  }
+ })
+}
+async function request(obj){
+ const data=await exchange(obj)
  if(!Array.isArray(data.players)||!Array.isArray(data.matches)||!Array.isArray(data.scores))throw Error('offline')
  if(data.token&&/^[0-9a-f]{64}$/.test(data.token)){token=data.token;localStorage.setItem(key,token)}
  if(!data.me&&token)forget()

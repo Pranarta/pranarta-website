@@ -1,6 +1,6 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=202'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh} from './club.js?v=200'
+import {catalog,ico} from './data.js?v=203'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest} from './club.js?v=203'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 const qs=new URLSearchParams(location.search)
 let lang=(qs.get('lang')||storage['jeux:lang'])==='en'?'en':'fr'
@@ -94,7 +94,7 @@ async function shareGame(duelPath){
  address.searchParams.set('lang',lang)
  if(game)address.hash='play/'+game.id+(game.id==='emporium'&&mode==='coop'?'/coop':'')
  if(duelPath)address.hash=duelPath
- const url=address.href,title=duelPath?t('Défier avec ce score','Share my score'):game?game.name:'Jeux vous en prie'
+ const url=address.href,title=duelPath?.startsWith('#play/handpan/m')?t('Partager le mix','Share mix'):duelPath?t('Défier avec ce score','Share my score'):game?game.name:'Jeux vous en prie'
  const share=t('Partager','Share')
  info(title,`<div class="handoff">
  <div class="qr" role="img" aria-label="${t('QR code pour ouvrir sur mobile','QR code to open on mobile')}"></div>
@@ -165,7 +165,7 @@ function home(fav){
 function closeProfile(){
  if(!me)return
  const id=me,name=players.get(me)
- info(t('Supprimer mon compte','Delete my account'),`<p>${name} · ${t('Cette action est définitive. Ton compte en ligne, tes records publiés et les défis associés seront supprimés. Les autres joueurs garderont leurs records.','This cannot be undone. Your online profile, published scores and associated challenges will be removed. Other players keep their scores.')}</p>
+ info(t('Supprimer mon compte','Delete my account'),`<p>${name} · ${t('Cette action est définitive. Ton compte en ligne, tes records, tes mix publiés et les défis associés seront supprimés. Les autres joueurs garderont leurs records.','This cannot be undone. Your online profile, scores, published mixes and associated challenges will be removed. Other players keep their scores.')}</p>
  <form><label for="confirmPin">${t('Confirme ton code à 4 chiffres','Confirm your 4-digit PIN')}</label>
  <input id="confirmPin" class="forminput" type="password" maxlength="4" required pattern="[0-9]{4}" autocomplete="off" inputmode="numeric">
  <p class="error" role="alert"></p>
@@ -188,14 +188,14 @@ function closeProfile(){
 
 function account(existing=false){
  if(me){
- info(players.get(me),`<p>${t('Tes records et tes défis te suivent avec ton pseudo et ton code. Les sauvegardes et les favoris restent sur cet appareil.','Sign in on another device with your nickname and PIN to find your scores and challenges. Game saves and favorites stay on this device.')}</p>
+ info(players.get(me),`<p>${t('Tes records, tes défis et tes mix publiés te suivent avec ton pseudo et ton code. Les sauvegardes et les favoris restent sur cet appareil.','Sign in on another device with your nickname and PIN to find your scores, challenges and published mixes. Game saves and favorites stay on this device.')}</p>
  <a class="pill" href="#scores">${ico('cup')}${t('Mes scores','My scores')}</a><button class="pill light" data-do="logout">${t('Se déconnecter','Sign out')}</button><button type="button" class="smaller txt" style="margin-top:22px" data-do="closeProfile">${t('Supprimer mon compte','Delete my account')}</button>`)
  return}
  const title=existing?sign:t('Créer mon compte','Create account')
  info(title,`<p>${existing?t('Retrouve tes scores et tes défis.','Get back to your scores and challenges.'):t('Un pseudo et quatre chiffres suffisent. Choisis un code réservé aux jeux.','Just a nickname and four digits. Pick a PIN you only use for games.')}</p>
  <form><label for="ident">${t('Pseudo public','Public nickname')}</label><input id="ident" name="username" class="forminput" required minlength="2" maxlength="18" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="${t('De 2 à 18 caractères','2 to 18 characters')}">
  <label for="pin">${t('Code à 4 chiffres','4-digit PIN')}</label><input class="forminput" id="pin" name="pin" type="password" inputmode="numeric" minlength="4" maxlength="4" required pattern="[0-9]{4}" autocomplete="${existing?'current':'new'}-password" placeholder="••••">
- ${existing?'':`<p class="smaller">${t('Pseudos et scores publics. Seuls les deux joueurs voient leur défi.','Nicknames and scores are public. Only the two players see their challenge.')}</p>`}
+ ${existing?'':`<p class="smaller">${t('Ton pseudo et tes scores sont publics. Seuls les mix que tu publies sont partagés. Chaque défi reste entre ses deux joueurs.','Your name and scores are public. Only mixes you publish are shared. Each challenge stays between the two players.')}</p>`}
  <p class="error" role="alert"></p><button class="pill">${title}</button></form>
  <button class="pill light" data-do="${existing?'account':'signin'}">${existing?t('Créer mon compte','Create account'):t('J’ai déjà un compte','I have an account')}</button>`)
  const f=modal.querySelector('form'), pin=f.querySelector('#pin')
@@ -326,7 +326,11 @@ async function war(el,match,coop,token){
  window.addEventListener('message',receive)
  return ()=>{window.removeEventListener('message',receive);iframe.remove()}
 }
+let guestMix=null
 async function gamePage(id,param,token){
+ const musicLink=id==='handpan'&&/^(mixes|m[0-9a-f]{32})$/.test(param||'')?param:''
+ if(musicLink)param=''
+ if(id!=='handpan')guestMix=null
  const g=games[id],coop=id==='emporium'&&param==='coop'
  const match=param&&!coop?(readDuel(id,param)||matches.get(param)):null
  if(param&&!coop&&!match?.link&&(!me||!match||match.declined||match.game!==id||![match.who,match.to].includes(me)||match.results[me]!=null)){location.replace('#matches');return}
@@ -350,8 +354,16 @@ async function gamePage(id,param,token){
   const duel={game:id,id:seed.toString(16).padStart(8,'0')+'.'+lang}
   shareGame(linkPath(duel,score))
  }
+ if(id==='handpan'&&online&&!match){
+   const carry=me?guestMix:null
+   guestMix=null
+   api.music={request:songRequest,author:players.get(me)||'',
+     share:id=>{if(/^[0-9a-f]{32}$/.test(id))shareGame('#play/handpan/m'+id)},
+     login:mix=>{guestMix=mix;account()},
+     open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry}
+ }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(['kart','pomme','prisme','crash','chrono','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='handpan'?203:['kart','pomme','prisme','crash','chrono','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)
@@ -444,7 +456,7 @@ document.addEventListener('click',async e=>{
  if(action==='about'&&online)info('Jeux vous en prie',`<p>${t('Ici, la pub est au piquet. Tu peux jouer gratuitement sans compte. Tes sauvegardes et tes records invités restent dans ce navigateur.','No ads, just games. Play for free without an account. Saves and guest scores stay in this browser.')}</p><p>${t('Avec un compte, les pseudos et records sont publics. Seuls les deux joueurs voient leur défi. Chaque navigateur calcule les scores. La session dure 30 jours et tu peux te déconnecter à tout moment. Utilise un code unique pour ce site.','With an account, nicknames and personal bests are public. Only the two players see a challenge. Scores are calculated in the browser. Sessions last 30 days and you can sign out anytime. Pick a PIN just for this site.')}</p>` )
  if(action==='credits')info(t('Crédits','Credits'),`<p>Clairbois · War of Emporium · Jeux vous en prie</p><p><a class="txt" href="/jeu/royaume/licences.txt" target="_blank" rel="noopener">Godot</a> · <a class="txt" href="/jeu/game/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a></p><p>Outfit · Racing Sans One · Lilita One (OFL)</p><p><a class="txt" href="/jeu/qrcode-LICENSE.txt" target="_blank" rel="noopener">QR Code Generator · Kazuhiko Arase</a></p><p>Entrelacs · Grammalecte · SCOWL</p>`)
 })
-modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
+modal.addEventListener('close',()=>{if(!modal.open){modal.replaceChildren();if(!me)guestMix=null}})
 window.addEventListener('hashchange',async()=>{
  const [page]=route()
  const resume=shelf&&page===shelf.page&&owner()===shelf.account?shelf:null
@@ -458,7 +470,7 @@ window.addEventListener('online',update)
 window.addEventListener('focus',()=>{if(route()[0]==='matches')update()})
 setInterval(()=>{if(!document.hidden&&me&&!modal.open&&route()[0]!=='play')update()},30000)
 async function init(){
- if(online&&(hasSession()||route()[2]&&route()[2]!=='coop'&&!readDuel(route()[1],route()[2]))){
+ if(online&&(hasSession()||route()[2]&&route()[2]!=='coop'&&!(route()[1]==='handpan'&&route()[2].startsWith('m'))&&!readDuel(route()[1],route()[2]))){
  try{await refresh()}catch{offline=true}}
  ready=true;await render()
  if(!me)update();else sync()
