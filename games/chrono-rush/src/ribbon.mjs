@@ -18,7 +18,7 @@ const surfaceFS=common+`
  varying vec4 props;
  uniform sampler2D gravel;
  uniform float lengthM;
- uniform vec4 carsOnRoad[6];
+ uniform vec4 carsOnRoad[6],axles[6];
  uniform mat4 mirrorVP;
  uniform sampler2D mirrorMap;
  uniform float mirrorOn;
@@ -116,10 +116,27 @@ const surfaceFS=common+`
   if(mirrorOn>.0&&isProbe<.5){
    vec4 m=mirrorVP*vec4(p,1.);
    vec2 uv=.5+.5*m.xy/m.w;
-   uv+=bump.xz*.31+vec2(.002)*(patchy-.5);
+   // In a puddle, hills in the surface normals stretch the image more
+   // along the line of sight than across it. Keep wet patches sharper
+   // than the rough tarmac between them.
+   float clear=smoothstep(.22,.91,water);
+   vec2 slope=vec2(dot(bump.xz,v.zx*vec2(-1.,1.)),dot(bump.xz,v.xz));
+   vec2 warp=slope*mix(vec2(.068,.206),vec2(.037,.118),clear);
+   uv+=warp+vec2(.0016)*(patchy-.5);
    vec2 margin=min(uv,1.-uv);
    float amount=smoothstep(.002,.124,min(margin.x,margin.y))*mirrorOn*(1.-smoothstep(14.,42.,d));
    vec3 mirror=texture2D(mirrorMap,uv).rgb;
+   if(region==2.&&amount>.001){
+     // Filter specular highlights over an elongated footprint, in HDR.
+     float span=mix(.0058,.00178,clear)*(.86+.31*SAT(d*.047));
+     vec2 e=vec2(.062,1.)*span;
+     vec3 nearTap=texture2D(mirrorMap,uv+e).rgb+texture2D(mirrorMap,uv-e).rgb;
+     if(quality>1.5){
+       vec2 farOff=vec2(-.136,2.38)*span;
+       vec3 farTap=texture2D(mirrorMap,uv+farOff).rgb+texture2D(mirrorMap,uv-farOff).rgb;
+       mirror=mirror*.32+nearTap*.23+farTap*.11;
+     }else mirror=mirror*.46+nearTap*.27;
+   }
    specular=mix(specular,mirror*glossiness,amount);
   }
   specular+=sunlight*sh*(pow(gloss,108.)*.134+pow(gloss,510.+water*700.)*(.44+water*2.7))*(.34+.87*dust);
@@ -132,7 +149,7 @@ const surfaceFS=common+`
       vec4 lamp=carsOnRoad[j];
       float advance=s-lamp.x;
       if(lamp.w<.5||advance< -10.||advance>28.)continue;
-      float lane=abs(x-lamp.y-advance*lamp.z*.58)-.735;
+      float lane=abs(x-lamp.y-advance*lamp.z*.85)-.735;
       float behind=-advance-2.12;
       float fade=1.-smoothstep(54.,95.,d);
       float stop=exp(-abs(behind)*.71-sq(lane/(.39+.047*abs(behind))));
@@ -146,6 +163,29 @@ const surfaceFS=common+`
     float glow=1./(1.+.037*sq(run)+.12*sq(11.-ax));
     c+=vec3(.36,.52,.79)*glow*alb*4.;
     c+=mix(vec3(.04,.44,1.),vec3(.82,.066,.36),step(0.,x))*water*(.027+.48*sq(glow))*smoothstep(2.,11.,ax)*dust;
+  }
+  // Evaluate the underbody in the surface's coordinates. The shadow
+  // follows the steering yaw, cambers and ramps, even on a bright boost pad.
+  if(quality>.5&&d<84.){
+    float occlusion=0.;
+    for(int j=0;j<6;j++){
+      vec4 pose=carsOnRoad[j];
+      vec2 rel=tc-pose.yx;
+      if(pose.w<.5||abs(rel.y)>3.74||abs(rel.x)>3.4)continue;
+      float a=sin(pose.z),b=cos(pose.z);
+      vec2 local=mat2(b,a,-a,b)*rel;
+      vec4 wheels=axles[j];
+      vec2 hub=local.y>0.?wheels.xy:wheels.zw;
+      vec2 tyre=vec2(abs(local.x)-hub.x,local.y-hub.y);
+      vec2 pad=max(abs(tyre)-vec2(.108,.065),0.)*vec2(8.9,6.65);
+      vec2 hull=max(abs(local)-vec2(.634,.56+(wheels.y-wheels.w)*.46),0.)*vec2(2.94,1.98);
+      float body=.886*exp(-dot(hull,hull));
+      float contact=.96*exp(-dot(pad,pad));
+      float penumbra=.62*exp(-dot(tyre,tyre)*7.8);
+      float shade=1.-(1.-body)*(1.-contact)*(1.-penumbra);
+      occlusion=max(occlusion,shade);
+    }
+    c*=1.-occlusion*(1.-smoothstep(54.,84.,d));
   }
   gl_FragColor=vec4(fogged(c,p),1.);
  }`

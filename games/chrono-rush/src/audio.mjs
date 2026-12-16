@@ -18,6 +18,97 @@ function pulses(c,cyl,bank,seed){
  }
  return c.createPeriodicWave(real,imag)
 }
+// An engine does not repeat one perfect combustion cycle. Build a short
+// bank at three speeds, with independent cylinder pressure, exhaust pulses,
+// manifold delay and broadband turbulence. Sources loop at an integral
+// number of cycles so there is no seam. Only the player's bank is needed.
+const refs=[1480,3660,6710]
+const tuning=[
+ // pipe length factor, low body resonance, intake peak, bank balance, roughness
+ [1.01,137,798,.53,.76],
+ [1.13,112,564,.46,.91],
+ [.89,155,933,.58,.67],
+ [1.41,91,483,.26,1.14],
+ [1.03,126,665,.56,.77]
+]
+function exhaust(c,model,anchor){
+ const rpm=refs[anchor],cyl=vehicles[model].cyl
+ const [length,boom,intake,balance,texture]=tuning[model]
+ const air=anchor*.5,rnd=random(14269+model*389+anchor*9167)
+ const sr=24000,count=Math.round(rpm/120*1.35)
+ const n=Math.round(sr*count*120/rpm),period=n/(cyl*count)
+ const impulse=new Float32Array(n),swell=new Float32Array(n)
+ const weights=Array.from({length:cyl},(_,j)=>{
+  const side=cyl===8?[0,1,1,0,1,0,0,1][j]:j%2
+  return (.77+.38*rnd())*(side===0?1:balance)
+ })
+ const order=Array.from({length:cyl},()=>.131*(rnd()-.5))
+ const hit=(sample,amplitude)=>{
+   const j=Math.floor(sample),a=sample-j
+   impulse[(j+n)%n]+=amplitude*(1-a)
+   impulse[(j+1+n)%n]+=amplitude*a
+ }
+ const shots=count*cyl
+ for(let i=0;i<shots;i++){
+  const index=i%cyl
+  const spread=(.18-.078*air)*texture
+  const wobble=.113*sin(2*PI*i*5/shots)+.09*sin(2*PI*i*9/shots)
+  const base=(i+.45+wobble+order[index]+(rnd()-.5)*spread)*period
+  const power=weights[index]*(.66+.6*rnd())
+  const delay=sr*(.0028+.00073*(index%3))*length
+  hit(base,power)
+  hit(base+.00085*sr,-power*.41)
+  hit(base+delay,power*.71)
+  hit(base+delay*1.45,-power*.26)
+  hit(base+2.7*delay,power*.33)
+  swell[Math.floor(base)%n]=power
+ }
+ // Cycle the filters once around the buffer before capturing their output.
+ // This preserves the decay through the join, including at a rough idle.
+ const grain=Float32Array.from(impulse,()=>rnd()*2-1)
+ const out=new Float32Array(n)
+ let pressure=0,rough=0,slow=0,breath=0,valve=0
+ const tail=exp(-1/(.61*period))
+ for(let i=-Math.floor(n/3);i<n;i++){
+   const j=(i+n)%n
+   breath=breath*tail+swell[j]
+   const dirt=grain[j]*texture*(.059+.087*air)*(.11+breath)
+   pressure+=.35*(impulse[j]-pressure)
+   valve+=.69*(pressure-valve)
+   slow+=.021*(valve-slow)
+   rough+=.66*(dirt-rough)
+   out[j]=valve-slow+rough*.54+dirt*.34
+ }
+ const buf=c.createBuffer(1,n,sr)
+ const samples=buf.getChannelData(0)
+ // Fixed exhaust and intake resonances, independent of the firing rate.
+ for(const [hz,q,gain] of [[boom,1.15,1.4],[boom*1.63,1.86,.89],[intake*.55,2.4,.51],[intake,2.7,.29+.26*air],[intake*2.7,1.9,.13+.14*air],[3930,1.7,.075+.091*air]]){
+  const w=2*PI*hz/sr,damp=sin(w)/(2*q)
+  const k=1/(1+damp),b0=damp*k,a1=2*cos(w)*k,a2=(damp-1)*k
+  let a=0,b=0
+  for(let i=-1200;i<n;i++){
+   const y=b0*(out[(i+n)%n]-out[(i+n-2)%n])+a1*a+a2*b
+   b=a;a=y
+   if(i>=0)samples[i]+=gain*y
+  }
+ }
+ let rms=0,mean=0
+ for(let j=0;j<n;j++){
+  const s=Math.tanh((samples[j]+.066*out[j])*(5.6+2.5*air))
+  samples[j]=s;rms+=s*s;mean+=s
+ }
+ const norm=.287/max(.1,sqrt(rms/n))
+ for(let j=0;j<n;j++)samples[j]=(samples[j]-mean/n)*norm
+ return buf
+}
+function exhaustVoice(c,layers,to){
+ return layers.map((buffer,i)=>{
+   const loop=c.createBufferSource(),g=c.createGain()
+   loop.buffer=buffer;loop.loop=true;loop.playbackRate.value=.9;g.gain.value=0
+   loop.connect(g);g.connect(to);loop.start(c.currentTime)
+   return {g:g.gain,loop}
+ })
+}
 function target(param,value,t,scale=.033){
  if(Number.isFinite(value))param.setTargetAtTime(value,t,scale)
 }
@@ -60,6 +151,7 @@ export class SoundStage{
     const cyl=vehicles[i].cyl
     this.engine.push([pulses(c,cyl,0,923+i*15),pulses(c,cyl,1,445+i*17)])
   }
+  this.layers=[];this.activeModel=-1
   this.voices=[0,1,2,3,4,5].map(i=>{
     const volume=c.createGain(),pan=c.createStereoPanner(),lp=c.createBiquadFilter()
     lp.type='lowpass';lp.frequency.value=970;lp.Q.value=.71
@@ -68,14 +160,14 @@ export class SoundStage{
     const banks=[]
     for(let j=0;j<(i?1:2);j++){
      const osc=c.createOscillator(),gain=c.createGain(),filter=c.createBiquadFilter()
-     filter.type='peaking';filter.frequency.value=j?590:158;filter.Q.value=1.6;filter.gain.value=j?6:9.5
-     gain.gain.value=j?.69:.96
+     filter.type='peaking';filter.frequency.value=j?590:158;filter.Q.value=1.6;filter.gain.value=j?3:4
+     gain.gain.value=i?(j?.69:.96):j?.135:.187
      osc.setPeriodicWave(this.engine[0][j]);osc.frequency.value=10
      osc.connect(filter);filter.connect(gain);gain.connect(lp);osc.start()
      banks.push(osc)
     }
     const sub=c.createOscillator(),body=c.createGain()
-    sub.type='triangle';body.gain.value=i?.095:.21;sub.frequency.value=70
+    sub.type='triangle';body.gain.value=i?.069:.056;sub.frequency.value=70
     sub.connect(body);body.connect(lp);sub.start()
     return {volume,pan,banks,lp,sub,model:0}
   })
@@ -84,12 +176,16 @@ export class SoundStage{
   this.motor=this.bed(280,1.91)
   this.whistle=this.bed(3310,9.3)
   this.rain=this.bed(3400,.64)
+  this.edges=[this.bed(614,.81,-.95),this.bed(916,.74,.95)]
  }
- bed(freq,q){
+ bed(freq,q,pan=0){
   const c=this.ctx,source=c.createBufferSource(),tone=c.createBiquadFilter(),g=c.createGain()
   g.gain.value=0;source.buffer=this.noise;source.loop=true
   tone.type='bandpass';tone.frequency.value=freq;tone.Q.value=q
-  source.connect(tone);tone.connect(g);g.connect(this.mix);source.start(0,(freq*.028)%1.9)
+  source.connect(tone);tone.connect(g)
+  if(pan){const channel=c.createStereoPanner();channel.pan.value=pan;g.connect(channel);channel.connect(this.mix)}
+  else g.connect(this.mix)
+  source.start(0,(freq*.028)%1.9)
   return {freq:tone.frequency,g:g.gain}
  }
  ping(hz=520,vol=.14,len=.12,end=hz,delay=0){
@@ -100,9 +196,9 @@ export class SoundStage{
   g.gain.exponentialRampToValueAtTime(.0001,t+len)
   osc.connect(g);g.connect(this.mix);osc.start(t);osc.stop(t+len+.01)
  }
- burst(hz=450,vol=.4,len=.19,end=110,q=1.18){
+ burst(hz=450,vol=.4,len=.19,end=110,q=1.18,wait=0){
   if(!this.ctx||!this.armed||this.api.muted?.())return
-  const c=this.ctx,source=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime
+  const c=this.ctx,source=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+wait
   f.type='bandpass';f.Q.value=q
   f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(end,t+len*.81)
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.011);g.gain.exponentialRampToValueAtTime(.0001,t+len)
@@ -122,6 +218,29 @@ export class SoundStage{
   target(this.mix.gain,0,this.ctx.currentTime,.018)
   this.running=false
  }
+ // A short, optional throttle test. The needle and sound follow one
+ // crankshaft speed. No course state is advanced while in the garage.
+ preview(id,time){
+   const high=[7470,6890,7850,5950,6400][id]
+   const idle=[1020,790,880,698,850][id]+41*sin(time*27.3)
+   const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
+   const blip=(start,dur,decay)=>ease((time-start)/dur)*exp(-max(0,time-start-dur)*decay)
+   const power=.53*blip(.16,.42,3.65)+blip(1.33,.68,2.45)
+   const gas=clamp(.19+(.81*blip(.16,.27,14)+.82*blip(1.33,.54,12)),.18,1)
+   const rpm=Math.round(idle+power*(high-idle))
+   const player={s:0,x:0,dx:0,v:0,model:id,rpm,gear:1,throttle:gas}
+   this.play({track:{world:0},player,list:[player]},'preview',false,1,time)
+   if(this.previewClock>time||!this.previewClock)this.previewClock=0
+   for(const at of [.645,2.06,2.166]){
+    if(time>=at&&this.previewClock<at){
+     const depth=id===3?.85:id===2?.42:.57
+     this.burst(808,depth,.132,119,.74)
+     this.ping(116,.128,.09,48)
+    }
+   }
+   this.previewClock=time
+   return {rpm,lean:power*.009*sin(time*27),stroke:power*.0021*cos(time*37)}
+ }
  play(pack,kind,cockpit,speed,now){
   if(!this.ctx||!this.armed)return
   const c=this.ctx,t=c.currentTime
@@ -131,7 +250,18 @@ export class SoundStage{
   const count=kind==='count',finish=kind==='finish',base=count?0:player.v
   const v=clamp(base/74,0,1.2),rate=clamp(Math.sqrt(speed),.57,1.32)
   const low=finish?max(0,1-now*1.52):1
-  const gas=player.braking||player.air?.24:player.boost?1:.69
+  const gas=player.throttle??(player.braking||player.air?.22:player.boost?1:.69)
+  if(this.activeModel!==player.model){
+    const id=player.model
+    if(!this.layers[id])this.layers[id]=refs.map((_,i)=>exhaust(c,id,i))
+    if(this.exhaust)for(const e of this.exhaust){
+      target(e.g,0,t,.01)
+      e.loop.stop(t+.075)
+    }
+    this.exhaust=exhaustVoice(c,this.layers[id],this.voices[0].lp)
+    this.activeModel=id
+    this.lastGear=player.gear
+  }
   target(this.send.gain,(track.world===2?.18:.092)*(cockpit?.57:1),t)
   for(let j=0;j<this.voices.length;j++){
     const a=this.voices[j],o=list[j],other=j!==0
@@ -142,29 +272,63 @@ export class SoundStage{
       a.model=o.model;a.banks.forEach((v,k)=>v.setPeriodicWave(this.engine[o.model][k]))
     }
     const info=vehicles[a.model]
-    const rpm=count?1470+310*sin(now*7+j)+1580*max(0,sin(now*5.2+j))**2:o.rpm
+    const rpm=count?1420+250*sin(now*6.37+j)+1410*max(0,sin(now*4.82+j))**2:o.rpm
     const doppler=other?clamp(332/(332+(o.v-player.v)*ds/max(3,d)),.74,1.35):1
     const frequency=max(7,rpm/120*doppler*rate)
     a.banks.forEach((x,i)=>target(x.frequency,frequency*(1+i*.0022),t,.019))
-    target(a.sub.frequency,frequency*info.cyl*.5,t,.02)
+    const bass=other?info.cyl*.5:([2.5,2.966,3.,1.98,3.015][o.model])
+    target(a.sub.frequency,frequency*bass,t,.02)
     target(a.pan.pan,other?clamp(dx/(d*.52+1),-.94,.94):0,t)
     const distance=other?1/(1+.0127*d*d):1
-    const shift=o.shift>.037?.49:1
-    const pressure=other?.201:.39+gas*.32
-    target(a.lp.frequency,(530+rpm*(cockpit?.194:.294))*info.pitch*(other?.63:1),t)
+    const shift=o.shift>.064?.36:1
+    if(!other){
+      const cross=rpm<refs[1]?clamp((rpm-refs[0])/(refs[1]-refs[0]),0,1):1+clamp((rpm-refs[1])/(refs[2]-refs[1]),0,1)
+      for(let j=0;j<3;j++){
+       const level=Math.max(0,1-Math.abs(j-cross))
+       const source=this.exhaust[j]
+       target(source.g,sqrt(level),t,.025)
+       target(source.loop.playbackRate,clamp(frequency*120/refs[j],.48,1.92),t,.016)
+      }
+    }
+    const preview=kind==='preview'?.88*clamp((3.57-now)*3.2,0,1):1
+    const pressure=other?.179:(.46+gas*.64)*preview
+    target(a.lp.frequency,(830+rpm*(cockpit?.27:.49))*info.pitch*(other?.47:1)*(.78+.36*gas),t)
     target(a.volume.gain,pressure*distance*shift*low,t,.025)
   }
-  if(!finish&&player.gear!==this.lastGear){this.burst(232,.46,.106,70);this.lastGear=player.gear}
-  target(this.wind.g,v*v*(cockpit?.134:.248)*low,t,.088)
+  if(!finish&&player.gear!==this.lastGear){
+    const up=player.gear>this.lastGear
+    if(!count&&abs(player.gear-this.lastGear)===1){
+      this.burst(285,.81,.19,73,.7)
+      this.burst(1850,.38,.073,790,1.1,.022)
+      if(up){
+       this.burst(695,.56,.095,210,.67,.064)
+       this.ping(97,.082,.084,50,.066)
+       if(this.activeModel===3)this.burst(852,.53,.067,175,.83,.112)
+      }
+    }
+    this.lastGear=player.gear
+  }
+  // Decorrelated left and right wind, stronger and brighter when a
+  // nearby barrier reflects it. Open-air and cockpit mixes differ.
+  for(let j=0;j<2;j++){
+    const side=j?1:-1
+    const close=clamp((player.x*side-5.3)/5.7,0,1)
+    const road=player.air?0:track.world===2?.073:.031
+    const arc=.81+.12*sin(player.s*.102+1.6*side)+.04*sin(player.s*.356)
+    const level=(.142*v*v*arc+v*(road+close*close*.167))*(cockpit?.64:1)
+    target(this.edges[j].g,low*level,t,.066)
+    target(this.edges[j].freq,(445+v*(850+330*side)+close*814)*rate,t,.078)
+  }
+  target(this.wind.g,v*v*(cockpit?.151:.208)*low,t,.088)
   target(this.wind.freq,(328+v*652)*rate,t)
   const slip=clamp((abs(player.dx)-4.5)/9,0,1)
-  target(this.tyres.g,player.air?0:low*(.031*v+(player.braking?.27:0)+slip*.18),t,.047)
+  target(this.tyres.g,player.air?0:low*(.096*v+(player.braking?.32:0)+slip*.28),t,.047)
   target(this.tyres.freq,(1410+v*735+slip*1740)*rate,t)
-  target(this.motor.g,(player.respawn?0:.39)*gas*low,t)
+  target(this.motor.g,(player.respawn?0:.265)*gas*low*(kind==='preview'?clamp((3.57-now)*3.2,0,1):1),t)
   target(this.motor.freq,(185+player.rpm*.076)*rate,t)
   target(this.whistle.g,(player.boost?.167:.052*v)*low,t)
   target(this.whistle.freq,(830+player.rpm*.39)*rate,t)
-  target(this.rain.g,track.world===2?.081*low:0,t)
+  target(this.rain.g,track.world===2?.118*low:0,t)
  }
  dispose(){
   this.armed=false

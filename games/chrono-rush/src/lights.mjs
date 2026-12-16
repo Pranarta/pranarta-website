@@ -16,7 +16,7 @@ export const weather=[
  {sun:[.33,.195],warm:[3.16,1.13,.46],fill:[.59,.43,.65],haze:[.51,.227,.157],density:.00194,uv:[.631,.466],exp:.88,wet:.49,night:.24}
 ]
 export function lightKit(){
- return {carsOnRoad:U(Array.from({length:6},()=>new T.Vector4())),rearView:U(null),rearReady:U(0),reduced:U(0),landMap:U(null),landMatrix:U(new T.Matrix4()),landStep:U(0),showcase:U(0),station:U(0),across:U(0),dashMap:U(null),startLight:U(0),skyTex:U(null),shadeMap:U(null),shadeMatrix:U(new T.Matrix4()),invMap:U(0),shadowAmount:U(1),
+ return {axles:U(Array.from({length:6},()=>new T.Vector4())),carsOnRoad:U(Array.from({length:6},()=>new T.Vector4())),rearView:U(null),rearReady:U(0),reduced:U(0),landMap:U(null),landMatrix:U(new T.Matrix4()),landStep:U(0),showcase:U(0),station:U(0),across:U(0),dashMap:U(null),startLight:U(0),skyTex:U(null),shadeMap:U(null),shadeMatrix:U(new T.Matrix4()),invMap:U(0),shadowAmount:U(1),
    sun:U(vec()),sunlight:U(vec()),skylight:U(vec()),haze:U(vec()),density:U(0),
    skyTurn:U(0),skyTilt:U(0),sunCenter:U(0),region:U(0),wet:U(0),night:U(0),lightClock:U(0),
    localEnv:U(null),isProbe:U(0),haveEnv:U(0),quality:U(1),

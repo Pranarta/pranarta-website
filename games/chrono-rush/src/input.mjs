@@ -79,7 +79,7 @@ export class Input{
   const g=this.g
   if(g.state==='drive'||g.state==='count')g.action('pause')
   else if(g.state==='replay'&&!g.frozen)g.action('freeze')
-  g.audio.silence()
+  g.endPreview();g.audio.silence()
  }
  release(){
   this.held.clear();this.orbit.clear()

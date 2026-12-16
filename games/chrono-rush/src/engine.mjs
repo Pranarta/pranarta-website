@@ -214,7 +214,7 @@ export class Stage{
   const poses=props.poses||pack.list
   const main=props.follow||0
   const setup=garage||photo&&props.garage
-  const data=setup?[garageSpot(t)]:poses
+  const data=setup?[{...garageSpot(t),...props.rev}]:poses
   const pov=mode===3&&!garage&&!finish&&!photo&&!props.rear
   let boost=0,aim
   L.lightClock.value=reduced?0:time
@@ -255,7 +255,13 @@ export class Stage{
      }
     }
     this.frames[i]=f
-    if(!a.air&&!a.respawn)L.carsOnRoad.value[i].set(a.s,a.x,(a.dx||0)/max(18,a.v||0),a.braking?2:1)
+    if(!a.air&&!a.respawn){
+     L.carsOnRoad.value[i].set(a.s,a.x,-c.root.rotation.y,a.braking?2:1)
+     L.axles.value[i].copy(c.axles)
+     // The road shader computes tyre contact from the actual wheel mounts.
+     // Keep the cheaper soft footprint for low quality and low-altitude jumps.
+     if(this.quality>0)c.footprint.visible=false
+    }
     this.display.push(a)
   }
   const player=pose(data[main])

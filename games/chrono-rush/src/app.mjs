@@ -119,7 +119,7 @@ class Controller{
   const racing=target!=='lobby',initial=this.state==='init'
   this.busy=true;this.layer.inert=true
   this.input.release();this.hud.el.hidden=true
-  this.audio.silence()
+  this.endPreview();this.audio.silence()
   this.loader.style.backgroundImage=initial?'':`linear-gradient(100deg,#080d16ef,#10121ad9),url("${asset('region'+this.h.t.world+'.webp')}")`
   this.loader.classList.toggle('vx-subload',!initial)
   const blocker=setTimeout(()=>{if(this.busy)this.loader.hidden=false},170)
@@ -266,6 +266,36 @@ class Controller{
   if(cmd==='stripe')this.stage.ride(o.color,o.stripe)
   this.h.write();this.render()
  }
+ endPreview(){
+  if(!this.sample)return
+  this.sample=null;this.revPose=null
+  this.layer.querySelector('[data-cr=rev]')?.setAttribute('aria-pressed','false')
+  this.audio.silence()
+  this.dirty=true
+ }
+ audition(){
+  if(this.panel!=='custom'||this.state!=='lobby')return
+  if(this.sample){this.endPreview();return}
+  if(this.api.muted?.()){this.notify(this.T('Active le son pour écouter','Turn the sound on to listen'));return}
+  this.audio.arm()
+  if(!this.audio.armed){this.notify(this.T('Audio indisponible','Audio unavailable'));return}
+  this.sample={id:this.h.opts.driver,elapsed:0}
+ }
+ previewEngine(dt){
+  const cue=this.sample
+  if(this.panel!=='custom'||this.state!=='lobby'||cue.elapsed>=3.65||this.api.muted?.()){
+    this.endPreview()
+    return
+  }
+  const motion=this.revPose=this.audio.preview(cue.id,cue.elapsed)
+  cue.elapsed+=dt
+  const b=this.layer.querySelector('[data-cr=rev]')
+  if(b){
+   b.setAttribute('aria-pressed','true')
+   b.style.setProperty('--power',Math.min(1,motion.rpm/8000))
+   b.querySelector('b').textContent=String(50*round(motion.rpm/50))+(this.en?' rpm':' tr/min')
+  }
+ }
  action(token){
   if(this.dead||this.busy||this.shooting||!token)return
   const [cmd,arg]=token.split('/'),v=Number(arg),h=this.h,o=h.opts,pack=this.pack
@@ -275,7 +305,8 @@ class Controller{
    this.render();return
   }
   switch(cmd){
-   case 'back':this.back();return
+   case 'rev':this.audition();return
+   case 'back':this.endPreview();this.back();return
    case 'resume':this.resume();return
    case 'pause':this.pause();return
    case 'lobby':this.persist();this.panel='';h.select(h.current);this.prepare('lobby');return
@@ -401,7 +432,8 @@ class Controller{
     const cars=this.replay.seek(this.at),focus=cars[this.follow]
     const list=this.follow?[focus,...cars.filter(c=>c!==focus)]:cars
     audio.play({list,player:focus,track:p.track},'replay',this.replayView===3,this.rate,this.at)
-  }else if(audio.running)audio.silence()
+  }else if(this.sample)this.previewEngine(dt)
+  else if(audio.running)audio.silence()
  }
  paint(dt){
   const {stage:s,pack:p,state,h}=this
@@ -412,6 +444,7 @@ class Controller{
   if(scene==='lobby'){
     time=this.carTime
     props.garage=true
+    if(this.revPose&&!h.opts.reduced)props.rev=this.revPose
     if(state==='lobby')kind='garage'
   }
   if(state==='pause')kind=this.lastRun||'drive'

@@ -147,7 +147,9 @@ export function customize(g){
  <div class="vx-palette"><span>${paints[o.color][1+en]}</span>${finishes(o,en)}</div>
  ${selector(T('Bande de course','Racing stripe'),'stripe',[T('Aucune','None'),T('Blanche','White'),T('Noire','Black')],o.stripe)}
  <p>${T('Fais glisser la voiture pour tourner autour. En chrono et en défi, toutes les voitures ont les mêmes performances.','Drag to orbit the car. All cars share the same performance in time trials and challenges.')}</p>`
- return frame('Garage',content,primary('back',T('Prêt','Ready'),'check'),'vx-side vx-garage','back',en)
+ const motor=['V10','Flat-6','V12','V8','L6'][o.driver]
+ const listen=btn('rev',icon('sound')+`<span>${T('Écouter','Listen')} · ${motor}</span><b aria-hidden="true"></b>`,'vx-outline vx-listen',`aria-label="${T('Écouter le moteur','Listen to engine')} ${motor}" aria-pressed="false"`)
+ return frame('Garage',content,listen+primary('back',T('Prêt','Ready'),'check'),'vx-side vx-garage','back',en)
 }
 export function trackSelect(g){
  const {h,en}=g,{opts:o,t}=h

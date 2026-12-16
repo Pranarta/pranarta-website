@@ -4,7 +4,7 @@ Jeu de course 3D de Pranarta, jouable en français et en anglais. Le site ouvre 
 
 ## Jouer
 
-Les douze parcours sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
+Les douze parcours sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Le bouton **Écouter** donne deux coups d’accélérateur pour comparer les moteurs. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
 
 - **Course** réunit six voitures. Les adversaires choisissent leur ligne en fonction du trafic. Club facilite la prise en main. Sport et Pro exploitent les ouvertures et peuvent défendre l’intérieur avant un virage.
 - **Coupe** additionne les points de trois manches d’une même région. Une victoire vaut 15 points, puis viennent 11, 8, 6, 4 et 2 points. Les égalités sont départagées par le nombre de victoires puis par le temps total.

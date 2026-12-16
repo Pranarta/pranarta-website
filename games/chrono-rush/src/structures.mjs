@@ -275,10 +275,11 @@ function cableBridge(t,b,s,size){
     const target=point(t,ss,side*13.26,.37)
     const footWay=shift(target,vecUp,-.7)
     if(a.clone().sub(target).length()>102)continue
-    b.tube(a,target,.098,col===7?3:12,5,.068,1,false)
+    const joint=night?a.clone().lerp(target,.82):target
+    b.tube(a,joint,.098,col===7?3:12,6,night?.079:.068,1,false)
     b.tube(footWay,shift(target,vecUp,.29),.263,col,6,.18)
     b.box(shift(target,vecUp,-.91,right,-side*.49),right,vecUp,f,2.5,1.1,.83,9)
-    if(night)b.tube(a.clone().lerp(target,.82),target,.082,side>0?13:6,4,.081,1,false)
+    if(night)b.tube(joint,target,.079,side>0?13:6,6,.074,1,false)
    }
   }
  }

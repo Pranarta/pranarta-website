@@ -343,9 +343,11 @@ export function carObject(data,L,maps,paintColor,ghost=false){
  }
  const container=new T.Group();container.add(root,footprint)
  const spec=vehicles[meta.model]
+ const front=wheelMounts[0].position,back=wheelMounts[2].position
+ const axles=new T.Vector4(Math.abs(front.x),front.z,Math.abs(back.x),back.z)
  const swq=steering?.quaternion.clone()
  const rider=steering&&!ghost?driver(body,steering,spec.seat,meta.model,L,uniforms.paint):null
- return {root,body,container,footprint,uniforms,spec,index:meta.model,
+ return {root,body,container,footprint,axles,uniforms,spec,index:meta.model,
   tune({wheelAngle=0,spin=0,lean=0,dive=0,stroke=0,brake=0,air=0,pov=false}={}){
    body.rotation.z=lean;body.rotation.x=dive;body.position.y=stroke
    wheels.forEach((g,i)=>{g.rotation.x=spin*(i%2?-1:1);wheelMounts[i].rotation.set(0,(i%2?Math.PI:0)-(i<2?wheelAngle:0),0)})

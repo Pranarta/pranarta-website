@@ -14,9 +14,16 @@ export function reflectRoad(optics,scene,camera,showroom){
   optics.mirrorCam.layers.set(3)
  }
  const mirror=optics.mirrorCam,probe=optics.planeRT
- const scale=showroom?.54:q===3?.5:.355
- const w=Math.min(showroom?1440:860,Math.ceil(optics.hdr.width*scale))
- probe.setSize(w,Math.ceil(w*optics.hdr.height/optics.hdr.width))
+ // Render the mirror at an independent pixel budget. Reserve MSAA
+ // for the two desktop settings where narrow, luminous suspension
+ // cables otherwise flicker as they slide across the reflected skyline.
+ const samples=q<2?0:Math.min(4,r.capabilities.maxSamples)
+ if(probe.samples!==samples){probe.dispose();probe.samples=samples}
+ const scale=showroom?.59:q===3?.58:q===2?.49:.38
+ const aspect=optics.hdr.width/optics.hdr.height
+ const limit=showroom?1520:[480,780,1136,1456][q]
+ const w=Math.max(8,Math.min(limit,Math.round(limit*Math.sqrt(aspect/1.49)),Math.ceil(optics.hdr.width*scale)))
+ probe.setSize(w,Math.max(8,Math.ceil(w/aspect)))
  const dir=vec().crossVectors(L.focusR.value,L.focusF.value).normalize()
  const ref=L.focusP.value.clone()
  ref.y-=L.focusH.value
