@@ -123,7 +123,7 @@ export class Stage{
   const loaded=()=>{if(this.live&&id===this.token)progress?.(++done,total)}
   const model=async (index,low)=>{const data=await this.model(index,low);loaded();return data}
   progress?.(done,total)
-  const next=await Promise.all([this.textures(t,loaded),...entries.map(r=>model(r.model,!!r.id)),grid&&pack.ghost?model(pack.player.model,true):null])
+  const next=await Promise.all([this.textures(t,loaded),...entries.map(r=>model(r.model,!!r.id)),grid&&pack.ghost?model(vehicles[pack.ghost.record.model]?pack.ghost.record.model:pack.player.model,true):null])
   if(!this.live||id!==this.token)return false
   this.detach()
   if(force||!this.world||this.world.t.index!==t.index||this.world.t.heading[170]!==t.heading[170]||this.world.t.pads[0].x!==t.pads[0].x){

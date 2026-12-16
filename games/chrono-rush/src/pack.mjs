@@ -1,5 +1,6 @@
 import {launch,at,step,back,STEP,REPLAY,replay,medal} from './course.mjs'
 import {brain,drive,performanceData,prepareDriver} from './drivers.mjs'
+import {proofInput} from './ghost.mjs'
 import {learn} from './lesson.mjs'
 const {cos,sin,abs,max,min,exp,round,floor,sign,sqrt}=Math
 const clamp=(a,b,c)=>min(c,max(b,a))
@@ -8,7 +9,7 @@ export const cupPoints=[15,11,8,6,4,2]
 export const gridPlace=[[-3.65,0],[3.65,0],[-3.65,10],[3.65,10],[-3.65,20],[3.65,20]]
 export const paceOrder=(a,b)=>a.done&&b.done?a.clock-b.clock:a.done?-1:b.done?1:b.s-a.s||b.v-a.v||a.id-b.id
 const pitColors=[1,2,4,3,5,7,6,0]
-export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assist=1,ghost=null,roster=null,lesson=null}={}){
+export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assist=1,ghost=null,roster=null,lesson=null,proveRun=false}={}){
  const race=mode!=='time'
  const list=[],paints=pitColors.filter(c=>c!==color)
  const models=[0,1,2,3,4].filter(i=>i!==driver)
@@ -32,6 +33,7 @@ export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assi
   Object.assign(r,{id:i,color:i?paints[i-1]:color,model,rejoin:0,spin:0,lean:0,dive:0,stroke:0,compress:0,
    log:'',hits:0,tow:0,shift:0,gear:1,rpm:1070,over:0,slowTime:0,decision:'',controller:{},recordable:!i,
    brain:i?brain(i,tier,seed+track.index*389):null})
+  if(!race&&proveRun)r.proof={frames:[],reset:false}
   prepareDriver(r)
   if(lesson&&i===1){r.brain.tape=lesson;r.brain.notes=null}
   list.push(r)
@@ -137,6 +139,7 @@ function suspension(r,before){
 }
 export function recover(r){
  if(r.done)return
+ if(r.proof)r.proof.reset=true
  back(r)
  r.rejoin=1.36
  r.stroke=r.compress=r.tow=r.spin=0
@@ -151,7 +154,7 @@ export function advance(pack,axes={},event=noop){
  for(const r of list){
   if(r.done){r.over+=STEP;continue}
   r.rejoin=max(0,r.rejoin-STEP)
-  const input=r.brain?drive(r,list,r.controller):r.race?handle(r,axes,pack.assist):axes
+  const input=r.brain?drive(r,list,r.controller):r.race?handle(r,axes,pack.assist):pack.player.proof?proofInput(r,axes):axes
   const prev=r.v,off=r.respawn
   step(r,input,key=>{
    if(key==='land')r.compress=-1.98

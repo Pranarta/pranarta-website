@@ -1,6 +1,6 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
 import {catalog,ico} from './data.js?v=210'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary,guestNumber,guestScores,guestStats,guestRecords,postGuest} from './club.js?v=211'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary,guestNumber,guestScores,guestStats,guestRecords,postGuest,ghostRequest} from './club.js?v=217'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
 // Keep ordinary game links intact when an app strips everything after #.
 // Challenge IDs and mix IDs still belong in the fragment, never in a server path.
@@ -520,7 +520,7 @@ function record(id,match,value){
  queue.push({op:'score',game:id,value,match:match?.id||'',ticket:crypto.randomUUID()})
  put('queue',queue);sync()
  }
- if(record||match)toast((record?t('Nouveau record','New record'):t('Résultat du défi','Challenge score'))+' · '+num(value),'score')
+ if(match||(record&&id!=='chrono'))toast((record?t('Nouveau record','New record'):t('Résultat du défi','Challenge score'))+' · '+num(value),'score')
 }
 async function war(el,match,coop,token){
  const iframe=document.createElement('iframe')
@@ -573,6 +573,10 @@ async function gamePage(id,param,token){
  const accountKey=owner(); const api={lang:language,seed,sound,temporary,muted:()=>muted,score:value=>{if(token===generation&&accountKey===owner())record(id,match,value)},save:v=>{if(token===generation&&accountKey===owner())put(saveKey,v)},load:()=>get(saveKey,null)}
  try{
  // The shared four-color puzzle is identified by its seed, never by a private match ID.
+ if(id==='chrono'&&!match&&online&&!seed)api.ghosts=(track,data,model)=>{
+   if(token!==generation||accountKey!==owner())throw Error('cancelled')
+   return ghostRequest(track,data,model)
+ }
  if(id==='orbites'&&!match&&online)api.shareScore=(seed,score)=>{
   const duel={game:id,id:seed.toString(16).padStart(8,'0')+'.'+lang}
   shareGame(linkPath(duel,score))
@@ -587,7 +591,7 @@ async function gamePage(id,param,token){
      open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry,direct}
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(id==='chrono'?214:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='chrono'?217:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

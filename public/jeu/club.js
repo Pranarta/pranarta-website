@@ -49,6 +49,18 @@ async function exchange(obj){
  if(!r.ok||data.error)throw Error(data.error||'offline')
  return data
 }
+// Time trials have a separate, anonymous racing line per circuit.
+// These responses must never replace the portal's player or score data.
+export function ghostRequest(track,data,model){
+ if(!Number.isInteger(track)||track<0||track>=12)throw Error('invalid')
+ if(data===undefined)return exchange({op:'ghost',track})
+ const who=me,session=token
+ const guestKey=session?'':device().key
+ return run(async()=>{
+  if(who!==me||session!==token||(!session&&device().key!==guestKey))throw Error('cancelled')
+  return exchange({op:'crown',track,model,data,...(session?{}:{guestKey})})
+ })
+}
 export function songRequest(op,fields={}){
  if(!['songs','publishSong','removeSong'].includes(op))throw Error('unavailable')
  const who=me

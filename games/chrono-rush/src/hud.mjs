@@ -154,9 +154,9 @@ export class HUD{
   set(this.clock,clock(r.clock))
   const distance=round(t.total-r.s)
   const cp=max(0,min(r.check,t.checks.length-2))
-  const best=h.best
+  const best=pack.ghost?.record||h.best
   const target=best?clock(best.best):t.spec.medals[0]+' s'
-  set(this.split,pack.race?distance+' m  ·  '+(en?'GATE ':'PORTE ')+cp+' / '+(t.checks.length-2):(best?(en?'BEST   ':'RECORD   '):(en?'GOLD   ':'OR   '))+target)
+  set(this.split,pack.race?distance+' m  ·  '+(en?'GATE ':'PORTE ')+cp+' / '+(t.checks.length-2):(best?.club?'CLUB   ':best?(en?'BEST   ':'RECORD   '):(en?'GOLD   ':'OR   '))+target)
   set(this.speed,round(r.v*3.6));set(this.gear,r.v<1?'N':r.gear)
   this.rpm.style.transform='scaleX('+clamp(r.rpm/7840,0,1)+')'
   this.fill.style.transform='scaleX('+clamp(r.s/t.total,0,1)+')'

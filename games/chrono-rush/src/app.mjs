@@ -117,6 +117,14 @@ class Controller{
   if(!this.h||!this.pack||this.busy||!this.pack.race)return
   if(this.state==='drive'||this.state==='pause'||this.state==='photo'&&this.from==='pause')this.h.store(this.pack)
  }
+ refreshClub(){
+  const {h}=this
+  if(!h.sharing)return
+  const t=h.t
+  return h.club.refresh(t).then(()=>{
+   if(!this.dead&&!this.busy&&this.state==='lobby'&&!this.panel&&h.t===t&&h.sharing)this.render()
+  })
+ }
  async prepare(target,restored=null,previousSeed=null){
   if(this.busy||this.dead)return
   const racing=target!=='lobby',initial=this.state==='init'
@@ -128,6 +136,11 @@ class Controller{
   this.loader.classList.toggle('vx-subload',!initial)
   const blocker=setTimeout(()=>{if(this.busy)this.loader.hidden=false},170)
   try{
+   if(this.h.sharing&&racing){
+    this.loadText.textContent=this.T('Fantôme du club','Club ghost')
+    await Promise.race([this.h.club.refresh(this.h.t),new Promise(resolve=>setTimeout(resolve,1450))])
+    if(this.dead)return
+   }
    const pack=restored||(racing?this.h.grid(previousSeed):this.h.build())
    const progress=(completed,total)=>{
     if(this.gpuLost||this.dead)return
@@ -142,6 +155,7 @@ class Controller{
    this.replay=null;this.follow=0
    if(!racing){
     this.state='lobby'
+    this.refreshClub()
     if(this.panel!=='custom'){
      const angle=[.643,.78,-.662,.62,-.69,.815,.69,-.61,.77,.42,-.61,.72][pack.track.index]
      Object.assign(this.stage.rig,{orbit:angle,sky:1.08,reach:6.25})
@@ -368,9 +382,9 @@ class Controller{
    case 'pause':this.pause();return
    case 'lobby':this.persist();this.panel='';h.select(h.current);this.prepare('lobby');return
    case 'car':o.driver=(o.driver+v+5)%5;this.prepare('lobby');return
-   case 'mode':h.setMode(arg);if(h.t.index!==pack.track.index){this.prepare('lobby');return}break
+   case 'mode':h.setMode(arg);if(h.t.index!==pack.track.index){this.prepare('lobby');return}this.refreshClub();break
    case 'paint':o.color=v;this.stage.ride(v,o.stripe);break
-   case 'ghost':h.ghost=!h.ghost;break
+   case 'ghost':h.switchGhost();this.refreshClub();break
    case 'region':this.area=v;this.render();return
    case 'track':h.select(v);this.panel='';this.prepare('lobby');return
    case 'tier':case 'quality':case 'assist':case 'guide':case 'labels':case 'view':case 'stripe':case 'reduced':case 'auto':this.setting(cmd,v);return
@@ -434,7 +448,7 @@ class Controller{
    case 'gap':hud.call(T('Prends plus de vitesse','Take the jump faster'),1.08,'bad');break
    case 'edge':hud.call(T('Sortie de piste','Off track'),1.02,'bad');break
    case 'check':{
-    const time=r.times[r.check],best=h.best?.times?.[r.check]
+    const time=r.times[r.check],best=(pack.ghost?.record||h.best)?.times?.[r.check]
     const diff=time-best
     const text=best&&!pack.race?(diff<0?'−':'+')+abs(diff).toFixed(3)+' s':clock(time)
     hud.call(T('Porte ','Gate ')+r.check+'  ·  '+text,1.28,best&&!pack.race&&diff<0?'good':'')
@@ -451,6 +465,14 @@ class Controller{
   const results=classify(p)
   this.report=this.h.finish(p,results)
   if(!this.h.duel)this.report.lesson=recorded(p)
+  if(!p.race&&this.h.sharing){
+   const report=this.report
+   report.club={state:'loading'}
+   this.h.club.compete(p).then(result=>{
+    report.club=result
+    if(!this.dead&&!this.busy&&this.state==='finish'&&!this.panel&&this.report===report)this.render()
+   })
+  }
   this.league=!!this.report.over
   this.finishTime=0;this.stage.world.fx.clear();this.stage.snap();this.render()
  }

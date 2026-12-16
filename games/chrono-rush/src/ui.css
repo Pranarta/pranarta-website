@@ -617,3 +617,9 @@ body.played:has(.vx) #top select option{background:#0d131d;color:white}
 .vx-chart i:nth-child(3):before{background:var(--sun)}
 .vx-chart i:nth-child(4):before{background:#8dbdff}
 .vx .vx-academy .vx-endlinks .vx-outline{padding:0 12px;font-size:14px;min-height:41px;gap:6px}
+
+.vx .vx-ghostline{flex-wrap:wrap;gap:4px 12px;font-variant-numeric:tabular-nums}
+.vx .vx-ghostline .vx-ghost{font-variant-numeric:tabular-nums;letter-spacing:0;border-bottom:1px dotted currentColor;border-radius:0}
+.vx .vx-clubresult{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:clamp(14px,1.55cqw,18px);font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums}
+.vx .vx-clubresult.is-winner{color:var(--mint)}
+.vx .vx-clubresult svg{width:19px;height:19px;flex-shrink:0}

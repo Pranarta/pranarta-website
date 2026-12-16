@@ -97,6 +97,24 @@ export function topBar(game,back=false){
  return `<div class="vx-top">${back?btn('back',icon('left')+(en?'Back':'Retour'),'vx-outline'):logo}
  <div class="vx-tools">${ib('photo','camera',en?'Photo mode':'Mode photo')}${ib('help','help',en?'Controls':'Commandes')}${ib('options','settings',en?'Settings':'Réglages')}</div></div>`
 }
+function ghostRow(h,en){
+ const T=(fr,english)=>en?english:fr
+ const entry=h.clubEntry
+ const who=entry?'Club':h.ghost?T('Perso','Mine'):T('Désactivé','Off')
+ const mark=entry?.line?clock(entry.line.best):entry?.status==='offline'?T('hors ligne','offline'):entry?.status==='open'?T('place libre','open'):'…'
+ const info=entry?T('Fantôme du club · le meilleur trajet est partagé sans nom. Toucher pour choisir le fantôme personnel.','Club ghost · the best line is shared anonymously. Tap for your personal ghost.'):h.ghost?T('Fantôme personnel. Toucher pour le masquer.','Personal ghost. Tap to hide.'):T('Fantôme désactivé. Toucher pour l’activer.','Ghost off. Tap to turn on.')
+ return `<div class="vx-record vx-ghostline">${T('Record','Best')} ${personal(h,en)} ${btn('ghost',icon('ghost')+who+(entry?' · '+mark:''),'vx-ghost',`aria-label="${info}" title="${info}" aria-pressed="${h.ghost}"`)}</div>`
+}
+function clubResult(a,r,en){
+ if(!a.club)return ''
+ const T=(fr,english)=>en?english:fr
+ const {time,state}=a.club
+ const tag=state==='won'?T('Tu es le fantôme du club','You’re the new club ghost'):
+ state==='ranked'?('Club · '+clock(time)+'  '+(Math.abs(r.clock-time)<.000001?T('ex æquo','tie'):'+'+Math.max(0,r.clock-time).toFixed(3)+' s')):
+ state==='loading'?T('Vérification du chrono…','Checking your time…'):
+ state==='long'?T('Course trop longue pour le club','Run too long to share'):T('Fantôme du club indisponible','Club ghost unavailable')
+ return `<div class="vx-clubresult${state==='won'?' is-winner':''}" role="status">${icon('ghost')}<span>${tag}</span></div>`
+}
 export function lobby(g){
  const {h,en}=g,{opts:o,t}=h
  const T=(fr,english)=>en?english:fr,cup=o.mode==='cup',tt=o.mode==='time'
@@ -111,7 +129,7 @@ export function lobby(g){
  const resume=pending?ib('start','reset',T('Nouvelle course','New race'),'vx-restart'):''
  const mainAction=pending?primary('continue',T('Reprendre','Continue'),'play','cr-primary'):primary('start',startText,'start','cr-primary')
  const picker=h.duel?'':outline('routes',cup?T('Coupes','Cups'):T('Circuits','Tracks'),'grid')
- const record=pending?`<div class="vx-record">${icon('save')} ${vehicles[pending.options.driver].name} · ${clock(pending.list[0].clock,1)} s</div>`:h.duel?'':tt?`<div class="vx-record">${T('Record','Best')} &nbsp; ${personal(h,en)} ${btn('ghost',icon('ghost')+(h.ghost?T('Actif','On'):T('Inactif','Off')),'vx-ghost',`aria-pressed="${h.ghost}"`)}</div>`:
+ const record=pending?`<div class="vx-record">${icon('save')} ${vehicles[pending.options.driver].name} · ${clock(pending.list[0].clock,1)} s</div>`:h.duel?'':tt?ghostRow(h,en):
  cup&&h.cup.rounds.length?btn('standings',icon('cup')+T('Classement de la coupe','Cup standings'),'vx-tablelink'):
  h.result.place?`<div class="vx-record">${T('Meilleur résultat','Best result')} &nbsp; ${personal(h,en)}</div>`:''
  return `<div class="vx-lobby">${topBar(g)}
@@ -127,7 +145,7 @@ export function lobby(g){
  </div>
  <div class="vx-paintbar">${carBar(o,en)}</div>
  <div class="vx-footer">${btn('custom',icon('car')+T('Garage','Garage'),'vx-footlink')}${btn('credits',icon('info')+T('Crédits','Credits'),'vx-footlink')}
- <span class="vx-hints">${o.auto||tt?T('Accélération automatique','Auto acceleration'):T('Accélère avec ↑','Press ↑ to accelerate')}</span></div>
+ <span class="vx-hints">${h.sharing?T('Meilleur trajet partagé sans nom','Best line shared anonymously'):o.auto||tt?T('Accélération automatique','Auto acceleration'):T('Accélère avec ↑','Press ↑ to accelerate')}</span></div>
  </div>`
 }
 function frame(title,body,more='',extra='',close='back',en=0){
@@ -214,7 +232,7 @@ export function controls(g){
  <p>${T('Sur mobile, dirige avec le pouce gauche et freine à droite. Manette standard, stick gauche, LT pour freiner, RT pour accélérer, Y pour changer de vue et Start pour la pause.','On touchscreens, steer on the left and brake on the right. On a standard controller use the left stick, LT to brake, RT to accelerate, Y for camera and Start for pause.')}</p>
  <p>${T('Vise les chevrons jaunes pour le turbo. Garde ta vitesse sur les rampes bleues. Derrière une voiture, profite de son aspiration avant de déboîter.','Hit gold arrows to boost and take blue ramps at speed. Slipstream behind a car before you pull out to pass.')}</p>
  <p>${T('Après la course, ouvre le ralenti et choisis Analyse. La ligne montre le trajet enregistré. Elle devient jaune pendant le turbo et rouge au freinage. Change de pilote en bas à droite pour suivre un adversaire.','After finishing, open the replay and choose Analysis. The recorded line turns gold during boosts and red under braking. Switch drivers at the bottom right to follow a rival.')}</p>
- <p>${T('Le mode Chrono est celui des records du club et des défis. Les coupes et les courses gardent un classement local.','Time Trial counts towards club records and challenges. Cups and races keep local standings.')}</p></div>`,
+ <p>${T('En Chrono, touche le fantôme pour choisir Club, Perso ou Désactivé. En mode Club, le meilleur trajet vérifié de chaque piste est partagé sans nom. Les courses et les coupes gardent un classement local.','In Time Trial, tap the ghost to choose Club, Mine or Off. With Club on, the fastest verified line on each track is shared anonymously. Cups and races keep local standings.')}</p></div>`,
  primary('back',T('Compris','Got it'),'check'),'vx-reference','back',en)
 }
 export function credits(g){
@@ -266,7 +284,7 @@ export function finished(g){
  if(series&&a.over)title=a.cupPlace===1?T('Coupe gagnée','Cup victory'):T('Coupe · ','Cup · ')+place(a.cupPlace,en)
  const best=a.best&&!h.duel?T('Record personnel','Personal best'):changed?(changed<0?'−':'+')+abs(changed).toFixed(3)+' s':''
  let result=pack.race?board(a.results,en,false,true,pack.lesson):`<p class="vx-eyebrow">${r.medal>=0?medals[r.medal][en]+' &nbsp; ':''}${r.score.toLocaleString(en?'en-US':'fr-FR')} pts</p>
- <div class="vx-stats"><span>${r.pads} turbos</span><span>${r.falls} ${T('sorties','falls')}</span></div>`
+ <div class="vx-stats"><span>${r.pads} turbos</span><span>${r.falls} ${T('sorties','falls')}</span></div>${clubResult(a,r,en)}`
  if(series)result=`<div class="vx-modes">${tab('table/0',T('Manche','Round')+' '+a.stage,!g.league)}${tab('table/1',T('Classement','Standings'),g.league)}</div>${g.league?board(a.board,en,true):result}`
  const action=h.duel?'retry':series&&a.over?'lobby':'next'
  const label=h.duel?T('Rejouer','Retry'):series&&a.over?T('Garage','Garage'):series?T('Manche suivante','Next round'):T('Piste suivante','Next track')

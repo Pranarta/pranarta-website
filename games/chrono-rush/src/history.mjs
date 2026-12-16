@@ -1,4 +1,5 @@
 import {route,layouts,valid,medal,STEP} from './course.mjs'
+import {ClubLine} from './clubline.mjs'
 import {lesson,readLog} from './lesson.mjs'
 import {makePack,paceOrder,cupPoints} from './pack.mjs'
 const {abs,min,max,floor,round}=Math
@@ -60,6 +61,8 @@ export class History{
   if(this.duel)this.opts.mode='time'
   this.current=this.duel?this.duel%3:integer(data.current,0,layouts.length-1,0)
   this.ghost=!this.duel&&data.ghost!==false
+  this.club=!this.duel&&typeof api.ghosts==='function'?new ClubLine(api.ghosts):null
+  this.shared=info.shared!==false
   this.records=layouts.map((_,i)=>valid(data.records?.[i],route(i))?data.records[i]:null)
   this.lessons=layouts.map((_,i)=>lesson(info.lessons?.[i],route(i)))
   this.ranks=safeRows(info.ranks)
@@ -77,6 +80,14 @@ export class History{
   const key=this.checkpoint
   this.slots=this.slots.filter(r=>r!==key)
   if(value)this.slots.push(value)
+ }
+ get sharing(){return !!this.club&&this.single&&this.shared&&this.ghost}
+ get clubEntry(){return this.sharing?this.club.state(this.current):null}
+ get target(){return this.ghost?(this.clubEntry?.line||this.best):null}
+ switchGhost(){
+  if(!this.ghost){this.ghost=true;this.shared=true}
+  else if(this.sharing)this.shared=false
+  else this.ghost=false
  }
  get best(){return this.records[this.current]}
  get tape(){return this.lessons[this.current]}
@@ -97,7 +108,7 @@ export class History{
   if(this.duel)return
   try{
    this.api.save({v:1,current:this.current,records:this.records,ghost:this.ghost,tour:{
-    lessons:this.lessons,attempt:this.attempt,options:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
+    shared:this.shared,lessons:this.lessons,attempt:this.attempt,options:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
    }})
    this.failed=!!this.api.temporary
   }catch{this.failed=true}
@@ -112,7 +123,7 @@ export class History{
   return this.build(seed)
  }
  build(seed,roster=null,tape=this.learner){
-  return makePack(this.t,{...this.opts,roster,lesson:tape,seed:seed??(31415+this.t.index*607),ghost:this.ghost?this.best:null})
+  return makePack(this.t,{...this.opts,roster,lesson:tape,seed:seed??(31415+this.t.index*607),proveRun:this.sharing,ghost:this.target})
  }
  store(pack){
   if(!pack||!pack.race||pack.player.done||pack.player.clock<.3||this.duel)return

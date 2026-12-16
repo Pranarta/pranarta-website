@@ -10,6 +10,12 @@ Les douze parcours sont répartis entre les Alpes, le canyon, la baie et la cald
 - **Coupe** additionne les points de trois manches d’une même région. Une victoire vaut 15 points, puis viennent 11, 8, 6, 4 et 2 points. Les égalités sont départagées par le nombre de victoires puis par le temps total.
 - **Chrono** conserve les performances communes, les médailles, les records et les fantômes de la version précédente. C’est le mode utilisé pour le classement du club. Les défis du portail conservent leurs trois tracés d’origine et leur variante miroir.
 
+### Le fantôme du club
+
+Sur le portail, choisis **Chrono** et touche le fantôme sous **Départ** pour passer de **Club** à **Perso**, puis à **Désactivé**. Le premier chrono vérifié d’une piste ouvre son tableau. Seul un temps strictement plus court le remplace. Le service rejoue la direction, le freinage et les reprises aux portes à 120 Hz. Le trajet et les temps du vainqueur sont affichés sans nom. Le service du portail, distinct de ces sources, est requis pour le partage. Les défis privés et le fichier autonome restent indépendants du fantôme du club.
+
+En cas de déconnexion ou de course trop longue pour être vérifiée, le record personnel reste disponible localement si le navigateur autorise le stockage. La vérification accepte un enregistrement de moins de trois minutes tenant dans 3 850 caractères. Une session hors connexion ne publie aucun trajet au retour du réseau.
+
 L’accélération est automatique par défaut. Passe sur les chevrons jaunes pour prendre un turbo. Garde assez de vitesse pour franchir les tremplins bleus. Reste derrière une voiture pour profiter de l’aspiration, puis décale-toi avant de doubler.
 
 | Action | Clavier |
