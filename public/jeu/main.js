@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=207'
+import {catalog,ico} from './data.js?v=208'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest} from './club.js?v=207'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 // Old bookmarks and shared links keep their query and game fragment.
@@ -23,7 +23,7 @@ const themeKey='jeux:family:appearance:v1'
 let theme=Object.hasOwn(themes,storage[themeKey])?storage[themeKey]:'light'
 const play=t('Jouer','Play'),sign=t('Se connecter','Sign in'),ch=t('Défis','Challenges'),start=t('Défier','Challenge'),favs=t('Favoris','Favorites')
 const num=n=>(+n).toLocaleString(lang)
-const pic=id=>'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
+const pic=id=>id==='emporium'?'/jeu/art/studio/belvedere.webp':'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
 let q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
 const route=()=>location.hash.slice(1).split('/')
@@ -425,7 +425,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:205})
+ const params=new URLSearchParams({slot,lang,v:208})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -438,7 +438,11 @@ async function war(el,match,coop,token){
  }else record('emporium',null,e.data.kills)
  }}
  window.addEventListener('message',receive)
- return ()=>{window.removeEventListener('message',receive);iframe.remove()}
+ return ()=>{
+   window.removeEventListener('message',receive)
+   if(!coop)iframe.contentWindow?.emporiumSaves?.checkpoint()
+   iframe.remove()
+ }
 }
 let guestMix=null
 async function gamePage(id,param,token){

@@ -13,6 +13,9 @@ Full license texts are included in assets/fonts. Fonts downloaded on 2026-10-04.
 La Traque · 0.15.2
 The dawn panorama, terrain illustrations, character sprites and skill emblems were created for War of Emporium with OpenAI image generation. The game combines them with original procedural environments, visual effects and eight synthesized sound cues.
 
+La cloche des marées · 0.16
+The cover, travelers, coastal landmarks, fox, painted world map and eight chapter plates were created for this game with OpenAI image generation. Original scores for the coast and the castle, and the bell notes, use additive synthesis.
+
 Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
