@@ -19,8 +19,9 @@ export function songRequest(op,fields={}){
   if(who!==me||op!=='songs'&&!token)throw Error('login')
   const obj={op}
   if(op==='publishSong'){
-   const {bpm,scale,beat,tracks}=fields.song
-   obj.song={bpm,scale,beat,tracks:tracks.map(notes=>notes.map(n=>n.toString(36).padStart(4,'0')).join(''))}
+   const {bpm,scale,beat,tracks,bars}=fields.song
+   const width=bars?5:4
+   obj.song={bpm,scale,beat,bars,tracks:tracks.map(notes=>notes.map(n=>n.toString(36).padStart(width,'0')).join(''))}
   }else if(fields.id)obj.id=fields.id
   try{
    const data=await exchange(obj)

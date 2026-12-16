@@ -1,6 +1,6 @@
-import {normalize,grid as patternGrid,hit,toggle,events,mixdown,wave} from './handpan-loops.js?v=203';
+import {normalize,grid as patternGrid,hit,toggle,events,mixdown,wave,loopBars} from './handpan-loops.js?v=207';
 import {instrument as voiceSample,drum,rhythm,loadAcoustic} from './handpan-sounds.js?v=206';
-import {gallery} from './handpan-gallery.js?v=206';
+import {gallery} from './handpan-gallery.js?v=207';
 
 const KEYS = 'ASDFGHJKL';
 const SCALES = [
@@ -16,6 +16,7 @@ const PADS = Array.from(KEYS, (_, i) => {
   return i ? [Math.sin(angle)*.672, Math.cos(angle)*.672, -angle] : [0,0,0];
 });
 const EMPTY = () => Array(16).fill(0);
+const LENGTHS=[1,2,4,8], BAR=32768, STEPS_PER_BAR=8;
 const SAMPLE_RATE = 44100;
 const TAU = Math.PI*2;
 const clamp = (x, a, b) => Math.min(b,Math.max(a,x));
@@ -354,7 +355,6 @@ const STYLE=`
  .panmusic .pm-grid-head{display:block}
  .panmusic .pm-notes{grid-template-columns:32px repeat(8,1fr);gap:5px}
  .panmusic .pm-step.pm-step{height:30px}
- .panmusic .pm-notes[data-page="0"] [data-measure="1"], .panmusic .pm-notes[data-page="1"] [data-measure="0"]{display:none}
  .panmusic :is(.pm-tabs button,.pm-btn){font-size:.88rem;gap:4px}
  .panmusic .pm-btn{padding:10px 8px}
  .panmusic .pm-action{padding:10px}
@@ -383,8 +383,6 @@ const STYLE=`
 .stage.is-full .panmusic .pm-step{height:clamp(22px,calc((var(--game-h) - 437px)/9),36px)}
 .stage.is-full .panmusic .pm-controls select{font-size:16px}
 .stage.is-full .panmusic .pm-notes.pm-paged{grid-template-columns:34px repeat(8,minmax(0,1fr))}
-.stage.is-full .panmusic .pm-notes.pm-paged[data-page="0"] [data-measure="1"],
-.stage.is-full .panmusic .pm-notes.pm-paged[data-page="1"] [data-measure="0"]{display:none}
 .stage.is-full .panmusic .pm-board:has(.pm-paged) .pm-grid-head{display:block}
 .stage.is-full .panmusic.pm-portable{
   grid-template-areas:'modes' 'drum' 'editor';grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
@@ -602,6 +600,44 @@ const STYLE=`
 @media(orientation:landscape) and (max-height:300px),(orientation:portrait) and (max-height:670px){
  .stage.is-full .panmusic.pm-pattern .pm-stripRow{display:none}
 }
+.panmusic .pm-mixer .pm-stripRow{container-type:normal;grid-template-columns:1.04fr 1fr 1fr 40px;gap:6px}
+.panmusic .pm-size{position:relative;background:#e1f1ec;color:#10534e;border-radius:22px;
+ display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:700;white-space:nowrap;min-width:0}
+.panmusic .pm-size svg{width:16px;height:16px}
+.panmusic .pm-size:after{content:'';height:5px;width:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);margin:0 2px}
+.panmusic .pm-size:focus-within{outline:3px solid #007b9f;outline-offset:2px}
+.panmusic .pm-length{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.panmusic .pm-size .pm-brief{display:none}
+.panmusic .pm-layer small{display:inline-grid;place-items:center;margin-left:4px;
+ font-size:12px;line-height:1;width:16px;height:16px;vertical-align:1px;
+ border-radius:50%;background:#dfebe6;color:#124c45;font-variant-numeric:tabular-nums}
+.panmusic .pm-layer[aria-pressed=true] small{background:var(--lit);color:#082c2b}
+.panmusic .pm-layer .pm-strip{overflow:hidden}
+.panmusic .pm-mixer{container-type:inline-size}
+@container (max-width:467px){
+ .panmusic .pm-size .pm-brief{display:block}
+ .panmusic .pm-size .pm-long{display:none}
+ .panmusic .pm-mixer .pm-stripRow{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr) minmax(0,1fr) 36px;gap:4px}
+ .panmusic .pm-mixer .pm-beat{font-size:13px;padding:0 16px 0 7px;background-position:right 3px center}
+ .panmusic .pm-mixer .pm-snap button{font-size:13px}
+ .panmusic .pm-mixer .pm-size{font-size:13px;gap:3px}
+}
+@container (max-width:339px){
+ .panmusic .pm-size svg{display:none}
+ .panmusic .pm-mixer .pm-stripRow{grid-template-columns:minmax(0,1.04fr) minmax(0,.80fr) minmax(0,1fr) 32px;gap:3px}
+ .panmusic .pm-mixer .pm-silence{width:32px}
+ .panmusic .pm-layer small{display:none}
+ .panmusic .pm-mixer .pm-beat{padding-left:4px}
+}
+.panmusic .pm-notes.pm-single{grid-template-columns:32px repeat(8,minmax(0,1fr))}
+.panmusic .pm-grid-head,.stage.is-full .panmusic .pm-board:has(.pm-paged) .pm-grid-head{display:block;margin-bottom:6px}
+.panmusic .pm-pages{padding:3px;gap:3px}
+.panmusic .pm-pages button{padding:6px 1px;flex:1;min-width:0;font-size:14px;border-radius:20px;position:relative}
+.panmusic .pm-pages button.pm-live:before{content:'';display:block;position:absolute;bottom:2px;
+ left:30%;right:30%;height:3px;border-radius:3px;background:#ff9859}
+.panmusic .pm-pages button.pm-written:not([aria-pressed=true]){background:#c9e6da;color:#1c5144}
+.stage.is-full .panmusic.pm-pattern .pm-board:has(.pm-grid-head[hidden]){grid-template-rows:minmax(0,1fr)}
+.stage.is-full .panmusic:not(.pm-portable) .pm-board:has(.pm-grid-head:not([hidden])) .pm-step{height:clamp(15px,calc((var(--game-h) - 558px)/9),34px)}
 @media(orientation:portrait) and (max-height:610px){
  .stage.is-full .panmusic.pm-pattern .pm-controls{display:none}
  .stage.is-full .panmusic.pm-pattern .pm-board{padding-block:3px;margin:2px 0}
@@ -619,6 +655,8 @@ export function mount(root,api) {
   if(!personal&&saved)api.save(saved);
   const state={...normalize(saved),volume:Number.isInteger(saved?.volume)?clamp(saved.volume,0,100):76,
     snap:saved?.snap??Boolean(saved?.pattern),muted:[0,1,2,3].map(i=>!!saved?.muted?.[i])};
+  state.bars??=[2,2,2,2];
+  const barName=n=>n+t(n===1?' mesure':' mesures',n===1?' bar':' bars');
   let part=[0,1,2,3].includes(saved?.part)?saved.part:0;
   const labels=['Handpan','Piano',t('Violon','Violin'),t('Flûte','Flute')];
   const colors=['#10746c','#674cbc','#be5c22','#1364ad'];
@@ -662,13 +700,17 @@ export function mount(root,api) {
       </div>
       <div class="pm-mixer">
         <div class="pm-layers" role="group" aria-label="${t('Pistes','Tracks')}">
-          ${labels.map((v,i)=>`<button type="button" class="pm-layer" style="--tone:${colors[i]};--lit:${lit[i]}" data-track="${i}"><b>${v}</b><span aria-hidden="true" class="pm-strip"></span></button>`).join('')}
+          ${labels.map((v,i)=>`<button type="button" class="pm-layer" style="--tone:${colors[i]};--lit:${lit[i]}" data-track="${i}"><b>${v}<small></small></b><span aria-hidden="true" class="pm-strip"></span></button>`).join('')}
         </div>
         <div class="pm-stripRow">
           <div class="pm-snap" role="group" aria-label="${t('Quantification','Quantization')}">
             ${btn('free',t('Libre','Free'),'', '',t('Garder le rythme joué','Keep your timing'))}
             ${btn('snap',t('Calé','Snap'),'', '',t('Caler les nouvelles notes sur la grille','Snap new notes to grid'))}
           </div>
+          <label class="pm-size">
+            ${icon('loop')}<span class="pm-long" aria-hidden="true"></span><span class="pm-brief" aria-hidden="true"></span>
+            <select class="pm-length">${LENGTHS.map(n=>`<option value="${n}">${barName(n)}</option>`).join('')}</select>
+          </label>
           <select class="pm-beat" aria-label="${t('Rythme électro','Drum beat')}">
             ${[t('Sans beat','No beat'),'House','Breakbeat','Garage'].map((v,i)=>`<option value="${i}">${v}</option>`).join('')}
           </select>
@@ -676,8 +718,8 @@ export function mount(root,api) {
         </div>
       </div>
       <div class="pm-board">
-        <div class="pm-grid-head"><div class="pm-pages">${[1,2].map(n=>btn('page'+n,t('Mesure ','Bar ')+n)).join('')}</div></div>
-        <div class="pm-notes" role="group" aria-label="${t('Séquence de 16 croches','16-step sequence')}">
+        <div class="pm-grid-head"><div class="pm-pages" role="group" aria-label="${t('Mesures','Bars')}">${Array.from({length:8},(_,n)=>btn('page'+(n+1),n+1,'','',t('Mesure ','Bar ')+(n+1))).join('')}</div></div>
+        <div class="pm-notes" role="group">
           <span></span>
           ${EMPTY().map((_,step)=>`<span class="pm-count" data-measure="${step>>3}">${step%2?'·':1+step/2}</span>`).join('')}
           ${Array.from(KEYS,(_,i)=>`<span class="pm-note"></span>${EMPTY().map((_,pos)=>`<button type="button" class="pm-step" data-measure="${pos>>3}" data-key="${8-i}" data-pos="${pos}" tabindex="-1"></button>`).join('')}`).join('')}
@@ -707,6 +749,7 @@ export function mount(root,api) {
   const array=selector=>Array.from(mountNode.querySelectorAll(selector));
   const buttons=Object.fromEntries(array('[data-cmd]').map(el=>[el.dataset.cmd,el]));
   const pads=array('.pm-pad'), grid=$('.pm-notes'), columns=array('.pm-count');
+  const layers=array('.pm-layer'),pages=array('.pm-pages button'),lengthControl=$('.pm-length');
   const cells=array('.pm-step'); const steps=EMPTY().map(()=>Array(9));
   cells.forEach(el=>steps[el.dataset.pos][el.dataset.key]=el);
   const instrument=$('.pm-steel'), tempo=$('.pm-tempo input'), volume=$('.pm-level'), scale=$('select');
@@ -714,13 +757,15 @@ export function mount(root,api) {
   const on=(el,event,handler,options={})=>el.addEventListener(event,handler,{...options,signal:controller.signal});
   const pressed=(el,val)=>el.setAttribute('aria-pressed',String(val));
   const report=msg=>{$('.pm-error').hidden=!msg;$('.pm-error').textContent=msg};
-  const save=()=>api.save({...state,part,tracks:state.tracks.map(row=>row.slice()),muted:state.muted.slice()});
+  const save=()=>api.save({...state,part,tracks:state.tracks.map(row=>row.slice()),bars:state.bars.slice(),muted:state.muted.slice()});
   const occupied=()=>state.beat||state.tracks.some(row=>row.length);
-  const hasAudio=()=>state.beat||state.tracks.some((row,i)=>row.length&&!state.muted[i]);
+  const activeTrack=i=>state.tracks[i].filter(n=>n<state.bars[i]*BAR*9);
+  const hasAudio=()=>timeline.length>0;
   const history=[];
   let disposed=false, mode='studio', previousVolume=state.volume||76, page=0;
   let playing=false, recording=false, frame=0, interval=0;
-  let anchor=0,period=0,until=0,currentStep=-1,timeline=[];
+  let anchor=0,barTime=0,until=0,currentStep=-1,timeline=[],totalBars=2;
+  const lastPage=[0,0,0,0];
   let context=null, master=null, clickSound=null;
   const cache=new Map(), voices=new Set(), scheduled=[];
   const loading=new Map();
@@ -844,27 +889,69 @@ export function mount(root,api) {
       pad.setAttribute('aria-label',sayNote(key)+' · '+KEYS[key]);
     });
     array('.pm-note').forEach((el,i)=>el.innerHTML=note(8-i)+'<sup>'+octave(8-i)+'</sup>');
-    cells.forEach(el=>el.setAttribute('aria-label',sayNote(+el.dataset.key)+t(', pas ',', step ')+(+el.dataset.pos+1)));
+    paintGrid();
   }
   function setPage(n){
-    page=n;
-    grid.dataset.page=n;
-    pressed(buttons.page1,n===0);pressed(buttons.page2,n===1);
-    const prev=grid.querySelector('[tabindex="0"]');
-    if(prev)prev.tabIndex=-1;
-    steps[paged() ? 8*n : 0][8].tabIndex=0;
+    const bars=state.bars[part], span=paged()||bars===1 ? 1 : 2;
+    page=Math.floor(clamp(n,0,bars-1)/span)*span;
+    lastPage[part]=page;
+    grid.dataset.page=page;
+    grid.classList.toggle('pm-single',span===1);
+    grid.setAttribute('aria-label',labels[part]+' · '+barName(bars));
+    $('.pm-grid-head').hidden=bars<=span;
+    pages.forEach((b,i)=>{
+      b.hidden=i>=bars;
+      b.textContent=(bars<=2?t('Mesure ','Bar '):'')+(i+1);
+      pressed(b,i>=page&&i<page+span);
+    });
+    steps.forEach((col,i)=>{
+      const pos=page*8+i,hidden=i>=8*span;
+      columns[i].hidden=hidden;
+      columns[i].dataset.measure=pos>>3;
+      columns[i].textContent=pos%2?'·':1+pos%8/2;
+      col.forEach((el,k)=>{
+        el.hidden=hidden;el.tabIndex=-1;
+        el.dataset.pos=pos;
+        el.dataset.measure=pos>>3;
+        el.setAttribute('aria-label',sayNote(k)+t(', mesure ',', bar ')+(1+(pos>>3))+t(', pas ',', step ')+(1+pos%8));
+      });
+    });
+    steps[0][8].tabIndex=0;
+    paintGrid();
+    showCursor(currentStep);
+  }
+  function paintGrid(){
+    const bars=state.bars[part],row=activeTrack(part),masks=patternGrid(row,bars);
+    const first=page*8;
+    pages.forEach((b,i)=>b.classList.toggle('pm-written',masks.slice(i*8,i*8+8).some(Boolean)));
+    steps.forEach((col,i)=>col.forEach((el,k)=>{
+      pressed(el,Boolean(masks[first+i] & (1<<k)));
+      el.style.removeProperty('--offset');
+    }));
+    for(const n of row){
+      const offset=Math.floor(n/9)/4096;
+      const col=steps[Math.round(offset)%masks.length-first];
+      if(col)col[n%9].style.setProperty('--offset',(50+68*(offset-Math.round(offset)))+'%');
+    }
+  }
+  function showCursor(step){
+    pages.forEach((b,i)=>b.classList.toggle('pm-live',step>=0&&i===(step>>3)));
+    columns.forEach((el,i)=>{
+      const on=step===page*8+i;
+      if(on===el.classList.contains('pm-on'))return;
+      el.classList.toggle('pm-on',on);
+      steps[i].forEach(cell=>cell.classList.toggle('pm-on',on));
+    });
   }
   function setPosition(step){
     if(step===currentStep)return;
-    for(const n of [currentStep,step]){
-      if(n<0)continue;
-      columns[n].classList.toggle('pm-on',n===step);
-      steps[n].forEach(el=>el.classList.toggle('pm-on',n===step));
-    }
     currentStep=step;
+    if(recording&&step>=0&&(step<page*8||step>=(page+(paged()?1:2))*8))setPage(step>>3);
+    else showCursor(step);
   }
   function renderStudio(){
     const any=occupied(), audible=hasAudio(), layer=state.tracks[part];
+    const parked=layer.length-activeTrack(part).length;
     buttons.play.disabled=!audible&&!playing;
     buttons.play.innerHTML=playing ? icon('stop')+'Stop' : icon('play')+t('Lecture','Play');
     buttons.rec.innerHTML=recording ? icon('stop')+t('Terminer','Done') : icon('rec')+t('Enregistrer','Record');
@@ -884,62 +971,70 @@ export function mount(root,api) {
       (layer.length>=144?t('Piste pleine. Change d’instrument.','Track full. Choose another instrument.'):
       state.snap?t('Tes nouvelles notes se calent sur la grille.','New notes snap to the grid.'):t('Libre · Tes frappes gardent leur rythme.','Free · Keep the exact timing of your taps.')) :
       t('Joue une première note pour lancer la boucle.','Play the first note to start the loop.') :
+      parked?t('Notes hors boucle · '+parked+'. Allonge la boucle pour les retrouver.',parked+' notes outside the loop. Extend it to hear them again.'):
       state.muted[part]?t('Piste muette. Touche son haut-parleur pour la réactiver.','Track muted. Tap its speaker to unmute.') :
       playing?t('Change d’instrument et enregistre par-dessus.','Pick another instrument and record over the loop.') :
       any&&api.music?t('Touche Publier pour réécouter ton mix avant de le partager.','Tap Publish to review your mix before sharing.'):
       any?t('Ajoute une piste ou enregistre ton mix en WAV.','Layer another track or save your mix as WAV.'):
-      t('Enregistre une piste sur deux mesures, puis choisis un autre instrument.','Record two bars, then choose another instrument.');
+      t('Choisis la durée de la boucle, puis touche Enregistrer.','Choose the loop length, then tap Record.');
   }
   function drawPattern(){
     instrument.dataset.voice=mode==='game'?0:part;
-    mountNode.querySelectorAll('.pm-layer').forEach((el,i)=>{
+    const bars=state.bars[part];
+    lengthControl.value=bars;
+    lengthControl.setAttribute('aria-label',t('Longueur de boucle','Loop length')+' · '+labels[part]);
+    $('.pm-size').title=labels[part]+' · '+barName(bars);
+    $('.pm-long').textContent=barName(bars);
+    $('.pm-brief').textContent=en?barName(bars):bars+' mes.';
+    layers.forEach((el,i)=>{
+      const length=state.bars[i],notes=activeTrack(i);
+      el.querySelector('small').textContent=length;
+      el.querySelector('small').hidden=state.bars.every(n=>n===2);
       const row=state.tracks[i];
       pressed(el,i===part);
       el.classList.toggle('silent',state.muted[i]);
-      el.setAttribute('aria-label',labels[i]+' · '+row.length+' notes'+(state.muted[i]?t(' · muette',' · muted'):''));
-      if(el.track===row)return;
+      el.setAttribute('aria-label',labels[i]+' · '+barName(length)+' · '+notes.length+' notes'+(state.muted[i]?t(' · muette',' · muted'):''));
+      if(el.track===row&&el.bars===length)return;
+      el.bars=length;
       el.track=row;
       const strip=el.querySelector('.pm-strip');
       strip.replaceChildren();
-      for(const n of row){
+      for(const n of notes){
         const dot=document.createElement('i');
-        dot.style.left=(Math.floor(n/9)/65536*97)+'%';
+        dot.style.left=(Math.floor(n/9)/(BAR*length)*97)+'%';
         dot.style.bottom=((n%9)*.75)+'px';
         strip.append(dot);
       }
     });
-    const row=state.tracks[part], masks=patternGrid(row);
-    steps.forEach((column,pos)=>column.forEach((el,k)=>pressed(el,Boolean(masks[pos] & (1<<k)))));
-    for(const n of row){
-      const offset=Math.floor(n/9)/4096;
-      steps[Math.round(offset)%16][n%9].style.setProperty('--offset',(50+68*(offset-Math.round(offset)))+'%');
-    }
+    paintGrid();
+    totalBars=loopBars(state,state.muted);
     timeline=events(state,rhythm,state.muted);renderStudio();
   }
   function commit(row,undo=false){
     if(!undo){
-      history.push([part,state.tracks[part]]);
+      history.push([part,state.tracks[part],state.bars[part],page]);
       if(history.length>128)history.shift();
     }
     state.tracks[part]=row;drawPattern();save();
   }
   function edit(pos,key){
-    const row=toggle(state.tracks[part],pos,key);
+    const row=toggle(state.tracks[part],pos,key,state.bars[part]);
     if(row.length>state.tracks[part].length){light(key);if(audio())tone(key)}
     commit(row);
   }
   function mix(){
     if(!hasAudio())return null;
     const out=normalize(state);
-    out.tracks=out.tracks.map((row,i)=>state.muted[i]?[]:row);
+    out.tracks=out.tracks.map((_,i)=>state.muted[i]?[]:activeTrack(i));
+    if(out.bars.every(n=>n===2))delete out.bars;
     return out;
   }
-  const fraction=time=>Math.max(0,(time-anchor)/period)%1;
+  const clockBars=time=>Math.max(0,(time-anchor)/barTime);
   function updateCursor(){
     if(!playing)return;
-    const now=context.currentTime, pos=fraction(now);
-    setPosition(Math.floor(pos*16));
-    $('.pm-layers').style.setProperty('--now',pos*100+'%');
+    const now=context.currentTime, bars=clockBars(now);
+    setPosition(Math.floor((bars%state.bars[part])*8));
+    layers.forEach((el,i)=>el.style.setProperty('--now',(bars/state.bars[i]%1)*100+'%'));
     while(scheduled.length&&scheduled[0].time<=now+.006){
       const {time,key,track}=scheduled.shift();
       if(track===part&&now-time<.15)light(key);
@@ -950,18 +1045,18 @@ export function mount(root,api) {
   // not be close to a grid line. A new strike is monitored immediately.
   function schedule(){
     if(!playing)return;
-    const now=context.currentTime,start=Math.max(until,now-.03),end=now+.085;
+    const period=totalBars*barTime,now=context.currentTime,start=Math.max(until,now-.03),end=now+.085;
     if(end<=start)return;
     for(let i=Math.max(0,Math.floor((start-anchor)/period));anchor+i*period<end;i++){
       const origin=anchor+i*period;
       for(const [phase,track,key,gain] of timeline){
-        const time=origin+phase/65536*period;
+        const time=origin+phase/BAR*barTime;
         if(time<start||time>=end)continue;
         tone(key,time,'loop'+track,gain,track);
         if(track!==4)scheduled.push({time,key,track});
       }
-      if(recording&&state.snap)for(let beat=0;beat<8;beat++){
-        const at=origin+beat/8*period;
+      if(recording&&state.snap)for(let beat=0;beat<totalBars*4;beat++){
+        const at=origin+beat/4*barTime;
         if(at>=start&&at<end)tick(at,beat%4===0);
       }
     }
@@ -973,7 +1068,7 @@ export function mount(root,api) {
   function begin(){
     if(playing||!audio())return;
     prepare(timeline,state.scale);
-    period=480/state.bpm;
+    barTime=240/state.bpm;
     playing=true;anchor=until=context.currentTime+.012;
     schedule();updateCursor();interval=setInterval(schedule,22);
     renderStudio();
@@ -981,7 +1076,7 @@ export function mount(root,api) {
   function stop(){
     playing=recording=false;
     cancelAnimationFrame(frame);clearInterval(interval);
-    scheduled.length=0;setPosition(-1);$('.pm-layers').style.removeProperty('--now');
+    scheduled.length=0;setPosition(-1);layers.forEach(el=>el.style.removeProperty('--now'));
     for(const v of voices)if(v.category!=='music')fade(v);
     renderStudio();
   }
@@ -990,10 +1085,10 @@ export function mount(root,api) {
     const wrong=mode==='game'&&key!==game.sequence[game.index];
     if(audio()){
       if(recording&&!playing)begin();
-      const phase=recording?fraction(context.currentTime)*65536:0;
+      const phase=recording?(clockBars(context.currentTime)%state.bars[part])*BAR:0;
       tone(key);
       if(recording){
-        const prev=state.tracks[part],row=hit(prev,phase,key,state.snap);
+        const prev=state.tracks[part],row=hit(prev,phase,key,state.snap,state.bars[part]);
         if(row.length!==prev.length){state.muted[part]=false;commit(row)}
       }
     }
@@ -1152,12 +1247,12 @@ export function mount(root,api) {
     carry=null;
   }
   function select(index){
-    part=index;drawPattern();save();
+    part=index;setPage(lastPage[part]);drawPattern();save();
   }
   function command(name){
+    if(name.startsWith('page')){setPage(Number(name.slice(4))-1);return}
     switch(name){
       case 'studio':case 'game':case 'pattern':switchMode(name);break;
-      case 'page1':case 'page2':setPage(name==='page1'?0:1);break;
       case 'volume':
         state.volume=state.volume?0:previousVolume;
         reflectVolume();save();break;
@@ -1173,13 +1268,15 @@ export function mount(root,api) {
         stop();state.muted[part]=false;
         commit(normalize({pattern:[17,0,2,16,128,64,16,0,9,0,2,8,64,16,8,2]}).tracks[0]);begin();break;
       case 'undo':if(history.length){
-        const [index,row]=history.pop();part=index;commit(row,true);if(!hasAudio())stop();
+        const [index,row,bars,prevPage]=history.pop();
+        part=index;state.bars[index]=bars;setPage(prevPage);commit(row,true);
+        if(!hasAudio())stop();else reschedule();
       }break;
       case 'clear':
         for(const v of voices)if(v.category==='loop'+part)fade(v);
         commit([]);if(!hasAudio())stop();break;
       case 'export':exportFile();break;
-      case 'play':if(playing)stop();else if(occupied())begin();break;
+      case 'play':if(playing)stop();else if(hasAudio())begin();break;
       case 'rec':
         if(!recording&&!audio())return;
         if(!recording&&editing)switchMode('studio');
@@ -1223,7 +1320,7 @@ export function mount(root,api) {
     else if(button.dataset.cmd)command(button.dataset.cmd);
     else if(button.dataset.pos!=null) {
       edit(+button.dataset.pos,+button.dataset.key);
-      if(!occupied()&&!recording)stop();
+      if(!hasAudio()&&!recording)stop();
     } else if(button.dataset.pad!=null&&e.detail===0)strike(+button.dataset.pad);
   });
   on(scale,'change',()=>{
@@ -1240,13 +1337,27 @@ export function mount(root,api) {
     if(state.beat&&!playing)begin();
     if(!hasAudio()&&!recording)stop();
   });
+  function reschedule(){
+    if(!playing)return;
+    const now=context.currentTime;
+    for(const v of voices)if(v.when>now)fade(v);
+    scheduled.length=0;until=now+.001;schedule();
+  }
+  on(lengthControl,'change',()=>{
+    const bars=Number(lengthControl.value);
+    if(!LENGTHS.includes(bars)||bars===state.bars[part])return;
+    history.push([part,state.tracks[part],state.bars[part],page]);
+    if(history.length>128)history.shift();
+    state.bars[part]=bars;
+    setPage(page);drawPattern();save();
+    if(!hasAudio()&&!recording)stop();else reschedule();
+  });
   on(tempo,'input',()=>{
     state.bpm=+tempo.value;
     if(playing){
-      const now=context.currentTime,phase=fraction(now);
-      for(const v of voices)if(v.when>now)fade(v);
-      scheduled.length=0;period=480/state.bpm;
-      anchor=now-phase*period;until=now+.001;schedule();
+      const now=context.currentTime,bars=clockBars(now);
+      barTime=240/state.bpm;
+      anchor=now-bars*barTime;reschedule();
     }
     $('.pm-tempo output').textContent=state.bpm+' BPM';
   });
@@ -1265,9 +1376,9 @@ export function mount(root,api) {
     if(e.target.dataset.pos==null || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();e.stopPropagation();
     const k=clamp(+e.target.dataset.key+(e.key==='ArrowUp')-(e.key==='ArrowDown'),0,8);
-    const pos=clamp(+e.target.dataset.pos+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),0,15);
-    if(paged() && (pos>>3)!==page)setPage(pos>>3);
-    steps[pos][k].focus();
+    const pos=clamp(+e.target.dataset.pos+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),0,state.bars[part]*STEPS_PER_BAR-1);
+    if(pos<page*8||pos>=page*8+(paged()?8:16))setPage(pos>>3);
+    steps[pos-page*8][k].focus();
   });
   on(window,'keydown',e=>{
     if(e.isComposing||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!mountNode.isConnected)return;
@@ -1301,4 +1412,3 @@ export function mount(root,api) {
     cache.clear();mountNode.remove();
   };
 }
-

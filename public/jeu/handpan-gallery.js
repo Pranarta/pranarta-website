@@ -1,3 +1,4 @@
+import {barsFor,loopBars} from './handpan-loops.js?v=207'
 // Modal stays under the game root when the stage enters fullscreen.
 const style = `
 dialog.hp-gallery {
@@ -177,28 +178,34 @@ function button(label,action,cls='',symbol='',iconOnly=false){
 // Keep just the musical events, never the editor state or any other metadata.
 function composition(value){
   if(!value)return null
-  const {bpm,scale,beat,tracks}=value
+  const {bpm,scale,beat,tracks,bars}=value
+  if(bars!==undefined&&(!Array.isArray(bars)||bars.length!==4||!bars.every(n=>[1,2,4,8].includes(n))))return null
   if(!Number.isInteger(bpm)||bpm<50||bpm>160||!Number.isInteger(scale)||scale<0||scale>4||
      !Number.isInteger(beat)||beat<0||beat>3||
-     !Array.isArray(tracks)||tracks.length!==4||!tracks.every(track=>Array.isArray(track)&&track.length<=144&&
-       track.every(note=>Number.isInteger(note)&&note>=0&&note<65536*9)))return null
+     !Array.isArray(tracks)||tracks.length!==4||!tracks.every((track,i)=>Array.isArray(track)&&track.length<=144&&
+       track.every(note=>Number.isInteger(note)&&note>=0&&note<barsFor(value,i)*32768*9)))return null
   if(!beat&&!tracks.some(track=>track.length))return null
-  return {bpm,scale,beat,tracks:tracks.map(track=>track.slice())}
+  return {bpm,scale,beat,tracks:tracks.map(track=>track.slice()),...(bars?{bars:bars.slice()}:{})}
 }
 
 // Each note in the two-bar loop has a 16-bit phase and one of nine pitches.
 // Use one SVG path per instrument, even for a dense arrangement.
 function score(song){
+  const bars=loopBars(song)
   const box=el('div','score')
   const roll=svg('svg',{viewBox:'0 0 160 36','aria-hidden':true})
   for(let i=0;i<8;i++)roll.append(svg('rect',{x:i*20,width:19,height:36,rx:2,fill:i%2?'#f4f3ef':'#eaece5'}))
   song.tracks.forEach((track,i)=>{
     if(!track.length)return
-    const d=track.map(note=>'M'+Math.round(Math.floor(note/9)*155/65536)+' '+(26-(note%9)*3)+'h4').join('')
+    const length=barsFor(song,i)
+    let d=''
+    for(let b=0;b<bars;b+=length){
+      for(const note of track)d+='M'+Math.round((b+Math.floor(note/9)/32768)*155/bars)+' '+(26-(note%9)*3)+'h4'
+    }
     roll.append(svg('path',{d,stroke:['#116b64','#d95931','#7b5298','#347bad'][i],'stroke-width':3,'stroke-linecap':'round'}))
   })
   if(song.beat)for(let i=0;i<8;i++)roll.append(svg('rect',{x:20*i+2,y:31,width:15,height:3,rx:1,fill:'#b66b23'}))
-  box.style.setProperty('--hg-loop',(480/song.bpm)+'s')
+  box.style.setProperty('--hg-loop',(240*bars/song.bpm)+'s')
   box.append(roll)
   return box
 }
@@ -319,7 +326,7 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   function info(entry){
     const details=el('div'),line=el('div','line')
     line.append(el('bdi','',entry.author),el('span','bpm',entry.song.bpm+' BPM'))
-    const parts=voices.filter((_,i)=>entry.song.tracks[i].length)
+    const parts=voices.flatMap((voice,i)=>entry.song.tracks[i].length?[voice+(entry.song.bars?' ×'+entry.song.bars[i]:'')]:[])
     if(entry.song.beat)parts.push(beats[entry.song.beat])
     details.append(line,el('p','instruments',parts.join('\u00a0· ')))
     return details

@@ -1,6 +1,6 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=206'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest} from './club.js?v=203'
+import {catalog,ico} from './data.js?v=207'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest} from './club.js?v=207'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
 // Old bookmarks and shared links keep their query and game fragment.
 if (location.pathname==='/jeu') history.replaceState(history.state,'','/jeux'+location.search+location.hash)
@@ -478,7 +478,7 @@ async function gamePage(id,param,token){
      open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry,direct}
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(id==='handpan'?206:['kart','pomme','prisme','crash','chrono','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='handpan'?207:['kart','pomme','prisme','crash','chrono','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)
