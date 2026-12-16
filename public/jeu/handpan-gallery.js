@@ -84,6 +84,7 @@ dialog.hp-gallery::backdrop{background:#071720a6;backdrop-filter:blur(6px)}
 .hp-gallery .hg-confirm .hg-explain{margin:14px 0;color:#3b4241}
 .hp-gallery .hg-confirm .hg-actions{gap:10px;flex-wrap:wrap}
 .hp-gallery .hg-confirm .hg-entry{grid-template-columns:1fr 160px;padding:16px;margin-block:15px}
+.hp-gallery .hg-confirm .hg-audition{grid-template-columns:auto minmax(0,1fr) 30%}
 @media(max-width:600px){
   dialog.hp-gallery{border-radius:20px;max-height:calc(100dvh - 16px)}
   .hp-gallery .hg-head,.hp-gallery .hg-foot{padding:12px 14px;gap:9px}
@@ -97,6 +98,8 @@ dialog.hp-gallery::backdrop{background:#071720a6;backdrop-filter:blur(6px)}
   .hp-gallery .hg-entry .hg-actions{align-self:start}
   .hp-gallery .hg-confirm .hg-entry{grid-template-columns:1fr;gap:10px}
   .hp-gallery .hg-confirm .hg-score{grid-column:1}
+  .hp-gallery .hg-confirm .hg-audition{grid-template-columns:auto minmax(0,1fr);padding:12px}
+  .hp-gallery .hg-confirm .hg-audition .hg-score{grid-column:2;max-width:none}
   .hp-gallery .hg-line bdi{font-size:1rem}
   .hp-gallery .hg-instruments{font-size:.85rem}
   .hp-gallery .hg-foot{flex-wrap:wrap}
@@ -252,7 +255,10 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   let items=[],draft=null,playing=null,mine=false,selected='',generation=0,confirming=false,disposed=false
   const own=entry=>Boolean(author)&&entry.mine===true
   const count=()=>items.filter(own).length
-  const loginButton=()=>button(t('Connexion','Sign in'),()=>{close();login()},'main')
+  const loginButton=(direct=false)=>button(t('Connexion','Sign in'),()=>{close();login(draft,direct)},'main')
+  const shareButton=(entry,compact=false)=>button(t('Partager le lien','Share link'),()=>{
+    close();share(entry.id)
+  },compact?'':'main','share',compact)
   function notify(message='',action=null,error=false){
     note.replaceChildren()
     note.classList.toggle('hg-err',error)
@@ -288,6 +294,7 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
     footer()
   }
   function footer(){
+    if(confirming)return
     foot.replaceChildren()
     if(playing){
       const name=el('p','',t('En boucle · ','Playing · '))
@@ -329,7 +336,7 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
       return item
     }
     const actions=el('div','actions')
-    actions.append(button(t('Partager le lien','Share link'),()=>{close();share(entry.id)},'','share',true))
+    actions.append(shareButton(entry,true))
     if(own(entry))actions.append(button(t('Retirer mon mix','Remove my mix'),e=>confirmMix(entry,e.currentTarget),'remove','remove',true))
     item.append(play,info(entry),score(entry.song),actions)
     return item
@@ -371,28 +378,41 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   }
   function confirmMix(entry,trigger){
     const remove=Boolean(entry)
-    if(remove?!own(entry):!author||!draft)return
-    const snapshot=entry||{author,song:composition(draft)}
+    if(remove?!own(entry):!draft)return
+    const snapshot=entry||{author:author||t('Mon mix','My mix'),song:composition(draft)}
     const position=body.scrollTop
     stopPreview()
     confirming=true
     const box=el('div','confirm'),summary=el('article','entry')
     const heading=el('h3','',remove?t('Retirer ce mix ?','Remove this mix from the gallery?'):
-      t('Publier ce mix ?','Make this mix public?'))
+      t('Publier dans la galerie ?','Publish to the gallery?'))
     const explain=remove?t('Son lien ne fonctionnera plus. Ta composition dans le studio restera intacte.',
-      'Its link will stop working. Your studio composition will stay intact.'):
-      t('Tout le monde pourra écouter et partager ce mix sous ton pseudo. Seules les données musicales sont publiées. Le micro n’est pas utilisé.',
-        'Anyone can listen to and share this mix under your public name. Only musical data is published. The microphone is never used.')
+      'Its link will stop working. Your studio composition will stay intact.'):author?
+      t('Tout le monde pourra écouter et partager ce mix sous ton pseudo. Seules les pistes audibles seront publiées. Tu pourras retirer le mix à tout moment.',
+        'Anyone can listen to and share this mix under your public name. Only audible tracks are published. You can remove the mix at any time.'):
+      t('Connecte-toi ou crée un compte pour publier sous ton pseudo. Ton mix reste privé jusqu’à ta confirmation.',
+        'Sign in or create an account to post under your nickname. Your mix stays private until you confirm.')
+    if(!remove){
+      summary.classList.add('hg-audition')
+      const label=t('Écouter mon mix','Preview my mix')
+      const play=button(label,()=>listen(snapshot,summary,play,label),'play','play',true)
+      play.setAttribute('aria-pressed','false')
+      summary.append(play)
+    }
     summary.append(info(snapshot),score(snapshot.song))
     const actions=el('div','actions')
     const cancel=button(t('Annuler','Cancel'),()=>{
+      stopPreview()
       confirming=false
       box.remove();nav.hidden=list.hidden=foot.hidden=false
+      if(!trigger){close();return}
+      // Rebuild a playing footer if the user was listening before removal.
+      if(remove)footer()
       body.scrollTop=position
       trigger.focus({preventScroll:true})
     },'cancel')
     actions.append(cancel,remove?
-      button(t('Retirer','Remove'),()=>send('removeSong',{id:entry.id}),'danger'):
+      button(t('Retirer','Remove'),()=>send('removeSong',{id:entry.id}),'danger'):!author?loginButton(true):
       button(t('Publier','Publish'),()=>send('publishSong',{song:snapshot.song}),'main','publish'))
     box.append(heading,summary,el('p','explain',explain),actions)
     notify()
@@ -427,7 +447,7 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
       const focus=selected&&items.find(item=>item.id===selected)
       if(focus)items.unshift(items.splice(items.indexOf(focus),1)[0])
       browse()
-      if(op==='publishSong')notify(t('Ton mix est public.','Your mix is public.'))
+      if(op==='publishSong')notify(t('Ton mix est public.','Your mix is public.'),focus?shareButton(focus):null)
       else if(op==='removeSong')notify(t('Mix retiré de la galerie.','Mix removed from the gallery.'))
       else if(selected&&!focus)notify(errors.unavailable,null,true)
       if(focus)list.querySelector('.hg-play')?.focus({preventScroll:true})
@@ -442,16 +462,20 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
       next.focus({preventScroll:true})
     }
   }
-  function open(id=''){
+  function open(id='',direct=false){
     if(disposed)return
     mine=false;selected='';items=[]
     draft=composition(song())
     if(!dialog.open)dialog.showModal()
+    // Audition the exact draft before any network operation or sign-in.
+    if(direct&&draft)return confirmMix(null)
     return send('songs',id?{id}:{})
   }
   function close(){
     generation++
     stopPreview()
+    confirming=false
+    body.querySelector('.hg-confirm')?.remove()
     if(dialog.open)dialog.close()
   }
   dialog.addEventListener('cancel',e=>{

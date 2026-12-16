@@ -125,13 +125,66 @@ function sustained(f,bow,rnd){
   return out
 }
 
+// One mono recording per instrument, with a quiet tail inside each slot.
+// The banks are fetched only in the studio, not on the games homepage.
+// Recording sources and adaptations are documented in audio/credits.txt.
+const banks = {
+  1:{file:'piano',seconds:3.2,roots:[46,48,50,52,54,56,58,60,62,64,66,68,70,72]},
+  2:{file:'violin',seconds:1.8,roots:[55,57,60,64,67,69,72]}
+}
+async function decode(bank){
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),9000)
+  try{
+    const url=new URL('./audio/'+bank.file+'.mp3?v=206',import.meta.url)
+    const response=await fetch(url,{signal:controller.signal})
+    if(!response.ok)return false
+    const bytes=await response.arrayBuffer()
+    // Keep WAV and speaker playback at the same pitch on 48 kHz devices.
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext
+    const pcm=await new Offline(1,1,rate).decodeAudioData(bytes)
+    const expected=Math.round(bank.seconds*rate)*bank.roots.length
+    if(pcm.sampleRate!==rate||pcm.length<expected-512||pcm.length>expected+4096)return false
+    // Some decoders retain the MP3 encoder's leading delay.
+    bank.data=pcm.getChannelData(0).subarray(pcm.length>=expected+1105?1105:0)
+    return true
+  }catch{
+    // The local synth stays playable if offline or decoding is unavailable.
+    return false
+  }finally{clearTimeout(timeout)}
+}
+export function loadAcoustic(id){
+  const bank=banks[id]
+  if(!bank.loading)bank.loading=decode(bank).then(ok=>{
+    if(!ok)bank.loading=null
+    return ok
+  })
+  return bank.loading
+}
+function recorded(note,id){
+  const {data,seconds,roots}=banks[id]
+  const root=roots.reduce((a,b)=>Math.abs(note-a)<=Math.abs(note-b)?a:b)
+  const width=Math.round(rate*seconds),start=width*roots.indexOf(root)
+  // Keep the original key, even for the low pads below the violin's open G.
+  // The recorded middle C on the violin is about 16 cents sharp.
+  const step=2**((note-root-(id===2&&root===60 ? .16 : 0))/12)
+  const size=Math.min(width,data.length-start)-1
+  const mono=new Float32Array(Math.ceil(size/step))
+  for(let i=0;i<mono.length;i++){
+    const pos=i*step,j=Math.floor(pos),x=data[start+j]
+    mono[i]=x+(pos-j)*(data[start+j+1]-x)
+  }
+  return mono
+}
+
 // IDs 1 piano, 2 violin, 3 flute. Use the same left/right placement as
 // the circular keyboard. Keep the centre note centred on every scale.
 export function instrument(note,pad,id){
   const f=440*2**((note-69)/12),rnd=noise(3731+note*397+id*233)
-  const data=id===1 ? piano(f,pad,rnd) : sustained(f,id===2,rnd)
+  const acoustic=banks[id]?.data
+  const data=acoustic ? recorded(note,id) : id===1 ? piano(f,pad,rnd) : sustained(f,id===2,rnd)
   const pan=pad?(pad%2?-1:1)*.12*Math.sin((Math.ceil(pad/2)-.5)*Math.PI/4):0
-  return space(data,pan,id===1 ? .81 : .91)
+  return space(data,pan,acoustic ? .46 : id===1 ? .81 : .91)
 }
 
 const KICK=0,SNARE=1,HAT=2,OPEN=3,CLAP=4,RIM=5,SHAKER=6

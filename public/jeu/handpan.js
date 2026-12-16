@@ -1,6 +1,6 @@
 import {normalize,grid as patternGrid,hit,toggle,events,mixdown,wave} from './handpan-loops.js?v=203';
-import {instrument as voiceSample,drum,rhythm} from './handpan-sounds.js?v=203';
-import {gallery} from './handpan-gallery.js?v=204';
+import {instrument as voiceSample,drum,rhythm,loadAcoustic} from './handpan-sounds.js?v=206';
+import {gallery} from './handpan-gallery.js?v=206';
 
 const KEYS = 'ASDFGHJKL';
 const SCALES = [
@@ -207,6 +207,7 @@ const ICONS={
   clear:'<path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/>',
   download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
   demo:'<path d="M9 16V6l11-3v11M9 10l11-3"/><ellipse cx="6" cy="17" rx="3" ry="3"/><ellipse cx="17" cy="15" rx="3" ry="3"/>',
+  publish:'<path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/>',
   check:'<path d="M5 12l4 4 10-10"/>'
 };
 function icon(name){
@@ -529,7 +530,11 @@ const STYLE=`
  border-radius:22px;width:100%;padding:0 19px 0 11px;appearance:none;background:#fffdf9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%231c3d44' stroke-width='2' d='m3 6 5 5 5-5'/%3E%3C/svg%3E") right 8px center/14px no-repeat}
 .panmusic .pm-silence{display:grid;place-items:center;padding:0;background:#e8e7df;border-radius:50%}
 .panmusic .pm-silence[aria-pressed=true]{color:white;background:#9f351c}
-.panmusic .pm-gallery{padding:7px 13px;color:white;background:#10645e;font-size:14px;border-radius:20px;min-height:38px}
+.panmusic .pm-gallery,.panmusic .pm-publish{padding:7px 13px;color:white;background:#10645e;font-size:14px;border-radius:20px;min-height:38px}
+.panmusic .pm-mini.pm-gallery{background:#dcefeb;color:#10534e}
+.panmusic .pm-mini.pm-gallery:not(:disabled):hover{background:#cde5df}
+.panmusic .pm-mini.pm-publish:not(:disabled):hover{background:#0b4d48}
+.panmusic .pm-publish:disabled{opacity:.68}
 .panmusic .pm-gallery svg{width:18px;height:18px}
 .panmusic .pm-head{flex-wrap:nowrap}
 .panmusic .pm-head .pm-title{font-size:18px}
@@ -554,11 +559,17 @@ const STYLE=`
  .panmusic .pm-layer .pm-strip{margin:0 6px;height:11px}
  .panmusic .pm-stripRow{gap:4px;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr) 38px}
  .panmusic .pm-head{gap:0}
- .panmusic .pm-mini.pm-gallery{font-size:14px;padding:6px 10px}
+ .panmusic .pm-mini.pm-gallery,.panmusic .pm-mini.pm-publish{padding:6px 9px}
+ .panmusic .pm-head .pm-actions{gap:2px}
+ .panmusic .pm-head [data-cmd=demo] svg,.panmusic .pm-head [data-cmd=export] svg{display:none}
  .panmusic .pm-head .pm-title{display:none}
  .panmusic .pm-head .pm-mini{font-size:13px}
  .panmusic .pm-beat.pm-beat{padding-left:8px;background-position:right 5px center}
  .panmusic .pm-beat.pm-beat,.panmusic .pm-snap button{font-size:13px}
+}
+@media(max-width:365px),(orientation:landscape) and (max-width:660px){
+ .panmusic .pm-head .pm-mini{padding-inline:6px}
+ .panmusic .pm-head .pm-mini svg{display:none}
 }
 @media(max-height:760px) and (orientation:portrait){
  .panmusic.pm-portable:not(.pm-pattern) .pm-hint{display:none}
@@ -646,6 +657,7 @@ export function mount(root,api) {
         <div class="pm-actions">
           ${btn('demo',t('Exemple','Demo'),'demo','pm-mini',t('Essayer un motif','Try a pattern'))}
           ${btn('export','WAV','download','pm-mini',t('Télécharger la boucle en WAV','Download loop as WAV'))}
+          ${api.music?btn('publish',t('Publier','Publish'),'publish','pm-mini pm-publish'):''}
         </div>
       </div>
       <div class="pm-mixer">
@@ -711,6 +723,16 @@ export function mount(root,api) {
   let anchor=0,period=0,until=0,currentStep=-1,timeline=[];
   let context=null, master=null, clickSound=null;
   const cache=new Map(), voices=new Set(), scheduled=[];
+  const loading=new Map();
+  for(const track of [1,2]){
+    loading.set(track,loadAcoustic(track).then(ready=>{
+      loading.delete(track);
+      if(disposed)return;
+      // Discard any temporary synthesized notes without cutting a ringing note.
+      if(ready)for(const id of cache.keys())if(id.startsWith(track+'-'))cache.delete(id);
+      renderStudio();
+    }));
+  }
   const game={sequence:[],phase:'idle',index:0,points:0,timer:0,random:Math.random};
   const compact=window.matchMedia('(max-width:540px)');
   let editing=false, portable=false;
@@ -849,7 +871,8 @@ export function mount(root,api) {
     pressed(buttons.play,playing);pressed(buttons.rec,recording);
     buttons.undo.disabled=history.length===0;
     buttons.clear.disabled=!layer.length;
-    buttons.export.disabled=!audible;
+    buttons.export.disabled=!audible||timeline.some(([,track])=>loading.has(track));
+    if(buttons.publish)buttons.publish.disabled=!audible;
     buttons.silence.innerHTML=icon(state.muted[part]?'mute':'volume');
     buttons.silence.setAttribute('aria-label',(state.muted[part]?t('Réactiver ','Unmute '):t('Couper ','Mute '))+labels[part]);
     buttons.silence.title=buttons.silence.getAttribute('aria-label');
@@ -863,7 +886,8 @@ export function mount(root,api) {
       t('Joue une première note pour lancer la boucle.','Play the first note to start the loop.') :
       state.muted[part]?t('Piste muette. Touche son haut-parleur pour la réactiver.','Track muted. Tap its speaker to unmute.') :
       playing?t('Change d’instrument et enregistre par-dessus.','Pick another instrument and record over the loop.') :
-      any?t('Superpose les pistes ou partage ton mix dans la galerie.','Layer tracks or share your mix in the gallery.'):
+      any&&api.music?t('Touche Publier pour réécouter ton mix avant de le partager.','Tap Publish to review your mix before sharing.'):
+      any?t('Ajoute une piste ou enregistre ton mix en WAV.','Layer another track or save your mix as WAV.'):
       t('Enregistre une piste sur deux mesures, puis choisis un autre instrument.','Record two bars, then choose another instrument.');
   }
   function drawPattern(){
@@ -984,14 +1008,25 @@ export function mount(root,api) {
     mountNode.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
-  let audition=null;
+  let audition=null,previewVersion=0;
   function stopPreview(){
+    previewVersion++;
     if(audition){audition.stop();audition.disconnect();audition=null}
   }
   function preview(song){
     if(!audio())return false;
     stopPreview();
     const clean=normalize(song), line=events(clean,rhythm);
+    const pending=[...loading].filter(([track])=>clean.tracks[track].length);
+    if(pending.length){
+      const version=previewVersion;
+      Promise.all(pending.map(([,promise])=>promise)).then(()=>{
+        if(!disposed&&version===previewVersion)playPreview(clean,line);
+      });
+    }else playPreview(clean,line);
+    return true;
+  }
+  function playPreview(clean,line){
     // Fold tails exactly as for WAV, then let Web Audio loop seamlessly.
     const {left,right,peak}=mixdown(clean,line,(track,key)=>sample(key,track,clean.scale).data);
     const data=context.createBuffer(2,left.length,SAMPLE_RATE);
@@ -1001,7 +1036,6 @@ export function mount(root,api) {
     data.copyToChannel(left,0);data.copyToChannel(right,1);
     audition=context.createBufferSource();audition.buffer=data;audition.loop=true;
     audition.connect(master);audition.start();
-    return true;
   }
 
 
@@ -1109,12 +1143,12 @@ export function mount(root,api) {
   const remote=api.music;
   let carry=remote?.carry;
   const wall=remote?gallery(root,{...remote,en,preview,stop:stopPreview,
-    song:()=>carry||mix(),login:()=>remote.login(mix())}):null;
-  function openWall(id=''){
+    song:()=>carry||mix(),login:(draft,direct)=>remote.login(draft,direct)}):null;
+  function openWall(id='',direct=false){
     if(!wall)return;
     stop();
     for(const v of voices)fade(v);
-    wall.open(id);
+    wall.open(id,direct);
     carry=null;
   }
   function select(index){
@@ -1128,6 +1162,7 @@ export function mount(root,api) {
         state.volume=state.volume?0:previousVolume;
         reflectVolume();save();break;
       case 'gallery':openWall();break;
+      case 'publish':if(hasAudio())openWall('',true);break;
       case 'snap':case 'free':
         state.snap=name==='snap';save();renderStudio();break;
       case 'silence':
@@ -1251,7 +1286,7 @@ export function mount(root,api) {
   });
   drawPan($('canvas'));updateNotes();reflectVolume();setPage(0);drawPattern();
   switchMode(api.seed?'game':'studio');
-  if(remote?.open)openWall(remote.focus);
+  if(remote?.open)openWall(remote.focus,remote.direct);
   const observer=new ResizeObserver(layout);
   observer.observe(root);
   const fullscreen=new MutationObserver(layout);
