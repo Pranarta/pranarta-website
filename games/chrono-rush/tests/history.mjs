@@ -70,3 +70,60 @@ d.write()
 assert.equal(keep,JSON.stringify(saved))
 assert.equal(new History(api).records.length,12)
 console.log(played,'cup events restored with 6 identical finish times each.',scored.length,'valid time-trial ghosts. No writes in duel mode. Stored',keep.length,'bytes')
+
+// Race analysis must reproduce the real decisions and the measured path.
+// Test live switching, loss of a checkpoint and wraparound beyond 200 s.
+let attacks=0,defence=0,clips=0,points=0
+for(let i=0;i<12;i++){
+ const p=makePack(route(i),{tier:2,seed:2332+i,driver:i%5}),tape=new Replay(p)
+ while(!p.player.done&&p.clock<75){
+   advance(p,pilot(p.player))
+   tape.record(p)
+   if(p.player.ticks%5)continue
+   const frame=tape.seek(tape.duration)
+   p.list.forEach(r=>{
+    const f=frame[r.id]
+    assert.equal(f.s,Math.fround(r.s))
+    assert.equal(f.rank,1+p.order.indexOf(r))
+    if(f.tactic===1||f.tactic===2){
+     assert.equal(f.tactic,r.brain.intent)
+     assert.equal(f.rival,r.brain.rival)
+     assert(f.rival>=0&&f.rival!==r.id)
+     if(f.tactic===1)attacks++
+     if(f.tactic===2)defence++
+    }
+   })
+ }
+ for(const r of p.list){
+   const events=tape.moments(r.id)
+   clips+=events.length
+   for(const [j,e] of events.entries()){
+    const seek=tape.nextClip(e.at,r.id)
+    assert.equal(seek,events[(j+1)%events.length].at)
+    const expected=[]
+    for(let n=0;n<59&&e.at+n/24<=tape.duration;n++){
+     const v=tape.seek(e.at+n/24)[r.id]
+     expected.push([v.s,v.x])
+    }
+    const before=tape.poses.map(x=>({...x}))
+    tape.trace(e.at,r.id,(index,s,x,air,brake,boost,tick)=>{
+     // The ring uses exact 24 Hz timestamps.
+     assert(Number.isFinite(s+x+air+brake+boost+tick))
+     assert(index>=0&&index<=58)
+     if(expected[index])assert(Math.abs(s-expected[index][0])<.001&&Math.abs(x-expected[index][1])<.001)
+     points++
+    })
+    assert.deepEqual(tape.poses,before)
+   }
+ }
+}
+assert(attacks>0&&defence>0&&clips>0&&points>1000)
+const longRun=makePack(route(0),{mode:'time'}),movie=new Replay(longRun)
+for(let i=1;i<=5025;i++){longRun.player.s=i*.17;movie.record(longRun,true)}
+assert.equal(movie.duration,200)
+assert.equal(movie.seek(0)[0].s,Math.fround(225*.17))
+longRun.player.s=0;movie.record(longRun,true)
+let rows=0
+movie.trace(movie.duration-5/24,0,()=>rows++)
+assert.equal(rows,5)
+console.log({attacks,defence,clips,points})

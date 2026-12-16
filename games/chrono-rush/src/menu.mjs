@@ -21,6 +21,8 @@ export const icons={
  reset:'M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8',
  plus:'M4 12h16M12 4v16',minus:'M4 12h16',
  pause:'M8 5v14m8-14v14',play:'M6 3l14 9-14 9z',
+ analyse:'M2 13h5l3-9 4 16 3-10 2 3h3',
+ skip:'M5 5l11 7-11 7zM19 5v14',
  replay:'M3 8V3m0 5h5m-5 0a10 10 0 1 1 1 10m6-11 7 5-7 5z',
  ghost:'M4 20V10a8 8 0 1 1 16 0v10l-4-3-4 3-4-3zM9 9v1m6-1v1',
  gates:'M6 21V4h12v17M3 21h6m6 0h6M6 8h12',
@@ -209,6 +211,7 @@ export function controls(g){
  </div>
  <p>${T('Sur mobile, dirige avec le pouce gauche et freine à droite. Manette standard, stick gauche, LT pour freiner, RT pour accélérer, Y pour changer de vue et Start pour la pause.','On touchscreens, steer on the left and brake on the right. On a standard controller use the left stick, LT to brake, RT to accelerate, Y for camera and Start for pause.')}</p>
  <p>${T('Vise les chevrons jaunes pour le turbo. Garde ta vitesse sur les rampes bleues. Derrière une voiture, profite de son aspiration avant de déboîter.','Hit gold arrows to boost and take blue ramps at speed. Slipstream behind a car before you pull out to pass.')}</p>
+ <p>${T('Après la course, ouvre le ralenti et choisis Analyse. La ligne montre le trajet enregistré. Elle devient jaune pendant le turbo et rouge au freinage. Change de pilote en bas à droite pour suivre un adversaire.','After finishing, open the replay and choose Analysis. The recorded line turns gold during boosts and red under braking. Switch drivers at the bottom right to follow a rival.')}</p>
  <p>${T('Le mode Chrono est celui des records du club et des défis. Les coupes et les courses gardent un classement local.','Time Trial counts towards club records and challenges. Cups and races keep local standings.')}</p></div>`,
  primary('back',T('Compris','Got it'),'check'),'vx-reference','back',en)
 }
@@ -276,9 +279,34 @@ export function photoTools(g){
  <span>${T('Glisse pour tourner · Pince pour zoomer','Drag to orbit · Pinch to zoom')}</span>
  ${g.photoPack?outline('follow',g.follow?gridNames[g.follow]:T('Ma voiture','My car'),'car'):''}</div></div>`
 }
+const intent=[
+ ['Trajectoire','Racing line'],['Attaque','Passing'],['Défend l’intérieur','Defending inside'],
+ ['Turbo','Boost'],['Freinage','Braking'],['Saut','Jump'],['Aspiration','Slipstream'],
+ ['Vise le turbo','Aiming for boost'],['Cherche une ouverture','Looking for a gap'],
+ ['Retour en piste','Rejoining'],['Arrivée','Finished'],['Accélération','Accelerating']
+]
+const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
+export function analysisHUD(g,r){
+ const el=g.layer.querySelector('.vx-analysis')
+ if(!el)return
+ const {en,T}=g,n=r.tactic,k=n===1&&r.rival>=0
+ const opponent=k?(r.rival?gridNames[r.rival]:T('toi','you')):''
+ text(el.querySelector('strong'),round(r.v*3.6)+'')
+ text(el.querySelector('em'),(g.pack.race?r.rank+' / 6':'TT'))
+ text(el.querySelector('b'),k?T('Tente de doubler ','Trying to pass ')+opponent:intent[n][en])
+ const line=r.braking?'#ff785f':r.boost>0?'#ffc547':'#50ddff'
+ if(el.dataset.tone!==line){el.dataset.tone=line;el.style.setProperty('--line',line)}
+}
 export function replayTools(g){
  const {en,replay:r}=g,T=(a,b)=>en?b:a
- return `<div class="vx-picture"><div class="vx-top">${btn('back',icon('left')+T('Résultats','Results'),'vx-outline')}<div class="vx-tools">${ib('camera','view',T('Caméra','Camera'))}${ib('photo','camera',T('Mode photo','Photo mode'))}</div></div>
+ const on=!!g.analysis
+ const tool=btn('analysis',icon('analyse')+'<span>'+T('Analyse','Analysis')+'</span>','vx-outline vx-inspect',`aria-label="${T('Analyse de la trajectoire','Analyse driving line')}" aria-pressed="${on}"`)
+ const name=g.follow?gridNames[g.follow]:T('Toi','You')
+ const info=on?`<section class="vx-analysis"><div>
+ <span><em></em>${name}</span><small><strong></strong> km/h</small></div><b></b>
+ ${r.moments(g.follow).length?btn('moment',icon('skip')+T('Temps fort suivant','Next highlight'),'vx-moment'):''}
+ </section>`:''
+ return `<div class="vx-picture"><div class="vx-top">${btn('back',icon('left')+T('Résultats','Results'),'vx-outline')}<div class="vx-tools">${tool}${ib('camera','view',T('Caméra','Camera'))}${ib('photo','camera',T('Mode photo','Photo mode'))}</div></div>${info}
  <div class="vx-scrub">${ib('freeze',g.frozen?'play':'pause',g.frozen?T('Lecture','Play'):'Pause')}
  <span class="vx-playhead">${clock(g.at,1)}</span><input type="range" min="0" max="${r.duration}" step="0.00833" value="${g.at}" data-scrub aria-label="${T('Position','Playback position')}">
  ${btn('rate',g.rate+'×','vx-rate')}${g.pack.race?outline('follow',g.follow?gridNames[g.follow]:T('Toi','You'),'car'):''}</div></div>`

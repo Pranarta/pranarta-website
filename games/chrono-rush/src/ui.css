@@ -131,7 +131,9 @@ body.played:has(.vx) #top select option{background:#0d131d;color:white}
 .vx .vx-color i{width:22px;height:22px;border-radius:50%;display:block;background:radial-gradient(ellipse at 38% 12%,#fffc,#fff3 26%,transparent 55%,#0007 92%),var(--swatch);border:1px solid #fff5}
 .vx .vx-color[aria-pressed=true] i{box-shadow:0 0 0 3px #10141a,0 0 0 5px var(--white)}
 .vx-loading{z-index:6;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:radial-gradient(ellipse at 58% 29%,#1d3344,#0a1422 45%,#080d13 72%);background-size:cover;background-position:center}
-.vx-loading>span{font-size:14px;color:#c8d6e5}
+.vx-loading>span{font-size:14px;color:#e4ecf8;font-variant-numeric:tabular-nums}
+.vx-loading .vx-logo{font-size:clamp(28px,4cqw,63px)}
+.vx-loading.vx-measured>i:after{animation:none;width:100%;transform-origin:0 50%;transform:scaleX(var(--ready,0));transition:transform .19s ease-out}
 .vx-loading>i{width:min(300px,50%);height:3px;overflow:hidden;position:relative;background:var(--sep);border-radius:2px}
 .vx-loading>i:after{content:'';height:100%;width:48%;background:var(--sun);position:absolute;animation:vx-line 1.14s ease-in-out infinite}
 .vx-toast{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);background:#060d19eb;color:white;font-size:15px;border:1px solid var(--frost);border-radius:10px;padding:10px 20px;z-index:6;pointer-events:none}
@@ -558,3 +560,44 @@ body.played:has(.vx) #top select option{background:#0d131d;color:white}
 .vx .vx-listen[aria-pressed=true]{color:var(--sun)}
 .vx .vx-listen[aria-pressed=true]::after{content:'';position:absolute;bottom:0;left:0;background:var(--sun);height:3px;width:100%;transform-origin:left;transform:scaleX(var(--power,0))}
 @container (max-width:350px){.vx .vx-garage .vx-listen{font-size:12px;gap:4px}.vx .vx-garage footer .vx-primary{font-size:14px}}
+
+.vx .vx-inspect{min-height:43px;border-radius:26px;padding:0 16px}
+.vx .vx-inspect[aria-pressed=true]{background:var(--sun);color:#0a1422;border-color:transparent}
+.vx-analysis{
+ position:absolute;top:calc(clamp(16px,4.87cqh,44px) + 60px);left:var(--pad);width:246px;
+ padding:13px 15px 2px;background:#070e19d6;backdrop-filter:blur(14px);border:1px solid var(--frost);
+ border-radius:14px;box-shadow:0 4px 20px #0001;letter-spacing:-.02em;color:white
+}
+.vx-analysis>div,.vx-analysis span,.vx-analysis small,.vx-analysis b{display:flex;align-items:center;gap:8px}
+.vx-analysis>div{justify-content:space-between}
+.vx-analysis span{font-size:17px;font-weight:780}
+.vx-analysis em{font-size:13px;font-weight:850;font-style:normal;padding:5px 7px;background:var(--sun);border-radius:5px;color:#0c1320}
+.vx-analysis small{gap:4px;align-items:baseline;color:#c0ccda;font-weight:570;font-size:12px}
+.vx .vx-analysis strong{font-size:24px;color:white;font-style:italic;line-height:1.04;font-variant-numeric:tabular-nums}
+.vx-analysis b{height:39px;font-size:14px;font-weight:570}
+.vx-analysis b::before{content:'';width:16px;height:4px;border-radius:3px;background:var(--line);box-shadow:0 0 7px var(--line);flex:none}
+.vx .vx-moment{font-size:14px;font-weight:670;color:var(--sun);border-top:1px solid var(--frost);width:100%;justify-content:start}
+.vx .vx-moment svg{width:15px;height:15px}
+.vx .vx-moment:hover{color:#fff}
+@container (max-width:760px) or (max-height:490px){
+ .vx-analysis{top:68px;width:210px;padding:10px 12px 1px;border-radius:11px}
+ .vx-analysis span{font-size:15px}
+ .vx .vx-analysis strong{font-size:19px}
+ .vx .vx-moment,.vx-analysis b{font-size:13px}
+ .vx-analysis b{height:31px}
+ .vx-analysis b::before{width:11px}
+ .vx .vx-inspect{padding:0 12px}
+}
+@container (max-width:375px){
+ .vx .vx-picture .vx-inspect{border-radius:50%;width:41px;padding:0}
+ .vx .vx-inspect span{display:none}
+}
+@container (max-height:430px){
+ .vx-analysis{top:62px;padding:7px 10px 1px;width:197px}
+ .vx-analysis b{height:28px;gap:5px;font-size:12px}
+ .vx .vx-moment{min-height:33px}
+}
+@container (max-height:270px){
+ .vx-analysis>div{display:none}
+ .vx-analysis{padding-top:0}
+}

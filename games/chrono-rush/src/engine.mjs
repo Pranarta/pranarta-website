@@ -8,6 +8,7 @@ import {point,frame,ramp,ground} from './path.mjs'
 import {driveCamera,galleryCamera,cameraRig,raceDirector} from './camera.mjs'
 import {dashboard} from './dashboard.mjs'
 import {effects} from './effects.mjs'
+import {racingLine} from './racingline.mjs'
 const {abs,sin,cos,min,max,ceil,round,exp,PI}=Math
 
 function content(){
@@ -97,12 +98,13 @@ export class Stage{
     this.resize(this.width,this.height,this.dpr)
   }
  }
- async textures(t){
+ async textures(t,loaded){
   const files=['interior','asphalt','rock','sky'+t.world]
   if(t.world!==2)files.push(t.world===1?'sand':'cliff')
   await Promise.all(files.map(async k=>{
     const v=await this.assets.get(k,()=>loadTexture(k+'.webp',this.r))
     if(this.live)this.maps[k]=v
+    loaded?.()
   }))
  }
  model(i,low=false){
@@ -114,9 +116,14 @@ export class Stage{
   this.cars.length=0
   this.ghost?.dispose();this.ghost=null
  }
- async load(pack,{grid=true,force=false}={}){
+ async load(pack,{grid=true,force=false,progress}={}){
   const id=++this.token,t=pack.track,entries=grid?pack.list:[pack.player]
-  const next=await Promise.all([this.textures(t),...entries.map(r=>this.model(r.model,!!r.id)),grid&&pack.ghost?this.model(pack.player.model,true):null])
+  const total=entries.length+(t.world===2?4:5)+(grid&&pack.ghost?1:0)
+  let done=0
+  const loaded=()=>{if(this.live&&id===this.token)progress?.(++done,total)}
+  const model=async (index,low)=>{const data=await this.model(index,low);loaded();return data}
+  progress?.(done,total)
+  const next=await Promise.all([this.textures(t,loaded),...entries.map(r=>model(r.model,!!r.id)),grid&&pack.ghost?model(pack.player.model,true):null])
   if(!this.live||id!==this.token)return false
   this.detach()
   if(force||!this.world||this.world.t.index!==t.index||this.world.t.heading[170]!==t.heading[170]||this.world.t.pads[0].x!==t.pads[0].x){
@@ -217,6 +224,7 @@ export class Stage{
   const data=setup?[{...garageSpot(t),...props.rev}]:poses
   const pov=mode===3&&!garage&&!finish&&!photo&&!props.rear
   let boost=0,aim
+  L.reduced.value=Number(reduced)
   L.lightClock.value=reduced?0:time
   if(world.fx.fall)world.fx.fall.visible=!reduced
   world.terrain?.animate?.(L.lightClock.value)
@@ -265,8 +273,9 @@ export class Stage{
     this.display.push(a)
   }
   const player=pose(data[main])
+  if(props.tape&&!world.line)world.line=racingLine(world,L)
+  world.line?.(props.tape,time,main)
   this.optics.mirrorCar=pov?mainCar:null
-  L.reduced.value=Number(reduced)
   if(pov)this.dash.update(t,player,time)
   if(this.ghost){
     const show=!!pack.ghost.active&&!photo&&!finish&&abs(player.s-pack.ghost.data.s)>.8

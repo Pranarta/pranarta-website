@@ -47,15 +47,15 @@ export function driveCamera(camera,rig,t,r,ref,car,mode,rear,time,dt,reduce=fals
   camera.lookAt(dest)
  }else if(near){
   const cockpit=mode===3
-  lens(camera,(cockpit?78:65)+speedZoom+narrow*14)
+  lens(camera,(cockpit?79.3:65)+speedZoom+narrow*14)
   const seat=cockpit?car.spec.seat:[0,1.19,.51]
   car.body.updateWorldMatrix(true,false)
   camera.position.fromArray(seat)
-  if(cockpit)camera.position.z-=[.048,.119,.0,.077,.156][car.index]
+  if(cockpit)camera.position.z-=[.063,.151,.0,.089,.161][car.index]
   camera.position.applyMatrix4(car.body.matrixWorld)
   camera.position.addScaledVector(vecUp,tiny*.45+shock*.54)
   camera.up.copy(u).addScaledVector(right,r.lean*.38).normalize()
-  const z=vec(sin(direction),pitch+(cockpit?-.092:-.122)+r.vy*.007+r.dive*.2+shock*.031,-cos(direction))
+  const z=vec(sin(direction),pitch+(cockpit?-[.109,.121,.092,.114,.11][car.index]:-.122)+r.vy*.007+r.dive*.2+shock*.031,-cos(direction))
   if(airborne)z.y-=.03
   camera.lookAt(z.add(camera.position))
  }else{

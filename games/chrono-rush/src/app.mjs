@@ -8,7 +8,7 @@ import {Input} from './input.mjs'
 import {cameraNames,photoDistance} from './camera.mjs'
 import {SoundStage} from './audio.mjs'
 import {stickStyles} from './stick.js'
-import {logo,lobby,paused,finished,customize,options,trackSelect,standingsPane,credits,controls,photoTools,replayTools,clock,place,icon} from './menu.mjs'
+import {logo,lobby,paused,finished,customize,options,trackSelect,standingsPane,credits,controls,photoTools,replayTools,analysisHUD,clock,place,icon} from './menu.mjs'
 import {asset,clamp} from './lights.mjs'
 import css from './ui.css'
 export {simulation}
@@ -55,10 +55,11 @@ class Controller{
   <canvas class="vx-scene" aria-label="${this.T('Circuit automobile en 3D','3D racing circuit')}"></canvas>
   ${padTemplate(this.en)}
   <div class="vx-layer"></div>
-  <div class="vx-loading" role="status">${logo}<span>${this.T('Préparation de la piste','Preparing track')}</span><i></i></div>
+  <div class="vx-loading" role="status">${logo}<span class="vx-loadtext">${this.T('Préparation de la piste','Preparing track')}</span><i></i></div>
   <div class="vx-toast" role="status" hidden></div></section>`
   this.el=root.querySelector('.vx');this.canvas=this.el.querySelector('.vx-scene')
   this.layer=this.el.querySelector('.vx-layer');this.loader=this.el.querySelector('.vx-loading')
+  this.loadText=this.loader.querySelector('.vx-loadtext')
   this.snack=this.el.querySelector('.vx-toast')
   if(__DEV__)this.el.testController=this
  }
@@ -85,7 +86,8 @@ class Controller{
     this.input.idle()
     this.h.write()
     this.loader.hidden=false
-    this.loader.querySelector('span').textContent=this.T('Rétablissement de la 3D…','Restoring 3D…')
+    this.loader.classList.remove('vx-measured')
+    this.loadText.textContent=this.T('Rétablissement de la 3D…','Restoring 3D…')
     this.gpuLost=true
     this.stage.releaseContext()
     this.rescue=setTimeout(()=>{if(this.gpuLost&&!this.dead)this.fallback(Error('GPU context lost'))},8500)
@@ -120,12 +122,19 @@ class Controller{
   this.busy=true;this.layer.inert=true
   this.input.release();this.hud.el.hidden=true
   this.endPreview();this.audio.silence()
-  this.loader.style.backgroundImage=initial?'':`linear-gradient(100deg,#080d16ef,#10121ad9),url("${asset('region'+this.h.t.world+'.webp')}")`
+  this.loader.classList.add('vx-measured')
+  this.loader.style.backgroundImage=`linear-gradient(100deg,#080d16ed,#10121ac9),url("${asset('region'+this.h.t.world+'.webp')}")`
   this.loader.classList.toggle('vx-subload',!initial)
   const blocker=setTimeout(()=>{if(this.busy)this.loader.hidden=false},170)
   try{
    const pack=restored||(racing?this.h.grid(previousSeed):this.h.build())
-   const ok=await this.stage.load(pack,{grid:racing})
+   const progress=(completed,total)=>{
+    if(this.gpuLost||this.dead)return
+    this.loader.style.setProperty('--ready',completed/total)
+    this.loadText.textContent=completed===total?this.T('Préparation de l’éclairage','Preparing lighting'):
+      this.T('Chargement de la piste','Loading track')+'  ·  '+completed+' / '+total
+   }
+   const ok=await this.stage.load(pack,{grid:racing,progress})
    if(!ok||this.dead)return
    this.pack=pack
    this.report=null;this.league=false
@@ -346,7 +355,16 @@ class Controller{
    case 'replay':
     this.input.release();this.audio.silence();this.stage.snap();this.stage.world.fx.clear()
     this.replayView=o.reduced?o.view:4
-    this.state='replay';this.frozen=false;this.at=0;this.follow=0;this.rate=1;this.audio.arm();this.render();return
+    this.analysis=false;this.state='replay';this.frozen=false;this.at=0;this.follow=0;this.rate=1;this.audio.arm();this.render();return
+   case 'analysis':
+    if(this.state==='replay'){this.analysis=!this.analysis;this.render()}
+    return
+   case 'moment':{
+    if(this.state!=='replay'||!this.analysis)return
+    this.at=this.replay.nextClip(this.at,this.follow)
+    this.stage.snap();this.stage.world.fx.clear();this.dirty=true
+    return
+   }
    case 'freeze':
     if(this.at>=this.replay.duration){this.at=0;this.stage.snap();this.stage.world.fx.clear()}
     this.frozen=!this.frozen;this.render();return
@@ -458,6 +476,7 @@ class Controller{
     time=this.at
     if(this.follow&&props.mode===3&&!s.close[this.follow])props.mode=0
     if(state==='replay'){
+      if(this.analysis){props.tape=this.replay;analysisHUD(this,props.poses[this.follow])}
       const input=this.layer.querySelector('[data-scrub]')
       if(input)input.value=this.at
       const stamp=this.layer.querySelector('.vx-playhead')

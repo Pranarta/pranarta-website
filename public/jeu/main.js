@@ -587,7 +587,7 @@ async function gamePage(id,param,token){
      open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry,direct}
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(id==='chrono'?212:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='chrono'?213:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

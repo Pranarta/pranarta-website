@@ -36,13 +36,14 @@ export function dashboard(){
   g.fillStyle=dark;g.fillRect(0,0,W,H)
   gauge(114,129,min(1,v/290),92,cyan)
   gauge(398,129,min(1,rpm/8200),92,rpm>6650?'#ff4924':gold)
-  label(252,94,v,74)
-  label(252,141,'km/h',21,pale)
-  label(252,198,v===0?'N':r.gear,63,gold)
+  label(249,84,v,70)
+  label(248,130,'km/h',20,pale)
+  g.fillStyle='#061320';g.fillRect(357,89,82,80)
+  label(398,129,v<=3?'N':r.gear,62,gold)
   label(113,200,'CR',20,cyan)
   label(398,202,'RPM',18,pale)
   for(let i=0;i<8;i++){
-   g.fillStyle=rpm>i*980+940?i>=6?'#eb4024':i>=4?gold:cyan:'#23313e'
+   g.fillStyle=rpm>i*852+1390?i>=6?'#eb4024':i>=4?gold:cyan:'#23313e'
    g.fillRect(162+i*24,16,19,10)
   }
   g.save();g.beginPath();g.rect(514,0,510,256);g.clip()

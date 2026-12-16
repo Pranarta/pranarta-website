@@ -26,7 +26,7 @@ export function vehiclePose(o,t,state,L=null){
  const {s,x,air=0,v=0,dx=0,turn=0,spin=0,vy=0,lean=0,dive=0,stroke=0,braking=false,pov=false}=state
  const frame3=transform(t,o,s,x,air,air?Math.atan2(vy,Math.max(28,v))*.65:0)
  o.root.rotation.y=-Math.atan2(dx,Math.max(15,v))*.71-turn*.064
- o.tune({wheelAngle:turn*.32,spin,lean,dive,stroke,brake:Number(braking),air,pov})
+ o.tune({wheelAngle:turn*.32,spin,lean,dive,stroke,brake:Number(braking),air,pov,rpm:state.rpm,boost:state.boost})
  const {p,f,u,right}=frame3
  if(L){
    L.station.value=s;L.across.value=x

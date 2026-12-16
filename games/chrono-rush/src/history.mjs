@@ -196,10 +196,26 @@ function readCar(r,raw){
 // scrubbing or switching camera never advances the live solver.
 const columns=['s','x','v','dx','turn','air','vy','boost','lean','dive','stroke','respawn','gear','rpm','tow','over','braking','done']
 const stride=columns.length,capacity=4801
+// A compact record of measured position and decisions. No simulation
+// or planner runs during replay, even after changing the car or time.
+function manoeuvre(a){
+ if(a.done)return 10
+ if(a.respawn||a.rejoin)return 9
+ if(a.air>0)return 5
+ const mind=a.brain
+ if(mind&&mind.intent&&mind.until>a.ticks)return mind.intent===1?1:2
+ if(a.braking)return 4
+ if(a.boost>0)return 3
+ if(a.tow>.46)return 6
+ if(mind?.decision==='boost')return 7
+ if(mind?.decision==='pass')return 8
+ return a.v<22?11:0
+}
 export class Replay{
  constructor(pack){
   this.track=pack.track
   this.n=pack.list.length;this.frames=new Float32Array(this.n*capacity*stride);this.count=0
+  this.intel=new Uint8Array(capacity*this.n*3)
   this.poses=pack.list.map(a=>({id:a.id,model:a.model,color:a.color}))
   this.record(pack)
  }
@@ -207,10 +223,63 @@ export class Replay{
  record(pack,force=false){
   if(!force&&pack.player.ticks%5!==0)return
   let k=(this.count++%capacity)*this.n*stride
-  for(const a of pack.list)for(const col of columns)this.frames[k++]=+a[col]||0
+  let m=k/stride*3
+  for(const a of pack.list){
+   for(const col of columns)this.frames[k++]=+a[col]||0
+   this.intel[m++]=pack.order.indexOf(a)+1
+   this.intel[m++]=manoeuvre(a)
+   this.intel[m++]=1+(a.brain?.rival??-1)
+  }
+ }
+ offset(t){
+  return min(this.duration,max(0,t))*24+max(0,this.count-capacity)
+ }
+ // A return to a checkpoint is discontinuous. Never draw a path through
+ // that gap, nor extend the line with projected or invented positions.
+ trace(t,id,draw){
+  const first=this.offset(t)
+  let n=0,prev=null
+  for(let f=floor(first);f<this.count&&n<=58;f++){
+   const k=((f%capacity)*this.n+id)*stride
+   const s=this.frames[k]
+   if(this.frames[k+11]>0||prev!=null&&abs(prev-s)>6)break
+   draw(n,s,this.frames[k+1],this.frames[k+5],this.frames[k+16],this.frames[k+7],f-first)
+   if(this.frames[k+17])break
+   prev=s
+   n++
+  }
+ }
+ moments(id){
+  const start=max(0,this.count-capacity)
+  const ix=k=>((k%capacity)*this.n+id)*3
+  const clips=[]
+  function clip(f,score){
+    const t=(f-start)/24
+    const past=clips.at(-1)
+    if(past&&t-past.at<1.38){
+      if(past.score>=score)return
+      clips.pop()
+    }
+    clips.push({at:t,score})
+  }
+  for(let f=start+20;f<this.count;f++){
+    const i=ix(f),state=this.intel[i+1],prev=this.intel[ix(f-1)+1],next=ix(min(this.count-1,f+7))
+    if(state===9||state===10)continue
+    if(this.intel[i]<this.intel[ix(f-1)]&&this.intel[next]<=this.intel[i])clip(f,4)
+    if(prev===state)continue
+    if(state===1||state===2)clip(f,3)
+    if(state===5)clip(f,2)
+    if(state===3)clip(f,1)
+  }
+  return clips
+ }
+ nextClip(t,id){
+  const clips=this.moments(id)
+  if(!clips.length)return 0
+  return (clips.find(p=>p.at>t+.42)||clips[0]).at
  }
  seek(t){
-  let x=min(this.duration,max(0,t))*24+max(0,this.count-capacity)
+  let x=this.offset(t)
   const a=floor(x),b=min(this.count-1,a+1)
   for(let j=0;j<this.n;j++){
    const off=((a%capacity)*this.n+j)*stride,to=((b%capacity)*this.n+j)*stride
@@ -231,6 +300,10 @@ export class Replay{
      c.vy=c.s<lip.pos?0:this.frames[to+6]
     }
    }
+   const m=(quick&&step>=.5?to:off)/stride*3
+   c.rank=this.intel[m]
+   c.tactic=this.intel[m+1]
+   c.rival=this.intel[m+2]-1
    c.spin=c.s/.345
   }
   return this.poses

@@ -26,7 +26,9 @@ L’accélération est automatique par défaut. Passe sur les chevrons jaunes po
 | Mode photo | F |
 | Retour | Échap |
 
-Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en course et en coupe. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. Après l’arrivée, le ralenti permet de changer de pilote, de caméra et de vitesse.
+Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en course et en coupe. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. En vue cockpit, les rétroviseurs montrent la course derrière la voiture et les voyants suivent le régime du moteur. Sur les parcours de nuit, les essuie-glaces chassent les gouttes. Active **Mouvements réduits** pour couper ce balayage et atténuer les variations de caméra. Le mode **Fluide** allège les reflets et coupe les rétroviseurs dynamiques et les essuie-glaces.
+
+Après l’arrivée, ouvre le ralenti, puis **Analyse**. Utilise le bouton portant le nom du pilote en bas à droite pour changer de voiture. Le trait suit les positions enregistrées pendant les 2,4 secondes suivantes. Il passe du bleu au jaune en plein turbo et au rouge pendant un freinage. **Temps fort suivant** saute aux gains de place, aux attaques, aux défenses, aux sauts et aux turbos du pilote suivi. Pour l’IA, le cartouche affiche les intentions du pilote enregistrées en course. Une tentative de dépassement peut échouer.
 
 ## Sauvegardes
 
@@ -55,6 +57,7 @@ Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être s
 - `src/drivers.mjs` calcule les trajectoires des adversaires en tenant compte des courbes, des autres pilotes et de la vitesse nécessaire pour les sauts. La simulation est locale.
 - `src/history.mjs` gère les reprises, les coupes, les fantômes et le ralenti. Une nouvelle course fait varier les décisions des pilotes. Recommencer une tentative conserve les conditions de celle-ci.
 - `src/engine.mjs`, `src/optics.mjs` et `src/motors.mjs` gèrent la scène, l’éclairage, les reflets et les voitures. `src/audio.mjs` synthétise le son en direct.
+- `src/cabin.mjs` ajoute les commandes du volant et les aérateurs. `src/weather.mjs` place les balais dans le repère du pare-brise de chaque voiture. `src/racingline.mjs` dessine la trajectoire dans le monde 3D pendant le ralenti.
 - `src/app.mjs`, `src/menu.mjs`, `src/hud.mjs` et `src/ui.css` assurent l’intégration, les commandes et l’interface.
 - `npm run test:drivers` simule cinq séries de départs sur chaque niveau et chaque circuit. Le dossier `qa` reçoit les résultats détaillés. Le paramètre `PILOT` accepte `arcade`, `passive` ou `pro`.
 

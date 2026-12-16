@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {driver} from './pilot.mjs'
+import {instruments} from './cabin.mjs'
+import {parkedBlade,paneUniforms,onGlass,wipers} from './weather.mjs'
 import {MeshoptDecoder} from 'meshoptimizer/meshopt_decoder.module.js'
 import {U,shader,mesh,vec,asset,clamp,common} from './lights.mjs'
 
@@ -54,30 +56,33 @@ const carFS=common+`
  }
  // Beads are evaluated on the actual curved windscreen surface. Their
  // tiny reflected highlights move with the glass rather than the viewport.
- vec4 beads(vec2 metres,vec3 N,vec3 V){
+ vec4 beads(vec2 metres,vec3 N,vec3 V,float wetness){
    float t=lightClock*(1.-reduced);
-   vec2 st=metres*51.;
+   vec2 st=metres*38.;
    vec2 cell=floor(st);
    float a=rng(cell),b=rng(cell+37.);
    float age=fract(t*(.36+a*.19)+b);
-   float r=(.029+.116*a*a)*smoothstep(0.,.21,age)*(1.-smoothstep(.77,1.,age));
+   float r=(.026+.122*a*a)*smoothstep(0.,.16,age)*(1.-smoothstep(.77,1.,age))*smoothstep(.02+.46*b,.43+.55*b,wetness);
    vec2 q=fract(st)-vec2(.2+.6*b,.29+.36*a);
-   q.y+=(.27-speed*.0053)*age;
-   q.x-=metres.x*speed*.002*age;
+   q.y+=(.161-speed*.005)*age;
+   q.x-=metres.x*speed*.0026*age;
    q.y*=.82;
    float l=length(q);
    if(l>r+.025||r<.008||a<.32)return vec4(0.);
    float h=1.-smoothstep(r-.018,r+.025,l);
-   vec3 tangent=normalize(cross(N,focusR));
+   vec3 tangent=normalize(cross(N,focusR)+vec3(0.,.00001,0.));
    vec3 normal=normalize(N+(focusR*q.x+tangent*q.y)*(.81/max(.01,r)));
    vec3 env=textureLod(localEnv,reflect(-V,normal),2.05).rgb;
    float gleam=pow(SAT(dot(normal,normalize(-focusF+vec3(0.,.6,0.)+V))),36.);
-   vec3 lit=env*.78+vec3(.58,.8,1.)*gleam*1.6;
+   vec3 lit=env*.83+vec3(.58,.8,1.)*gleam*2.7;
+   lit+=vec3(.33,.51,.66)*pow(SAT(dot(normal,V)),21.)*.46;
    float edge=SAT(l/max(.01,r));
-   return vec4(lit,h*(.12+edge*.49));
+   return vec4(lit,h*(.16+edge*.54));
  }
+ ${onGlass}
  void main(){
    int i=int(floor(fx.z+.5));
+   if(i==43){if(wiping>.5)discard;i=39;}
    if(!gl_FrontFacing&&(i==1||i==2||i==3)&&driver<.5)discard;
    if(i==9){
     bool cabin=abs(vLocal.x)<.24;
@@ -116,10 +121,9 @@ const carFS=common+`
    }else if(i==1){
     if(driver>.5){
      if(region!=2.||quality<.5||reduced>.5||gl_FrontFacing)discard;
-     vec2 surface=vLocal.xy+vec2(.17,-.41)*vLocal.z;
-     vec4 bead=beads(surface,N,V);
+     vec4 bead=wetGlass(vLocal,N,V);
      if(bead.a<.01)discard;
-     bead.a*=.54+.35*smoothstep(.04,.31,abs(surface.x-.42));
+     bead.a*=.71+.27*smoothstep(.032,.39,abs(vLocal.x-.34));
      gl_FragColor=bead;
      return;
     }
@@ -211,8 +215,50 @@ const carFS=common+`
     vec3 dp=vP-focusP;
     float inside=1.-smoothstep(.59,1.31,abs(dot(dp,focusF)));
     float instrument=exp(-2.9*abs(dp.y-.77)-1.63*abs(dot(dp,focusR)+.36));
-    lit+=inside*instrument*(vec3(.019,.084,.116)*(.046+.36*night)+skylight*albedo*.21)*(.56+.44*ao);
+    bool wheel=i==26&&abs(vLocal.z)<.049&&length(vLocal.xy)<.217;
+    float phase=mod(station+16.,32.)-16.;
+    float street=night*6./(6.+.15*phase*phase);
+    vec3 sideLight=mix(vec3(.015,.083,.167),vec3(.17,.048,.083),SAT(dot(N,focusR)*.72+.5));
+    float faceLight=SAT(dot(N,normalize(-focusF*.52+vec3(0.,.66,0.)-focusR*.49)));
+    vec3 dashTint=vec3(.012,.056,.084);
+    lit+=inside*instrument*(dashTint*(.046+.24*night)+skylight*albedo*.19)*(.56+.44*ao);
     lit+=inside*sunlight*.018*albedo*max(0.,dot(N,sun));
+    if(i>=25&&i<=31){
+      float pattern=rng(floor((vLocal.xy+vLocal.z*.47)*1004.));
+      vec3 ambientBlue=vec3(.29,.48,.68);
+      float corner=pow(SAT(dot(R,normalize(focusF*.72+vec3(0.,.81,0.)))),6.);
+      float stripe=dot(R,focusR);
+      float edge=pow(SAT(abs(stripe)*.75+.27),9.);
+      vec3 key=ambientBlue*(.003+.013*faceLight+.014*corner)+sideLight*(.011+.33*edge)*street;
+      lit+=key*ao*(wheel?1.54:.42);
+      if(wheel){
+       vec2 local=vLocal.xy;
+       float h=length(local);
+       float rad=modelIndex<.5?.17:modelIndex<1.5?.175:modelIndex<2.5?.178:modelIndex<3.5?.185:.18;
+       float thread=0.;
+       if(h>.119&&h<.212){
+         float course=atan(local.x,local.y)*23.;
+         float weave=abs(fract(course)-.5);
+         float seam=h-rad+.0093;
+         float mask=1.-smoothstep(.0006,.00127,abs(seam+.00044*sin(course*TAU)));
+         thread=mask*(1.-smoothstep(.268,.41,weave));
+         float groove=1.-smoothstep(.0012,.0033,abs(seam));
+         lit*=.92-.43*groove;
+         vec2 relief=vec2(course*1.72,(h-rad)*210.+.36*fract(floor(course*1.72)*.5));
+         float holes=1.-smoothstep(.12,.28,length(fract(relief)-.5));
+         lit*=1.-holes*.46*smoothstep(.082,.116,abs(local.x));
+       }else{
+         vec2 q=abs(local)-vec2(.047,.036);
+         float rim=length(max(q,0.))+min(max(q.x,q.y),0.)-.023;
+         float tick=step(.24,fract((abs(local.x)+abs(local.y))*147.));
+         thread=(1.-smoothstep(.0001,.001,abs(rim)))*tick;
+         lit*=.93-.29*(1.-smoothstep(.001,.0035,abs(rim)));
+       }
+       lit+=thread*vec3(.12,.113,.091)*(.55+.35*faceLight);
+       lit+=sideLight*street*edge*.18;
+      }
+      lit*=.835+.33*pattern;
+    }
    }
    lit+=emission;
    if(ghost>.01){lit=mix(vec3(.03,.46,.58),vec3(.6,1.4,1.7),fres);alpha=.18+.39*fres;}
@@ -237,6 +283,7 @@ export async function vehicleData(id,lite=false){
    for(let j=0;j<3;j++){p[k*3+j]=shorts[k*10+j]*.0001;n[k*3+j]=shorts[k*10+3+j]}
    f[k*4]=shorts[k*10+6]/512;f[k*4+1]=shorts[k*10+7]/512
    f[k*4+2]=vertices[k*20+16];f[k*4+3]=vertices[k*20+17]/255
+   if(!lite&&f[k*4+2]===39&&parkedBlade(id,shorts,k*10))f[k*4+2]=43
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(p,3))
@@ -290,7 +337,7 @@ export function carObject(data,L,maps,paintColor,ghost=false){
  for(const [hex,r,m] of materialTable){
   const c=new T.Color(hex);swatches.push(new T.Vector4(c.r,c.g,c.b,r));metallic.push(m)
  }
- const uniforms={details:U(maps.interior),paint:U(new T.Color(paintColor)),stopLight:U(0),driver:U(0),modelIndex:U(meta.model),
+ const uniforms={...paneUniforms(meta.model),details:U(maps.interior),paint:U(new T.Color(paintColor)),stopLight:U(0),driver:U(0),modelIndex:U(meta.model),
    low:U(Number(lite)),ghost:U(Number(ghost)),swatches:U(swatches),metallic:U(metallic),livery:U(0)}
  const shell=shader(L,carVS,carFS,uniforms,{side:T.DoubleSide,transparent:ghost,depthWrite:!ghost,forceSinglePass:true})
  const glass=shader(L,carVS,carFS,uniforms,{side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true})
@@ -346,19 +393,25 @@ export function carObject(data,L,maps,paintColor,ghost=false){
  const front=wheelMounts[0].position,back=wheelMounts[2].position
  const axles=new T.Vector4(Math.abs(front.x),front.z,Math.abs(back.x),back.z)
  const swq=steering?.quaternion.clone()
+ let controls,sweep
  const rider=steering&&!ghost?driver(body,steering,spec.seat,meta.model,L,uniforms.paint):null
  return {root,body,container,footprint,axles,uniforms,spec,index:meta.model,
-  tune({wheelAngle=0,spin=0,lean=0,dive=0,stroke=0,brake=0,air=0,pov=false}={}){
+  tune({wheelAngle=0,spin=0,lean=0,dive=0,stroke=0,brake=0,air=0,pov=false,rpm=0,boost=0}={}){
    body.rotation.z=lean;body.rotation.x=dive;body.position.y=stroke
    wheels.forEach((g,i)=>{g.rotation.x=spin*(i%2?-1:1);wheelMounts[i].rotation.set(0,(i%2?Math.PI:0)-(i<2?wheelAngle:0),0)})
    if(steering)steering.quaternion.copy(swq).multiply(new T.Quaternion().setFromAxisAngle(vec(0,0,1),wheelAngle*3.4))
+   if(pov&&rider&&!controls)controls=instruments(body,steering,meta.model,L,uniforms.paint)
+   controls?.update(pov,rpm,boost)
+   const wipe=pov&&L.region.value===2&&L.quality.value>0&&L.reduced.value<.5
+   if(wipe&&!sweep)sweep=wipers(body,meta.model,uniforms)
+   sweep?.update(wipe,L.lightClock.value)
    rider?.update(pov)
    uniforms.stopLight.value=brake;uniforms.driver.value=Number(pov)
    shade.uniforms.height.value=air
    footprint.visible=!ghost&&air<3
   },
   dispose(){
-    container.removeFromParent();rider?.dispose()
+    container.removeFromParent();rider?.dispose();controls?.dispose();sweep?.dispose()
     shell.dispose();glass.dispose();footprint.geometry.dispose();shade.dispose()
     strips.forEach(m=>m.geometry.dispose());strips[0]?.material.dispose();strips[2]?.material.dispose()
   }}
