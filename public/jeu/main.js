@@ -1,6 +1,6 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
 import {catalog,ico} from './data.js?v=210'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary} from './club.js?v=209'
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary,guestNumber,guestScores,guestStats,guestRecords,postGuest} from './club.js?v=211'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
 // Keep ordinary game links intact when an app strips everything after #.
 // Challenge IDs and mix IDs still belong in the fragment, never in a server path.
@@ -47,7 +47,7 @@ const num=n=>(+n).toLocaleString(lang)
 const pic=id=>id==='chrono'?'/jeu/art/studio/chrono.webp?v=210':id==='emporium'?'/jeu/art/studio/belvedere.webp':'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
 let q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
-let renderedURL=''
+let renderedURL='',scoresLoaded=false
 // A game can resize the page or change orientation. Remember the tile, not only scrollY.
 let shelf=null
 if('scrollRestoration' in history)history.scrollRestoration='manual'
@@ -197,6 +197,7 @@ function nav(){
  document.body.classList.toggle('played',isPlay)
  document.body.classList.toggle('night-game',isPlay&&['orbites','chrono','kart','crash','emporium','pomme','ricochet','prisme'].includes(game))
  const tabs=[['',t('Jeux','Games')],['scores','Scores'],['matches',ch],['favs',favs]]
+ const accountName=players.get(me)||(guestNumber()?myGuest():sign)
  const share=t('Partager','Share')
  const comfort=t('Agrandir le texte','Larger text')
  top.innerHTML=`<div class="wrap head">
@@ -208,7 +209,7 @@ function nav(){
      <button type="button" class="comfort" data-do="comfort" aria-pressed="${storage['jeux:comfort']==='1'}" title="${comfort}" aria-label="${comfort}">A<span>+</span></button>
      <label class="language">${lang.toUpperCase()}${ico('down')}<select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select></label>
      <button type="button" class="pill share" data-do="phone" aria-label="${share}" title="${share}">${ico('share')}<span>${share}</span></button>
-     ${online?`<button class="pill" data-do="account" title="${players.get(me)||sign}" aria-label="${players.get(me)||sign}">${ico('user')}<span>${players.get(me)||sign}</span></button>`:''}
+     ${online?`<button class="pill" data-do="account" title="${me?accountName:accountName+' · '+sign}" aria-label="${me?accountName:accountName+' · '+sign}">${ico('user')}<span>${accountName}</span></button>`:''}
    </div>
  </div>`
  applyTheme()
@@ -275,7 +276,7 @@ function grid(){
  const fav=route()[0]==='favs',saved=get('favorites',[])
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
  const show=ids.filter(id=>(!fav||saved.includes(id))&&(!cat||games[id].cat===cat)&&norm(games[id].name+' '+games[id].type).includes(norm(q.trim())))
- $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt="" decoding="async" loading="lazy">${id==='orbites'?`<span class="fresh">${t('Nouveau','New')}</span>`:''}</a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a>${aBtn('cup','Scores · '+g.name,'rank/'+id,'trophy')}</div></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
+ $('.grid').innerHTML=show.map(id=>{const g=games[id];return `<article class="tile">${like(id)}<a class="tilepic" aria-label="${play} · ${g.name}" href="#play/${id}"><img src="${pic(id)}" alt="" decoding="async" loading="lazy">${id==='orbites'?`<span class="fresh">${t('Nouveau','New')}</span>`:''}</a><div class="cardfoot"><a href="#play/${id}"><h3>${g.name}</h3><div class="sub">${g.type}</div></a></div><a class="tile-score" data-game="${id}" aria-label="Scores · ${g.name}" href="#scores/${id}">${tileScore(id)}</a></article>`}).join('')||(fav&&!saved.length?empty(t('Pas encore de favoris','No favorites yet'),t('Touche le cœur d’un jeu pour le retrouver ici.','Tap a game’s heart to save it here.'),`<a class="pill" href="#">${t('Voir les jeux','Find games')}</a>`):empty(t('Aucun jeu trouvé','No games found'),'',`<button class="pill" data-do="reset">${t('Tout afficher','Show all')}</button>`))
  $('.shelf .total').textContent=show.length
  $('.categories').querySelectorAll('button').forEach(b=>{
    const selected=b.dataset.do==='cat/'+cat
@@ -329,10 +330,13 @@ function account(existing=false){
  info(players.get(me),`<p>${t('Tes records, tes défis et tes mix publiés te suivent avec ton pseudo et ton code. Les sauvegardes et les favoris restent sur cet appareil.','Sign in on another device with your nickname and PIN to find your scores, challenges and published mixes. Game saves and favorites stay on this device.')}</p>
  <a class="pill" href="#scores">${ico('cup')}${t('Mes scores','My scores')}</a><button class="pill light" data-do="logout">${t('Se déconnecter','Sign out')}</button><button type="button" class="smaller txt" style="margin-top:22px" data-do="closeProfile">${t('Supprimer mon compte','Delete my account')}</button>`)
  return}
+ const hasRecords=Object.keys(guestRecords()).length>0
  const title=existing?sign:t('Créer mon compte','Create account')
  info(title,`<p>${existing?t('Retrouve tes scores et tes défis.','Get back to your scores and challenges.'):t('Un pseudo et quatre chiffres suffisent. Choisis un code réservé aux jeux.','Just a nickname and four digits. Pick a PIN you only use for games.')}</p>
+ ${existing?'':`<p class="carry-note"><b>${myGuest()}</b> · ${t('Tes records sur ce navigateur passeront automatiquement sous ton pseudo.','Your records in this browser will automatically move to your nickname.')}</p>`}
  <form><label for="ident">${t('Pseudo public','Public nickname')}</label><input id="ident" name="username" class="forminput" required minlength="2" maxlength="18" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="${t('De 2 à 18 caractères','2 to 18 characters')}">
  <label for="pin">${t('Code à 4 chiffres','4-digit PIN')}</label><input class="forminput" id="pin" name="pin" type="password" inputmode="numeric" minlength="4" maxlength="4" required pattern="[0-9]{4}" autocomplete="${existing?'current':'new'}-password" placeholder="••••">
+ ${existing&&hasRecords?`<label class="carry-check"><input type="checkbox" name="claim"><span>${t('Récupérer aussi les records de','Also claim records from')} ${myGuest()}. ${t('Le meilleur score de chaque jeu sera conservé.','Keep the higher score for each game.')}</span></label>`:''}
  ${existing?'':`<p class="smaller">${t('Ton pseudo et tes scores sont publics. Seuls les mix que tu publies sont partagés. Chaque défi reste entre ses deux joueurs.','Your name and scores are public. Only mixes you publish are shared. Each challenge stays between the two players.')}</p>`}
  <p class="error" role="alert"></p><button class="pill">${title}</button></form>
  <button class="pill light" data-do="${existing?'account':'signin'}">${existing?t('Créer mon compte','Create account'):t('J’ai déjà un compte','I have an account')}</button>`)
@@ -341,10 +345,12 @@ function account(existing=false){
  f.onsubmit=async e=>{
  e.preventDefault();const button=f.querySelector('button');button.disabled=true
  try{
- await (existing?login:register)(f.querySelector('#ident').value,pin.value)
- offline=false;pin.value='';modal.close();await render();sync()
+ const claim=!existing||!!f.elements.claim?.checked
+ await (existing?login:register)(f.querySelector('#ident').value,pin.value,claim)
+ scoresLoaded=true;offline=false;pin.value='';modal.close();await render();sync()
+ if(hasRecords&&claim)toast(t('Records rattachés à ','Records linked to ')+players.get(me))
  }catch(err){
- const messages={taken:t('Pseudo déjà pris. Choisis-en un autre.','That name is taken. Please choose another.'),name:t('Utilise des lettres, chiffres, espaces, tirets ou _.','Use letters, numbers, spaces, dashes or _.'),code:t('Pseudo ou code incorrect.','Incorrect nickname or PIN.'),wait:t('Trop d’essais. Réessaie dans cinq minutes.','Too many attempts. Try again in five minutes.')}
+ const messages={claimed:t('Ces records ont déjà été rattachés. Rouvre ton profil pour continuer.','These records have already been claimed. Reopen your profile to continue.'),taken:t('Pseudo déjà pris. Choisis-en un autre.','That name is taken. Please choose another.'),name:t('Utilise des lettres, chiffres, espaces, tirets ou _.','Use letters, numbers, spaces, dashes or _.'),code:t('Pseudo ou code incorrect.','Incorrect nickname or PIN.'),wait:t('Trop d’essais. Réessaie dans cinq minutes.','Too many attempts. Try again in five minutes.')}
  f.querySelector('.error').textContent=messages[err.message]||t('Connexion impossible. Vérifie le réseau.','Unable to sign in. Check your connection.')
  }finally{button.disabled=false}
  }
@@ -372,15 +378,85 @@ function invite(target='',game=''){
 function shell(title,html,extra=''){
  main.innerHTML=`<div class="smallwrap"><div class="row"><h2>${title}</h2><div class="group">${online?aBtn('refresh',t('Actualiser','Refresh'),'sync'):''}${extra}</div></div>${offline?`<p class="error">${t('Connexion indisponible. Records locaux affichés.','Offline. Showing local records.')}</p>`:''}${html}</div>`
 }
-const personal=id=>Math.max(get('scores',{})[id]||0,best.get(me)?.[id]||0)
+const guestLabel=n=>t('Invité','Guest')+(n?' #'+String(n).padStart(3,'0'):'')
+const myGuest=()=>guestLabel(guestNumber())
+const bestLabel=t('Ton record','Your best')
+const meanLabel=t('Moyenne des invités','Guest average')
+function average(id){
+ const n=guestStats.get(id)?.average
+ return n==null?'—':n.toLocaleString(lang,{maximumFractionDigits:n>=100000?0:1})
+}
+function ranked(id){
+ const list=[]
+ for(const [key,name] of players){
+  const value=best.get(key)?.[id]
+  if(value!=null)list.push({key,name,value,mine:key===me})
+ }
+ for(const {number,value} of guestScores.get(id)||[]){
+  list.push({name:guestLabel(number),value,mine:!me&&number===guestNumber()})
+ }
+ return list.sort((a,b)=>b.value-a.value)
+}
+function tileScore(id){
+ const lead=ranked(id)[0]
+ return ico('cup')+(lead?`<span>${lead.name}</span><b>${num(lead.value)}</b>`:'<span>Scores</span>')
+}
+// Refresh only the labels. Do not lose the catalogue scroll position or focus.
+function refreshTiles(){
+ for(const link of main.querySelectorAll('.tile-score'))link.innerHTML=tileScore(link.dataset.game)
+}
+function guestBanner(){
+ if(me)return ''
+ if(!online)return `<p class="sub">${t('Tes records sont enregistrés dans ce navigateur.','Your records are saved in this browser.')}</p>`
+ return `<aside class="guest-banner"><div><strong>${myGuest()}</strong>
+   <span>${t('Crée ton compte pour associer tes records à ton pseudo.','Create an account to link your records to your nickname.')}</span></div>
+   <button class="pill slim light" data-do="account">${t('Créer mon compte','Create account')}</button></aside>`
+}
+const personal=id=>Math.max(get('scores',{})[id]??-1,best.get(me)?.[id]??-1)
+const displayBest=id=>personal(id)<0?'—':num(personal(id))
 function scores(id){
  if(!Object.hasOwn(games,id))id=''
- const ranked=k=>[...players.keys()].filter(key=>best.get(key)[k]>0).sort((a,b)=>best.get(b)[k]-best.get(a)[k])
  const link=`<button class="pill" data-do="invite//${id}">${ico('swords')}${start}</button>`
- const guest=me?'':!online?`<p class="sub">${t('Tes records sont enregistrés dans ce navigateur.','Your records are saved in this browser.')}</p>`:`<div class="row panel"><p>${t('Connecte-toi pour publier tes prochaines parties.','Sign in to post your next results.')}</p>${signBtn()}</div>`
- if(!id)return shell('Scores',guest+`<div class="panel"><div class="row sub"><span>${online?t('Jeu et meilleur joueur','Game and leader'):t('Jeu','Game')}</span><span>${t('Ton record','Your best')}</span></div>${ids.map(k=>{const leader=ranked(k)[0];return `<a class="row rowlist" href="#scores/${k}"><div class="group"><img src="${pic(k)}" alt=""><div><h3>${games[k].name}</h3><span class="sub">${!online?games[k].type:leader?players.get(leader)+' · '+num(best.get(leader)[k]):t('Première place à prendre','Top spot open')}</span></div></div><div class="stat">${personal(k)?num(personal(k)):'—'} ${ico('right')}</div></a>`}).join('')}</div>`,link)
- const order=ranked(id)
- shell(`<a href="#scores">Scores</a> / ${games[id].name}`,guest+`<section class="panel"><div class="row"><div><p class="sub">${t('Ton record','Your best')}</p><h2>${num(personal(id))}</h2></div><a class="pill red" href="#play/${id}">${ico('play')}${play}</a></div><p class="smaller">${games[id].rules}</p></section>${!online?linksPanel():`<div class="panel"><h3>${t('Classement','Leaderboard')}</h3>${order.map((k,i)=>`<div class="row rowlist"><div class="group"><span class="rank">${i+1}</span><span class="avatar">${players.get(k)[0].toUpperCase()}</span><strong>${players.get(k)}</strong></div><div class="group"><span class="stat">${num(best.get(k)[id])}</span>${me===k?'':`<button class="pill light slim" data-do="invite/${k}/${id}">${start}</button>`}</div></div>`).join('')||empty(t('Aucun score publié','No scores yet'),t('La première place est libre.','The top spot is open.'))}</div>`}`,link)
+ const waiting=online&&!scoresLoaded&&!offline
+ const loading=t('Chargement des scores…','Loading scores…')
+ const explanation=t('La moyenne compte un seul record par invité et par jeu.','The average counts one personal best per guest per game.')
+ if(!id){
+  const sorted=ids.map(k=>({k,lead:ranked(k)[0]}))
+  if(online)sorted.sort((a,b)=>Number(!!b.lead)-Number(!!a.lead))
+  const rows=sorted.map(({k,lead})=>{
+   const detail=!online?games[k].type:waiting?loading:lead?`${ico('cup')}${lead.name} · ${num(lead.value)}`:t('Première place à prendre','Top spot open')
+   return `<a class="board-row" href="#scores/${k}">
+    <img src="${pic(k)}" alt=""><div><h3>${games[k].name}</h3>
+    <span class="leader">${detail}</span></div>
+    ${online?`<span class="mean">${average(k)}</span>`:''}<strong>${displayBest(k)}</strong>${ico('right')}</a>`
+  }).join('')
+  return shell('Scores',guestBanner()+`<section class="panel board-list${online?'':' local'}">
+   <div class="board-row board-head"><span>${online?t('Jeu et meilleur score','Game and top score'):t('Jeu','Game')}</span>
+    ${online?`<span>${meanLabel}</span>`:''}<span>${bestLabel}</span></div>
+   ${rows}${online?`<p class="sub">${explanation}</p>`:''}</section>`,link)
+ }
+ const order=ranked(id),count=guestStats.get(id)?.count||0
+ const guests=waiting?'':count===1?t('1 invité','1 guest'):num(count)+t(' invités',' guests')
+ const title=`<a href="#scores">Scores</a> / ${games[id].name}`
+ const rulesOpen=$('.score-rules')?.open&&$('.score-compare a')?.hash==='#play/'+id
+ const stats=`<div class="score-compare">
+  <div><span>${bestLabel}</span><b>${displayBest(id)}</b></div>
+  ${online?`<div><span>${meanLabel}</span><b>${average(id)}</b></div>`:''}
+  <a class="pill" href="#play/${id}">${ico('play')}${play}</a></div>`
+ let place=0
+ const table=order.slice(0,50).map(({key,name,mine,value},i)=>{
+  if(order[i-1]?.value!==value)place=i+1
+  const challenge=!mine&&key?`<button type="button" class="pill slim light" data-do="invite/${key}/${id}" aria-label="${start} · ${name}">${ico('swords')}<span>${start}</span></button>`:''
+  return `<li class="standing${mine?' mine':''}"><span class="position">${place}</span>
+   <strong>${name}${mine?` <small>· ${t('Toi','You')}</small>`:''}</strong><b>${num(value)}</b>${challenge}</li>`
+ }).join('')
+ const cutoff=order.length>50||count>50
+ const ranking=`<section class="panel podium">
+   <div class="row"><h3>${t('Classement','Leaderboard')}${cutoff?' · Top 50':''}</h3><span>${guests}</span></div>
+   ${waiting?`<p role="status">${loading}</p>`:table?`<ol>${table}</ol>`:empty(t('Aucun score publié','No scores yet'),t('La première place est libre.','The top spot is open.'))}
+   <p class="sub">${explanation}</p></section>`
+ shell(title,`<section class="panel">${stats}<details class="score-rules"${rulesOpen?' open':''}><summary>${t('Règles du jeu','How to play')}</summary><p>${games[id].rules}</p></details></section>`+
+   (online?ranking:linksPanel())+guestBanner(),link)
  if(!online)$('#sharedGame').value=id
 }
 function matchPage(){
@@ -424,7 +500,7 @@ function record(id,match,value){
  if(!Number.isInteger(value)||value<0||value>limits[id])return
  if(match?.link&&match.results[me]!=null)return
  if(match&&!match.link&&(match.declined||match.results[me]!=null||get('queue',[]).some(e=>e.match===match.id)))return
- const previous=personal(id),record=value>previous,improved=value>(best.get(me)?.[id]||0)
+ const previous=personal(id),record=value>previous,improved=value>(best.get(me)?.[id]??-1)
  if(record){const b=get('scores',{});b[id]=value;put('scores',b)}
  if(match?.link){
   match.results[me]=value
@@ -433,6 +509,11 @@ function record(id,match,value){
   if(bar)bar.innerHTML=linkRow(match)
   toast(t('Défi terminé','Challenge complete')+' · '+num(value))
   match=null
+ }
+ if(online&&!me&&!hasSession()){
+  const pending=postGuest(id,value)
+  pending?.then(()=>{scoresLoaded=true;offline=false;refreshTiles();if(route()[0]==='scores')scores(route()[1])})
+    .catch(()=>{offline=true;toast(t('Score en attente de connexion.','Your score is waiting for a connection.'))})
  }
  if(me&&(improved||match)){
  const queue=get('queue',[]).filter(r=>r.match||r.game!==id||r.value>value)
@@ -544,13 +625,21 @@ async function update(){
  if(!online||!ready||busy)return
  busy=true
  try{
- await refresh();offline=false
+ await refresh();scoresLoaded=true;offline=false
 
  await sync()
  }catch{offline=true}
  finally{busy=false}
  if(!modal.open&&['scores','matches'].includes(route()[0])){nav();route()[0]==='scores'?scores(route()[1]):matchPage()}
- else if(!modal.open&&route()[0]!=='play')nav()
+ else if(!modal.open&&route()[0]!=='play'){nav();refreshTiles()}
+ else if(!modal.open&&!me&&guestNumber()){
+   const button=top.querySelector('[data-do=account]')
+   if(button){
+    button.querySelector('span').textContent=myGuest()
+    button.title=myGuest()+' · '+sign
+    button.setAttribute('aria-label',button.title)
+   }
+ }
 }
 document.addEventListener('click',async e=>{
  if(e.target.closest(".stage")&&e.target.closest("[data-do]")?.dataset.do!=="sync")return
@@ -580,7 +669,7 @@ document.addEventListener('click',async e=>{
  if(action==='closeProfile')closeProfile()
  if(action==='logout'){
  info(t('Se déconnecter ?','Sign out?'),`<p>${t('Ton pseudo et tes quatre chiffres suffiront pour revenir.','Use your nickname and four-digit PIN to sign in again.')}</p><button class="pill" data-do="confirmout">${t('Me déconnecter','Sign out')}</button><button class="pill light" data-do="close">${t('Annuler','Cancel')}</button>`)}
- if(action==='confirmout'){b.disabled=true;try{await logout()}catch{offline=true}render()}
+ if(action==='confirmout'){b.disabled=true;try{await logout()}catch{offline=true}await render();update()}
  if(action==='phone')shareGame()
  if(action==='share')copyURL(b,baseLink()+'?lang='+lang)
  if(action==='newlink')newDuel($('#sharedGame').value)
@@ -606,7 +695,7 @@ document.addEventListener('click',async e=>{
  }
  if(action==='expand')toggleView()
  if(action==='about'&&!online)info('Jeux vous en prie',`<p>${t('Jeux gratuits sans inscription ni publicité. Tes records et sauvegardes restent dans ce navigateur. Les liens de défi contiennent le jeu, le tirage, la langue et ton résultat si tu as terminé.','Free games with no ads or registration. Scores and saves stay in this browser. Challenge links include the game, seed, language and your result if you finished.')}</p>`)
- if(action==='about'&&online)info('Jeux vous en prie',`<p>${t('Ici, la pub est au piquet. Tu peux jouer gratuitement sans compte. Tes sauvegardes et tes records invités restent dans ce navigateur.','No ads, just games. Play for free without an account. Saves and guest scores stay in this browser.')}</p><p>${t('Avec un compte, les pseudos et records sont publics. Seuls les deux joueurs voient leur défi. Chaque navigateur calcule les scores. La session dure 30 jours et tu peux te déconnecter à tout moment. Utilise un code unique pour ce site.','With an account, nicknames and personal bests are public. Only the two players see a challenge. Scores are calculated in the browser. Sessions last 30 days and you can sign out anytime. Pick a PIN just for this site.')}</p>` )
+ if(action==='about'&&online)info('Jeux vous en prie',`<p>${t('Ici, la pub est au piquet. Tu peux jouer gratuitement sans compte. Tes nouveaux records sont publics sous le numéro invité de ce navigateur. À la création du compte, ton pseudo remplace ce numéro et reprend aussi tes anciens records locaux. Les sauvegardes restent sur l’appareil.','No ads, just games. New records are public under this browser’s guest number. When you create an account, your nickname replaces that number and takes over your earlier local records too. Game saves stay on this device.')}</p><p>${t('Avec un compte, les pseudos et records sont publics. Seuls les deux joueurs voient leur défi. Chaque navigateur calcule les scores. La session dure 30 jours et tu peux te déconnecter à tout moment. Utilise un code unique pour ce site.','With an account, nicknames and personal bests are public. Only the two players see a challenge. Scores are calculated in the browser. Sessions last 30 days and you can sign out anytime. Pick a PIN just for this site.')}</p>` )
  if(action==='credits')info(t('Crédits','Credits'),`<p>Clairbois · War of Emporium · Jeux vous en prie</p><p><a class="txt" href="/jeu/royaume/licences.txt" target="_blank" rel="noopener">Godot</a> · <a class="txt" href="/jeu/game/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a></p><p>Outfit · Racing Sans One · Lilita One (OFL)</p><p><a class="txt" href="/jeu/qrcode-LICENSE.txt" target="_blank" rel="noopener">QR Code Generator · Kazuhiko Arase</a></p><p>Entrelacs · Grammalecte · SCOWL</p>`)
 })
 modal.addEventListener('close',()=>{if(!modal.open){modal.replaceChildren();if(!me)guestMix=null}})
@@ -626,11 +715,11 @@ async function navigate(){
 window.addEventListener('popstate',navigate)
 window.addEventListener('hashchange',navigate)
 window.addEventListener('online',update)
-window.addEventListener('focus',()=>{if(route()[0]==='matches')update()})
-setInterval(()=>{if(!document.hidden&&me&&!modal.open&&route()[0]!=='play')update()},30000)
+window.addEventListener('focus',()=>{if(['scores','matches'].includes(route()[0]))update()})
+setInterval(()=>{if(!document.hidden&&(me||route()[0]==='scores')&&!modal.open&&route()[0]!=='play')update()},30000)
 async function init(){
  if(online&&(hasSession()||route()[2]&&route()[2]!=='coop'&&!(route()[1]==='handpan'&&route()[2].startsWith('m'))&&!readDuel(route()[1],route()[2]))){
- try{await refresh()}catch{offline=true}}
+ try{await refresh();scoresLoaded=true}catch{offline=true}}
  ready=true;await render()
  if(temporary)toast(t('Stockage bloqué. Exporte ta partie avant de fermer cet onglet.','Storage blocked. Export your progress before closing this tab.'))
  if(!me)update();else sync()
