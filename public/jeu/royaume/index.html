@@ -51,7 +51,7 @@ window.addEventListener("error", event => {
 }, true);
 // Cache only versioned game data. No profiles, network commands or invitations.
 const emporiumResource = (() => {
-  const versions = {"campagne-d46c1802c93d.pck": "d46c1802c93db107557c92392fb86b8a4daf3ea3b045f99ee7f48991d73005b9", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
+  const versions = {"campagne-34e7329ead3a.pck": "34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
   const pending = new Map();
   async function load(name) {
     const file = "./" + name;
@@ -95,7 +95,7 @@ const emporiumResource = (() => {
 })();
   </script>
   <script defer src="./royaume.js"></script>
-  <script type="module" src="./lancement.mjs?build=d46c1802c93d"></script>
+  <script type="module" src="./lancement.mjs?build=34e7329ead3a"></script>
 </head>
 <body>
   <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>

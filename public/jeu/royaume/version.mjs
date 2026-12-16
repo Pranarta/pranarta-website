@@ -1,3 +1,3 @@
-export const pack = "campagne-d46c1802c93d.pck";
-export const packBytes = 11043720;
+export const pack = "campagne-34e7329ead3a.pck";
+export const packBytes = 13686076;
 export const engineBytes = 9239552;
