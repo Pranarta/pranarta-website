@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Media,carFile} from './media.mjs'
 import {clamp,mix,ease,vec,loadTexture,lightKit} from './lights.mjs'
 import {Optics} from './optics.mjs'
 import {vehicles,paints,carObject,vehicleData} from './motors.mjs'
@@ -19,7 +20,7 @@ function content(){
   // A transient connection drop on any one of the model or texture
   // requests should not send the whole race into the classic renderer.
   if(!data.has(id))data.set(id,fn().catch(async err=>{
-    if(disposed||location.protocol==='file:')throw err
+    if(disposed||err?.mediaFailed||location.protocol==='file:')throw err
     await new Promise(resolve=>setTimeout(resolve,370))
     if(disposed)throw err
     return fn()
@@ -56,6 +57,7 @@ export class Stage{
   this.dash=dashboard();this.L.dashMap.value=this.dash.map
   this.optics=new Optics(this.r,this.L,options.reduced)
   this.assets=content()
+  this.media=new Media()
   this.camera=new T.PerspectiveCamera(54,16/9,.055,3500)
   this.rig=cameraRig()
   this.maps={}
@@ -99,18 +101,15 @@ export class Stage{
     this.resize(this.width,this.height,this.dpr)
   }
  }
- async textures(t,loaded){
-  const files=['interior','asphalt','rock','sky'+t.world]
-  if(t.world!==2)files.push(t.world===1?'sand':'cliff')
+ async textures(files){
   await Promise.all(files.map(async k=>{
-    const v=await this.assets.get(k,()=>loadTexture(k+'.webp',this.r))
+    const v=await this.assets.get(k,()=>loadTexture(k+'.webp',this.r,true,this.media))
     if(this.live)this.maps[k]=v
-    loaded?.()
   }))
  }
  model(i,low=false){
   if(i===7)i=0
-  return this.assets.get('car'+i+(low?'L':'F'),()=>vehicleData(i,low))
+  return this.assets.get('car'+i+(low?'L':'F'),()=>vehicleData(i,low,this.media))
  }
  detach(){
   this.close.forEach(c=>c?.dispose());this.close.length=0
@@ -120,13 +119,16 @@ export class Stage{
  }
  async load(pack,{grid=true,force=false,progress}={}){
   const id=++this.token,t=pack.track,entries=grid?pack.list:[pack.player]
-  const total=entries.length+(t.world===2?4:5)+(grid&&pack.ghost?1:0)
-  let done=0
-  const loaded=()=>{if(this.live&&id===this.token)progress?.(++done,total)}
-  const model=async (index,low)=>{const data=await this.model(index,low);loaded();return data}
-  progress?.(done,total)
-  const next=await Promise.all([this.textures(t,loaded),...entries.map(r=>model(r.model,!!r.id)),grid&&pack.ghost?model(vehicles[pack.ghost.record.model]?pack.ghost.record.model:pack.player.model,true):null])
+  const files=['interior','asphalt','rock','sky'+t.world]
+  if(t.world!==2)files.push(t.world===1?'sand':'cliff')
+  const ghost=grid&&pack.ghost?(vehicles[pack.ghost.record.model]?pack.ghost.record.model:pack.player.model):null
+  const names=[...entries.map(c=>carFile(c.model,!!c.id)),...files.map(f=>f+'.webp')]
+  if(ghost!==null)names.push(carFile(ghost,true))
+  this.media.watch(names,progress)
+  const next=await Promise.all([this.textures(files),...entries.map(r=>this.model(r.model,!!r.id)),ghost!==null?this.model(ghost,true):null])
   if(!this.live||id!==this.token)return false
+  this.media.watch([],null)
+  progress?.(100,100,false)
   this.detach()
   if(force||!this.world||this.world.t.index!==t.index||this.world.t.heading[170]!==t.heading[170]||this.world.t.pads[0].x!==t.pads[0].x){
    this.world?.dispose()
@@ -348,7 +350,7 @@ export class Stage{
   }
  }
  dispose(){
-  this.live=false;this.token++
+  this.live=false;this.token++;this.media.dispose()
   this.detach()
   this.world?.dispose()
   this.optics.dispose();this.assets.dispose();this.dash.dispose()

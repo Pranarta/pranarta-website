@@ -57,6 +57,8 @@ Le jeu enregistre les manches, réglages et records sur l’appareil, dans le na
 
 Les quatre arènes conservent chacune leur sauvegarde. Dans Impact, les commandes sont enregistrées à 120 Hz et rejouées pour restaurer la partie, y compris les déformations et le ralenti depuis le départ. **Reprendre** continue la partie. Le bouton de nouveau départ à côté lance une nouvelle tentative sur cette arène.
 
+Les modèles et textures publics déjà chargés peuvent rester disponibles sur cet appareil dans un cache distinct, limité aux 23 ressources 3D du jeu. Avant de les réutiliser, le jeu vérifie leur taille et leur empreinte SHA-256. Une coupure en cours de transfert déclenche une reprise automatique si le serveur accepte les requêtes partielles. Le site lui-même nécessite encore une connexion. Pour jouer sans réseau, ouvre le fichier autonome.
+
 Les parties sur le site et dans le fichier autonome sont indépendantes. Le stockage des fichiers locaux dépend du navigateur et du chemin du fichier. Garder le même navigateur et le même emplacement. Si le stockage est bloqué ou saturé, le jeu le signale. La navigation privée peut effacer les parties en fermant la fenêtre.
 
 ## Développement
@@ -80,6 +82,7 @@ Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être s
 - `src/drivers.mjs` calcule les trajectoires des adversaires en tenant compte des courbes, des autres pilotes et de la vitesse nécessaire pour les sauts. La simulation est locale.
 - `src/history.mjs` gère les reprises, les coupes, les fantômes et le ralenti. Une nouvelle course fait varier les décisions des pilotes. Recommencer une tentative conserve les conditions de celle-ci.
 - `src/impact.mjs` calcule les trajectoires des voitures et des blocs avec [cannon-es](https://github.com/pmndrs/cannon-es). `src/stunts.mjs` gère les caméras, la flèche de visée et les débris. `node tests/impact.mjs 6` simule 576 tentatives et vérifie aussi la reprise de chaque arène.
+- `src/media.mjs` télécharge et vérifie les ressources. À la compilation, `asset-index.mjs` actualise leur empreinte dans `src/resources.mjs`.
 - `src/engine.mjs`, `src/optics.mjs` et `src/motors.mjs` gèrent la scène, l’éclairage, les reflets et les voitures. `src/audio.mjs` synthétise le son en direct.
 - `src/cabin.mjs` ajoute les commandes du volant et les aérateurs. `src/weather.mjs` place les balais dans le repère du pare-brise de chaque voiture. `src/racingline.mjs` dessine la trajectoire dans le monde 3D pendant le ralenti.
 - `src/app.mjs`, `src/menu.mjs`, `src/hud.mjs` et `src/ui.css` assurent l’intégration, les commandes et l’interface.

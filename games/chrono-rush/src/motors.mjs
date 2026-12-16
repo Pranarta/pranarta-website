@@ -330,8 +330,9 @@ const carFS=common+`
    if(ghost>.01){lit=mix(vec3(.03,.46,.58),vec3(.6,1.4,1.7),fres);alpha=.18+.39*fres;}
    gl_FragColor=vec4(fogged(lit,vP),alpha);
  }`
-export async function vehicleData(id,lite=false){
- const r=await fetch(asset('car'+id+(lite?'-r':'')+'.bin'))
+export async function vehicleData(id,lite=false,source){
+ const file='car'+id+(lite?'-r':'')+'.bin'
+ const r=await (source?source.read(file,asset(file)):fetch(asset(file)))
  if(!r.ok||!r.body)throw Error('Missing model '+id)
  const [ab]=await Promise.all([new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), MeshoptDecoder.ready])
  const len=new DataView(ab).getUint32(0,true)

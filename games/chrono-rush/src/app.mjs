@@ -126,6 +126,32 @@ class Controller{
    if(!this.dead&&!this.busy&&this.state==='lobby'&&!this.panel&&h.t===t&&h.sharing)this.render()
   })
  }
+ retryPanel(){
+  this.loader.hidden=false
+  this.loadText.textContent=this.T('Chargement interrompu. Les fichiers reçus sont conservés en mémoire.','Loading interrupted. Received files are still in memory.')
+  const panel=document.createElement('div')
+  panel.className='vx-reconnect'
+  const again=document.createElement('button'),basic=document.createElement('button')
+  again.type=basic.type='button'
+  again.className='vx-primary'
+  basic.className='vx-outline'
+  again.textContent=this.T('Reprendre le chargement','Resume loading')
+  basic.textContent=this.T('Jouer en 2D','Play in 2D')
+  panel.append(again,basic);this.loader.append(panel)
+  again.focus({preventScroll:true})
+  const signal=this.events.signal
+  return new Promise(resolve=>{
+    const finish=v=>{
+     signal.removeEventListener('abort',cancel)
+     panel.remove()
+     resolve(v)
+    }
+    const cancel=()=>finish(false)
+    again.onclick=()=>finish(true)
+    basic.onclick=cancel
+    signal.addEventListener('abort',cancel,{once:true})
+  })
+ }
  async prepare(target,restored=null,previousSeed=null){
   if(this.busy||this.dead)return
   const racing=target!=='lobby',initial=this.state==='init'
@@ -143,14 +169,21 @@ class Controller{
     if(this.dead)return
    }
    const pack=restored||(racing?this.h.grid(previousSeed):this.h.build())
-   const progress=(completed,total)=>{
+   const progress=(completed,total,retrying)=>{
     if(this.gpuLost||this.dead)return
     this.loader.style.setProperty('--ready',completed/total)
     this.loadText.textContent=completed===total?this.T('Préparation de l’éclairage','Preparing lighting'):
-      this.T('Chargement de la piste','Loading track')+'  ·  '+completed+' / '+total
+      (retrying?this.T('Reconnexion','Reconnecting'):this.T('Chargement de la piste','Loading track'))+'  ·  '+completed+' %'
    }
-   const ok=await this.stage.load(pack,{grid:racing,progress})
-   if(!ok||this.dead)return
+   for(;;){
+    try{
+     const ok=await this.stage.load(pack,{grid:racing,progress})
+     if(!ok||this.dead)return
+     break
+    }catch(error){
+     if(!error?.mediaFailed||this.dead||!await this.retryPanel())throw error
+    }
+   }
    this.pack=pack
    this.report=null;this.league=false
    this.replay=null;this.follow=0

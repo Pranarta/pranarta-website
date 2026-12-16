@@ -183,9 +183,11 @@ export function addSky(scene,L){
  cube.frustumCulled=false;cube.renderOrder=8
  return cube
 }
-export function loadTexture(file,renderer,wrap=true){
+export async function loadTexture(file,renderer,wrap=true,source){
+ const original=asset(file)
+ const local=source&&!original.startsWith('blob:')?URL.createObjectURL(await (await source.read(file,original)).blob()):null
  return new Promise((resolve,reject)=>{
-  const t=new T.TextureLoader().load(asset(file),()=>{
+  const t=new T.TextureLoader().load(local||original,()=>{
    t.flipY=false
    if(wrap){t.wrapS=t.wrapT=T.RepeatWrapping}
    if(file.startsWith('sky'))t.wrapT=T.ClampToEdgeWrapping
@@ -193,7 +195,7 @@ export function loadTexture(file,renderer,wrap=true){
    t.needsUpdate=true
    resolve(t)
   },undefined,()=>reject(Error('Missing texture '+file)))
- })
+ }).finally(()=>{if(local)URL.revokeObjectURL(local)})
 }
 export function discard(group,retain=new Set()){
  const freed=new Set()

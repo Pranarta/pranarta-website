@@ -730,3 +730,7 @@ body.played:has(.vx) #top select option{background:#0d131d;color:white}
  .vx .vx-aim span{display:none}
  .vx .vx-aim{padding:4px}
 }
+
+.vx-reconnect{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:0 12px}
+.vx .vx-reconnect button{padding:10px 15px;height:auto;min-height:44px;font-size:16px}
+.vx .vx-loadtext{text-align:center;text-wrap:balance;max-width:min(90%,420px)}

@@ -83,6 +83,69 @@ const emporiumResource = (() => {
     return Array.from(digest, n=>n.toString(16).padStart(2,"0")).join("") === sha;
   }
   const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
+  // WebKit can discard the response cache on a page reload in a temporary
+  // browsing session. Store game binaries separately from the player's saves.
+  // Keep using an existing complete response cache to avoid a second copy.
+  function limited(request, limit=1900) {
+    let timer;
+    const timeout=new Promise(resolve=>{ timer=setTimeout(()=>resolve(null),limit); });
+    return Promise.race([request.catch(()=>null),timeout]).finally(()=>clearTimeout(timer));
+  }
+  async function assetCache() {
+    if (!globalThis.crypto?.subtle) return null;
+    let legacy;
+    try {
+      legacy = await limited(caches.open("emporium-assets-v1"));
+      const prior = await limited(legacy.keys());
+      if (prior?.some(item=>active.has(item.url))) return legacy;
+    } catch {}
+    const db = await new Promise(resolve=>{
+      let done=false;
+      const timer=setTimeout(()=>finish(null),1700);
+      function finish(value) {
+        if (done) { value?.close(); return; }
+        done=true;
+        clearTimeout(timer);
+        resolve(value);
+      }
+      try {
+        const req=indexedDB.open("pranarta-emporium-media",1);
+        req.onupgradeneeded=()=>req.result.createObjectStore("files");
+        req.onsuccess=()=>{
+          const handle=req.result;
+          handle.onversionchange=()=>handle.close();
+          finish(handle);
+        };
+        req.onerror=req.onblocked=()=>finish(null);
+      } catch { finish(null); }
+    });
+    if (!db) return legacy;
+    const url=k=>new URL(k,location.href).href;
+    function access(write,op) {
+      return limited(new Promise((resolve,reject)=>{
+        const tx=db.transaction("files",write?"readwrite":"readonly");
+        const request=op(tx.objectStore("files"));
+        tx.oncomplete=()=>resolve(request.result);
+        tx.onerror=tx.onabort=()=>reject(tx.error);
+      }),4500);
+    }
+    return {
+      async match(k) {
+        const bytes=await access(false,store=>store.get(url(k)));
+        if (bytes instanceof ArrayBuffer) return {arrayBuffer:()=>bytes};
+      },
+      async put(k,response) {
+        const bytes=await response.arrayBuffer();
+        return access(true,store=>store.put(bytes,url(k)));
+      },
+      delete:k=>access(true,store=>store.delete(url(k))),
+      async keys() {
+        const keys=await access(false,store=>store.getAllKeys());
+        return (keys||[]).map(url=>({url}));
+      },
+      close:()=>db.close()
+    };
+  }
   async function load(name) {
     const size = totalBytes[name];
     const file = "./" + name;
@@ -209,15 +272,16 @@ const emporiumResource = (() => {
     return Promise.resolve(result);
   };
   get.prepare = async () => {
-    try { cache = await caches.open("emporium-assets-v1"); } catch {}
-    await Promise.all(names.map(load));
-    if (cache) {
+    try { cache = await assetCache(); } catch {}
+    try {
+      await Promise.all(names.map(load));
+      if (!cache) return;
       try {
         for (const old of await cache.keys()) {
           if (!active.has(old.url)) await cache.delete(old);
         }
       } catch {}
-    }
+    } finally { cache?.close?.(); }
   };
   return get;
 })();
