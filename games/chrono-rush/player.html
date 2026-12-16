@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chrono Rush · Pranarta</title><link rel="icon" href="data:,">
+<meta name="theme-color" content="#090e18">
+<style>@font-face{font-family:Outfit;src:url(./art/outfit-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}html,body{margin:0;background:#080e18;color:white;overflow:hidden;font:16px Outfit,system-ui,sans-serif}
+body{height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+main{width:100%;flex:1;min-height:0}body>header{height:42px;width:100%;display:flex;align-items:center;padding:0 12px 0 17px;gap:12px}
+body>header b{margin-right:auto;letter-spacing:-.03em}
+body>header button{background:#192639;color:white;padding:6px 12px;border:0;border-radius:20px;font:600 14px Outfit,system-ui;cursor:pointer}
+body:fullscreen>header{display:none}
+body>header select{appearance:none;cursor:pointer;background:transparent;color:#e5e9f2;border:0;font:600 14px Outfit,system-ui;text-align:center;padding:5px}
+body>header select option{background:#192639;color:white}
+@media(max-width:425px){body>header{padding:0 10px;gap:6px}body>header button{font-size:12px;padding:7px 8px}body>header b{font-size:14px}}
+main{overflow:auto}
+</style></head>
+<body><header><b>Pranarta</b><select aria-label="Langue / Language" id="language"><option value="fr">FR</option><option value="en">EN</option></select><button id="audio"></button><button id="expand"></button></header>
+<main class="vx-standalone"></main>
+<script type="module">
+import {mount} from './chrono.js'
+const preferred=navigator.languages?.[0]||navigator.language||'fr'
+const read=(key,alt)=>{try{return localStorage.getItem(key)??alt}catch{return alt}}
+let lang=read('cr.lang',/^en(?:-|$)/i.test(preferred)?'en':'fr'),en=lang==='en'
+const select=document.getElementById('language')
+select.value=lang
+select.onchange=()=>{
+ close()
+ lang=select.value;en=lang==='en'
+ try{localStorage.setItem('cr.lang',lang)}catch{}
+ api.lang=document.documentElement.lang=lang
+ mute();full()
+ close=mount(root,api)
+}
+document.documentElement.lang=lang
+const root=document.querySelector('main'),sound=document.getElementById('audio'),fs=document.getElementById('expand')
+const name='cr.runs.1'
+let muted=read('cr.silent','0')==='1'
+const mute=()=>sound.textContent=muted?en?'Enable sound':'Activer le son':en?'Mute':'Couper le son'
+mute()
+sound.onclick=()=>{muted=!muted;mute();try{localStorage.setItem('cr.silent',muted?'1':'0')}catch{}}
+const full=()=>fs.textContent=en?'Full screen':'Plein écran'
+full()
+fs.hidden=!document.fullscreenEnabled
+fs.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.body.requestFullscreen().catch(()=>{})}
+let memory=read(name,'null')
+const api={lang,seed:0,sound(){},muted:()=>muted,score(){},save(v){memory=JSON.stringify(v);try{localStorage.setItem(name,memory);api.temporary=false}catch{api.temporary=true}},load(){try{return JSON.parse(memory)}catch{return null}}}
+let close=mount(root,api)
+</script></body></html>

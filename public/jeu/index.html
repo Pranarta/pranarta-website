@@ -14,7 +14,20 @@
 <link rel="icon" href="/jeu/favicon.svg?v=205"><link rel="preload" as="font" type="font/woff2" crossorigin href="/jeu/art/outfit-latin-wght-normal.woff2">
 <link rel="stylesheet" href="/jeu/style.css?v=200">
 <link rel="stylesheet" href="/jeu/studio.css?v=205">
-<link rel="preload" as="image" href="/jeu/art/terrasse.webp" fetchpriority="high">
+<script>
+(()=>{
+  const path=location.pathname, hash=location.hash
+  const race=path==='/jeux/chrono'||hash==='#play/chrono'
+  const home=(path==='/jeux'||path==='/jeu'||path==='/jeu/')&&(!hash||hash==='#home')
+  if(!race&&!home)return
+  const early=document.createElement('link')
+  early.rel=race?'modulepreload':'preload'
+  if(!race)early.as='image'
+  early.href=race?'/jeu/chrono.js?v=210':'/jeu/art/terrasse.webp'
+  early.fetchPriority='high'
+  document.head.append(early)
+})()
+</script>
 </head><body>
 <header id="top"></header><main id="main">
   <div id="game-start" style="text-align:center;padding:clamp(4rem,24vh,14rem) 1rem 2rem">
@@ -43,6 +56,7 @@
     start.querySelector('a').href='/jeu/royaume/index.html?lang=en'
   }
   if(campaign)status.textContent=en?'Opening War of Emporium…':'Ouverture de War of Emporium…'
+  if(location.pathname==='/jeux/chrono'||location.hash==='#play/chrono')status.textContent=en?'Opening Chrono Rush…':'Ouverture de Chrono Rush…'
   const help=()=>{
     if(!start.isConnected)return
     status.textContent=en?'Taking a while to open? Check your connection or try again.':'Le chargement tarde ? Vérifie ta connexion ou réessaie.'
@@ -53,5 +67,5 @@
   setTimeout(help,8000)
 })()
 </script>
-<script id="portal" type="module" src="/jeu/main.js?v=209"></script>
+<script id="portal" type="module" src="/jeu/main.js?v=210"></script>
 </body></html>

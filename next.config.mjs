@@ -1,5 +1,5 @@
 // Direct links must also work on the first request, without a URL fragment.
-const gamePages = ['/jeux', '/jeux/emporium', '/jeux/emporium/coop', '/jeux/handpan']
+const gamePages = ['/jeux', '/jeux/emporium', '/jeux/emporium/coop', '/jeux/handpan', '/jeux/chrono']
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=208'
+import {catalog,ico} from './data.js?v=210'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary} from './club.js?v=209'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
 // Keep ordinary game links intact when an app strips everything after #.
@@ -7,7 +7,8 @@ const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$(
 const paths=new Map([
  ['play/emporium','/jeux/emporium'],
  ['play/emporium/coop','/jeux/emporium/coop'],
- ['play/handpan','/jeux/handpan']
+ ['play/handpan','/jeux/handpan'],
+ ['play/chrono','/jeux/chrono']
 ])
 const pages=new Map([...paths].map(([page,path])=>[path,page]))
 const route=()=> (location.hash.slice(1)||pages.get(location.pathname)||'').split('/')
@@ -43,7 +44,7 @@ const themeKey='jeux:family:appearance:v1'
 let theme=Object.hasOwn(themes,storage[themeKey])?storage[themeKey]:'light'
 const play=t('Jouer','Play'),sign=t('Se connecter','Sign in'),ch=t('Défis','Challenges'),start=t('Défier','Challenge'),favs=t('Favoris','Favorites')
 const num=n=>(+n).toLocaleString(lang)
-const pic=id=>id==='emporium'?'/jeu/art/studio/belvedere.webp':'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
+const pic=id=>id==='chrono'?'/jeu/art/studio/chrono.webp?v=210':id==='emporium'?'/jeu/art/studio/belvedere.webp':'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
 let q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
 let renderedURL=''
@@ -66,7 +67,7 @@ function restoreShelf(state){
    if(innerWidth!==state.width||box.bottom<=0||box.top>=innerHeight)tile.scrollIntoView({block:'center'})
  }
 }
-if(!location.hash&&location.pathname!=='/jeux/handpan'&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
+if(!location.hash&&!['/jeux/handpan','/jeux/chrono'].includes(location.pathname)&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
 normalizeLink()
 document.documentElement.lang=lang
 document.documentElement.classList.toggle('large',storage['jeux:comfort']==='1')
@@ -488,7 +489,7 @@ async function gamePage(id,param,token){
  focusBar.className='focusbar'
  focusBar.innerHTML=`<strong>${g.name}</strong><div class="group">${['handpan','emporium'].includes(id)?'':muteBtn()}<button type="button" class="reduce" data-do="expand" aria-label="${t('Quitter le plein écran','Exit full screen')}">${ico('shrink')}${t('Réduire','Exit')}</button></div>`
  $('.toolbar').after(focusBar)
- const accountKey=owner(); const api={lang:language,seed,sound,muted:()=>muted,score:value=>{if(token===generation&&accountKey===owner())record(id,match,value)},save:v=>{if(token===generation&&accountKey===owner())put(saveKey,v)},load:()=>get(saveKey,null)}
+ const accountKey=owner(); const api={lang:language,seed,sound,temporary,muted:()=>muted,score:value=>{if(token===generation&&accountKey===owner())record(id,match,value)},save:v=>{if(token===generation&&accountKey===owner())put(saveKey,v)},load:()=>get(saveKey,null)}
  try{
  // The shared four-color puzzle is identified by its seed, never by a private match ID.
  if(id==='orbites'&&!match&&online)api.shareScore=(seed,score)=>{
@@ -505,7 +506,7 @@ async function gamePage(id,param,token){
      open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry,direct}
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(id==='handpan'?207:['kart','pomme','prisme','crash','chrono','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='chrono'?210:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

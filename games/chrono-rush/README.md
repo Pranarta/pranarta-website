@@ -1,0 +1,63 @@
+# Chrono Rush
+
+Jeu de course 3D de Pranarta, jouable en français et en anglais. Le site ouvre le jeu sur [pranarta.com/jeux/chrono](https://www.pranarta.com/jeux/chrono).
+
+## Jouer
+
+Les douze parcours sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
+
+- **Course** réunit six voitures. Les adversaires choisissent leur ligne en fonction du trafic. Club facilite la prise en main. Sport et Pro exploitent les ouvertures et peuvent défendre l’intérieur avant un virage.
+- **Coupe** additionne les points de trois manches d’une même région. Une victoire vaut 15 points, puis viennent 11, 8, 6, 4 et 2 points. Les égalités sont départagées par le nombre de victoires puis par le temps total.
+- **Chrono** conserve les performances communes, les médailles, les records et les fantômes de la version précédente. C’est le mode utilisé pour le classement du club. Les défis du portail conservent leurs trois tracés d’origine et leur variante miroir.
+
+L’accélération est automatique par défaut. Passe sur les chevrons jaunes pour prendre un turbo. Garde assez de vitesse pour franchir les tremplins bleus. Reste derrière une voiture pour profiter de l’aspiration, puis décale-toi avant de doubler.
+
+| Action | Clavier |
+| --- | --- |
+| Partir ou reprendre | Entrée |
+| Tourner | ← → ou Q / D ou A / D |
+| Freiner | Espace ou ↓ |
+| Accélérer en manuel | ↑ ou Z ou W |
+| Changer de caméra | V |
+| Regarder derrière | Maintenir B |
+| Revenir à la dernière porte | C |
+| Recommencer | R |
+| Mettre en pause | P |
+| Mode photo | F |
+| Retour | Échap |
+
+Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en course et en coupe. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. Après l’arrivée, le ralenti permet de changer de pilote, de caméra et de vitesse.
+
+## Sauvegardes
+
+Le jeu enregistre les manches, réglages et records sur l’appareil, dans le navigateur actuel. En course et en coupe, une sauvegarde intermédiaire est faite aux portes, périodiquement et à la pause. La reprise conserve les décisions des adversaires. Le contre-la-montre conserve le record à l’arrivée. Le ralenti, limité aux 200 dernières secondes, est disponible pendant la session. En cas de reprise, il repart de cette reprise.
+
+Les parties sur le site et dans le fichier autonome sont indépendantes. Le stockage des fichiers locaux dépend du navigateur et du chemin du fichier. Garder le même navigateur et le même emplacement. Si le stockage est bloqué ou saturé, le jeu le signale. La navigation privée peut effacer les parties en fermant la fenêtre.
+
+## Développement
+
+Le dossier `games/chrono-rush` contient les sources. Les maillages optimisés, textures et licences prêts à servir se trouvent dans `public/jeu/rush`. Les jeux voisins et le serveur ne dépendent pas de cette installation. La version diffusée par le portail est le module compilé `public/jeu/chrono.js`.
+
+Avec Node.js 22 et npm, depuis le dossier qui contient ce fichier, exécuter les commandes suivantes.
+
+```sh
+npm ci
+npm test
+npm run build
+npm run offline
+```
+
+Le dernier script crée `Chrono-Rush.html` ici. Ce fichier est autonome et peut être ouvert dans un navigateur local avec WebGL 2. Sans WebGL 2 ou si la 3D est indisponible, le jeu bascule en contre-la-montre classique.
+
+Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être servie via HTTP à partir de `public/jeu`. Sur le site complet, cette adresse est l’accueil des jeux et utilise le portail, qui charge `chrono.js` à la demande. Après une mise à jour en production, conserver le même numéro de version dans le préchargement du module et dans son import.
+
+- `src/course.mjs` et `src/pack.mjs` contiennent la simulation au pas de 1/120 s et la gestion du peloton.
+- `src/drivers.mjs` calcule les trajectoires des adversaires en tenant compte des courbes, des autres pilotes et de la vitesse nécessaire pour les sauts. La simulation est locale.
+- `src/history.mjs` gère les reprises, les coupes, les fantômes et le ralenti. Une nouvelle course fait varier les décisions des pilotes. Recommencer une tentative conserve les conditions de celle-ci.
+- `src/engine.mjs`, `src/optics.mjs` et `src/motors.mjs` gèrent la scène, l’éclairage, les reflets et les voitures. `src/audio.mjs` synthétise le son en direct.
+- `src/app.mjs`, `src/menu.mjs`, `src/hud.mjs` et `src/ui.css` assurent l’intégration, les commandes et l’interface.
+- `npm run test:drivers` simule cinq séries de départs sur chaque niveau et chaque circuit. Le dossier `qa` reçoit les résultats détaillés. Le paramètre `PILOT` accepte `arcade`, `passive` ou `pro`.
+
+## Crédits
+
+Les noms et les performances des voitures sont fictifs. Les cinq modèles et leurs textures d’origine proviennent de [vinish.dev](https://vinish.dev/free-3d-models/realistic-cars) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le jeu adapte les maillages, les matériaux et les habitacles. Les environnements lumineux et les textures de sol proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les attributions complètes et les licences de Three.js, meshoptimizer et Outfit sont dans [credits.txt](../../public/jeu/rush/credits.txt). Conserver ce fichier avec les ressources.
