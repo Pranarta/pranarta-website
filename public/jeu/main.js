@@ -1,9 +1,29 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
 import {catalog,ico} from './data.js?v=208'
-import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest} from './club.js?v=207'
-const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top'), storage=localStorage
-// Old bookmarks and shared links keep their query and game fragment.
-if (location.pathname==='/jeu') history.replaceState(history.state,'','/jeux'+location.search+location.hash)
+import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary} from './club.js?v=209'
+const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
+// Keep ordinary game links intact when an app strips everything after #.
+// Challenge IDs and mix IDs still belong in the fragment, never in a server path.
+const paths=new Map([
+ ['play/emporium','/jeux/emporium'],
+ ['play/emporium/coop','/jeux/emporium/coop'],
+ ['play/handpan','/jeux/handpan']
+])
+const pages=new Map([...paths].map(([page,path])=>[path,page]))
+const route=()=> (location.hash.slice(1)||pages.get(location.pathname)||'').split('/')
+function normalizeLink(){
+ const url=new URL(location.href)
+ if(!['/jeu','/jeux'].includes(url.pathname)&&!pages.has(url.pathname))return
+ const hash=url.hash.slice(1)
+ if(paths.has(hash)){
+   url.pathname=paths.get(hash)
+   url.hash=''
+ }else if(url.href.includes('#')){
+   url.pathname='/jeux'
+   if(!hash||hash==='home')url.hash=''
+ }else if(url.pathname==='/jeu')url.pathname='/jeux'
+ if(url.href!==location.href)history.replaceState(history.state,'',url)
+}
 const qs=new URLSearchParams(location.search)
 const languageKey='jeux:lang'
 const requested=qs.get('lang')
@@ -26,7 +46,7 @@ const num=n=>(+n).toLocaleString(lang)
 const pic=id=>id==='emporium'?'/jeu/art/studio/belvedere.webp':'/jeu/art/'+(['sudoku','sprint'].includes(id)?'':'studio/')+id+'.webp'
 const owner=()=>me||'guest',get=(k,def)=>{try{return JSON.parse(storage.getItem('jeux:club:'+owner()+k))??def}catch{return def}},put=(k,v)=>storage.setItem('jeux:club:'+owner()+k,JSON.stringify(v))
 let q='',cat=0,clean,generation=0,busy=false,offline=false,timer,muted=storage['jeux:silent']==='1',soundContext,ready=false
-const route=()=>location.hash.slice(1).split('/')
+let renderedURL=''
 // A game can resize the page or change orientation. Remember the tile, not only scrollY.
 let shelf=null
 if('scrollRestoration' in history)history.scrollRestoration='manual'
@@ -46,7 +66,8 @@ function restoreShelf(state){
    if(innerWidth!==state.width||box.bottom<=0||box.top>=innerHeight)tile.scrollIntoView({block:'center'})
  }
 }
-if(!location.hash&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
+if(!location.hash&&location.pathname!=='/jeux/handpan'&&(qs.has('salon')||qs.get('mode')==='coop'))history.replaceState(null,'',location.pathname+location.search+'#play/emporium/coop')
+normalizeLink()
 document.documentElement.lang=lang
 document.documentElement.classList.toggle('large',storage['jeux:comfort']==='1')
 function toast(s,kind=''){const el=$('.toast');el.dataset.kind=kind;el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)}
@@ -107,8 +128,10 @@ async function shareGame(duelPath){
  const game=page==='play'&&Object.hasOwn(games,id)?games[id]:null
  const address=new URL(baseLink())
  address.searchParams.set('lang',lang)
- if(game)address.hash='play/'+game.id+(game.id==='emporium'&&mode==='coop'?'/coop':'')
+ const pageLink=game?'play/'+game.id+(game.id==='emporium'&&mode==='coop'?'/coop':''):''
  if(duelPath)address.hash=duelPath
+ else if(paths.has(pageLink))address.pathname=paths.get(pageLink)
+ else address.hash=pageLink
  const url=address.href,title=duelPath?.startsWith('#play/handpan/m')?t('Partager le mix','Share mix'):duelPath?t('Défier avec ce score','Share my score'):game?game.name:'Jeux vous en prie'
  const share=t('Partager','Share')
  info(title,`<div class="handoff">
@@ -425,7 +448,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:208})
+ const params=new URLSearchParams({slot,lang,v:209})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -499,6 +522,9 @@ async function render(){
    address.searchParams.delete('mode')
    history.replaceState(null,'',address)
  }
+ renderedURL=location.href
+ const canonical=document.querySelector('link[rel="canonical"]')
+ if(canonical)canonical.href=new URL(pages.has(location.pathname)?location.pathname:'/jeux',baseLink()).href
  if(modal.open)modal.close()
  if(typeof clean==='function')clean()
  clean=null;const token=++generation
@@ -583,7 +609,11 @@ document.addEventListener('click',async e=>{
  if(action==='credits')info(t('Crédits','Credits'),`<p>Clairbois · War of Emporium · Jeux vous en prie</p><p><a class="txt" href="/jeu/royaume/licences.txt" target="_blank" rel="noopener">Godot</a> · <a class="txt" href="/jeu/game/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a></p><p>Outfit · Racing Sans One · Lilita One (OFL)</p><p><a class="txt" href="/jeu/qrcode-LICENSE.txt" target="_blank" rel="noopener">QR Code Generator · Kazuhiko Arase</a></p><p>Entrelacs · Grammalecte · SCOWL</p>`)
 })
 modal.addEventListener('close',()=>{if(!modal.open){modal.replaceChildren();if(!me)guestMix=null}})
-window.addEventListener('hashchange',async()=>{
+// Back/forward between two clean URLs fires popstate without a hashchange.
+// Browsers can also fire both events for one click. Mount the game only once.
+async function navigate(){
+ normalizeLink()
+ if(!ready||renderedURL===location.href)return
  const [page]=route()
  const resume=shelf&&page===shelf.page&&owner()===shelf.account?shelf:null
  if(page!=='play')shelf=null
@@ -591,7 +621,9 @@ window.addEventListener('hashchange',async()=>{
  await render()
  if(resume&&$('.categories'))restoreShelf(resume)
  if(['scores','matches'].includes(page))update()
-})
+}
+window.addEventListener('popstate',navigate)
+window.addEventListener('hashchange',navigate)
 window.addEventListener('online',update)
 window.addEventListener('focus',()=>{if(route()[0]==='matches')update()})
 setInterval(()=>{if(!document.hidden&&me&&!modal.open&&route()[0]!=='play')update()},30000)
@@ -599,6 +631,7 @@ async function init(){
  if(online&&(hasSession()||route()[2]&&route()[2]!=='coop'&&!(route()[1]==='handpan'&&route()[2].startsWith('m'))&&!readDuel(route()[1],route()[2]))){
  try{await refresh()}catch{offline=true}}
  ready=true;await render()
+ if(temporary)toast(t('Stockage bloqué. Exporte ta partie avant de fermer cet onglet.','Storage blocked. Export your progress before closing this tab.'))
  if(!me)update();else sync()
 }
 init()

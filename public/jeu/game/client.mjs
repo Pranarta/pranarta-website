@@ -1,4 +1,4 @@
-import { text as tr, en, failure, params } from "./messages.mjs?v=12";
+import { text as tr, en, failure, params } from "./messages.mjs?v=13";
 const slot = params.get("slot");
 const personal = /^[a-f0-9]{32}$/.test(slot) ? ":" + slot : ":guest";
 import { RETINUE, normalizeRetinue } from "./retinue.mjs?v=6";
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 if (window.parent !== window) {
   document.querySelector("#brand a").addEventListener("click", event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!["/jeu", "/jeux"].includes(window.parent.location.pathname)) return;
+    if (!["/jeu", "/jeux", "/jeux/emporium/coop"].includes(window.parent.location.pathname)) return;
     event.preventDefault();
     window.parent.location.hash = "play/emporium";
   });
@@ -101,6 +101,9 @@ let stick = { x: 0, z: 0 },
   dashX = null,
   dashZ = null;
 const coarsePointer = matchMedia("(any-pointer: coarse)");
+// Accessing these properties can itself throw in embedded browsers.
+const getStorage = name => { try { return window[name]; } catch { return null; } };
+const localStorage = getStorage("localStorage"), sessionStorage = getStorage("sessionStorage");
 const safeGet = (s, key) => {
   try {
     return s.getItem(key);
@@ -489,7 +492,7 @@ $("start").onclick = () =>
   action("start", { difficulty: Number($("difficulty").value) });
 $("retry").onclick = () => action("start", { difficulty: state.difficulty });
 function invitation() {
-  const url = new URL("https://pranarta.com/jeux");
+  const url = new URL("https://www.pranarta.com/jeux/emporium/coop");
   url.searchParams.set("salon", session.code);
   if (en) url.searchParams.set("lang", "en");
   return url.href;

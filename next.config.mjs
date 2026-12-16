@@ -1,3 +1,6 @@
+// Direct links must also work on the first request, without a URL fragment.
+const gamePages = ['/jeux', '/jeux/emporium', '/jeux/emporium/coop', '/jeux/handpan']
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
@@ -7,11 +10,11 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
-    // Both entry points serve the same document. Asset and API paths stay under /jeu/.
-    return ['/jeux', '/jeu'].map(source => ({ source, destination: '/jeu/index.html' }))
+    // Keep old bookmarks, assets and API paths under /jeu/.
+    return [...gamePages, '/jeu'].map(source => ({ source, destination: '/jeu/index.html' }))
   },
   async headers() {
-    return ['/jeux', '/jeu/:path*'].map(source => ({
+    return [...gamePages, '/jeu/:path*'].map(source => ({
       source,
       headers: [
         { key: 'Referrer-Policy', value: 'same-origin' },

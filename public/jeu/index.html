@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-share="https://pranarta.com/jeux"><head>
+<html lang="fr" data-share="https://www.pranarta.com/jeux"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jeux vous en prie</title>
 <link rel="canonical" href="https://www.pranarta.com/jeux">
@@ -16,7 +16,42 @@
 <link rel="stylesheet" href="/jeu/studio.css?v=205">
 <link rel="preload" as="image" href="/jeu/art/terrasse.webp" fetchpriority="high">
 </head><body>
-<header id="top"></header><main id="main"></main>
+<header id="top"></header><main id="main">
+  <div id="game-start" style="text-align:center;padding:clamp(4rem,24vh,14rem) 1rem 2rem">
+    <img src="/jeu/favicon.svg" alt="" width="58" height="58">
+    <p role="status" style="margin:1rem 0">Ouverture des jeux…</p>
+    <div hidden>
+      <button class="pill" type="button" onclick="location.reload()">Réessayer</button>
+      <span hidden><a class="pill light" href="/jeu/royaume/index.html?lang=fr">Jouer en invité</a></span>
+    </div>
+    <noscript>Active JavaScript pour jouer. Enable JavaScript to play.</noscript>
+  </div>
+</main>
 <dialog id="modal"></dialog><div class="toast" role="status" hidden></div>
-<script type="module" src="/jeu/main.js?v=208"></script>
+<script>
+// Keep a way into the standalone campaign if the portal modules fail to load.
+(()=>{
+  const start=document.getElementById('game-start')
+  const qs=new URLSearchParams(location.search)
+  const en=(qs.get('lang')||navigator.language||'fr').split('-')[0]==='en'
+  const campaign=(location.pathname==='/jeux/emporium'||location.hash==='#play/emporium')&&!qs.has('salon')&&qs.get('mode')!=='coop'
+  const status=start.querySelector('p')
+  if(en){
+    status.textContent='Opening games…'
+    start.querySelector('button').textContent='Retry'
+    start.querySelector('a').textContent='Play as a guest'
+    start.querySelector('a').href='/jeu/royaume/index.html?lang=en'
+  }
+  if(campaign)status.textContent=en?'Opening War of Emporium…':'Ouverture de War of Emporium…'
+  const help=()=>{
+    if(!start.isConnected)return
+    status.textContent=en?'Taking a while to open? Check your connection or try again.':'Le chargement tarde ? Vérifie ta connexion ou réessaie.'
+    start.querySelector('div').hidden=false
+    start.querySelector('span').hidden=!campaign
+  }
+  window.addEventListener('error',event=>{if(event.target.id==='portal')help()},true)
+  setTimeout(help,8000)
+})()
+</script>
+<script id="portal" type="module" src="/jeu/main.js?v=209"></script>
 </body></html>

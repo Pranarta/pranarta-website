@@ -1,5 +1,5 @@
 import "./sauvegardes.mjs?v=208";
-import { pack, packBytes, engineBytes } from "./version.mjs?build=83a923577e22";
+import { pack, packBytes, engineBytes } from "./version.mjs?build=d46c1802c93d";
 
 const canvas = document.getElementById("game");
 const loading = document.getElementById("loading");
@@ -7,6 +7,7 @@ const status = document.getElementById("status");
 const progress = document.getElementById("progress");
 const lang = document.documentElement.lang;
 const en = lang === "en";
+const title = document.title;
 
 function showError(message) {
   loading.hidden = false;
@@ -14,8 +15,6 @@ function showError(message) {
   status.textContent = message;
   document.getElementById("actions").hidden = false;
 }
-document.getElementById("again").onclick = () => location.reload();
-
 async function ouvrir() {
   const features = Engine.getMissingFeatures({ threads: false });
   if (features.length || typeof DecompressionStream !== "function") {
@@ -40,6 +39,7 @@ async function ouvrir() {
     },
   });
   await engine.startGame();
+  document.title = title;
   canvas.dataset.ready = "true";
   loading.hidden = true;
   canvas.focus({ preventScroll: true });

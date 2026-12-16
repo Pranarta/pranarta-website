@@ -2,7 +2,12 @@ export const limits={orbites:6000,sudoku:1500,clairbois:200,kart:10000,crash:300
 export const players=new Map(),matches=new Map(),best=new Map()
 export let me=''
 const key='jeux:session:v2'
-let token=localStorage.getItem(key)||'', pending=Promise.resolve()
+// Embedded browsers may throw even when just reading window.localStorage.
+// A temporary guest session lets the page open without claiming it was saved.
+const memory={getItem(k){return this[k]??null},setItem(k,v){this[k]=String(v)},removeItem(k){delete this[k]}}
+export const storage=(()=>{try{window.localStorage.getItem(key);return window.localStorage}catch{return memory}})()
+export const temporary=storage===memory
+let token=storage.getItem(key)||'', pending=Promise.resolve()
 export const hasSession=()=>!!token
 const validName=n=>typeof n==='string' && /^[\p{L}\d][\p{L}\d _-]{1,17}$/u.test(n) && n===n.trim()
 const isId=id=>typeof id==='string'&&/^[0-9a-f]{32}$/.test(id)
@@ -37,7 +42,7 @@ export function songRequest(op,fields={}){
 async function request(obj){
  const data=await exchange(obj)
  if(!Array.isArray(data.players)||!Array.isArray(data.matches)||!Array.isArray(data.scores))throw Error('offline')
- if(data.token&&/^[0-9a-f]{64}$/.test(data.token)){token=data.token;localStorage.setItem(key,token)}
+ if(data.token&&/^[0-9a-f]{64}$/.test(data.token)){token=data.token;try{storage.setItem(key,token)}catch{}}
  if(!data.me&&token)forget()
  players.clear();best.clear();matches.clear()
  for(const p of data.players)if(isId(p.id)&&validName(p.name)){players.set(p.id,p.name);best.set(p.id,{})}
@@ -65,5 +70,5 @@ export function send(obj){
   catch(e){if(e.message==='signin')forget();throw e}
  })
 }
-function forget(){if(localStorage.getItem(key)===token)localStorage.removeItem(key);token='';me='';matches.clear()}
+function forget(){try{if(storage.getItem(key)===token)storage.removeItem(key)}catch{}token='';me='';matches.clear()}
 export const logout=()=>run(async()=>{try{await request({op:'logout'})}finally{forget()}})

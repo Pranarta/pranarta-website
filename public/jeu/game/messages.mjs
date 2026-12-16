@@ -247,4 +247,4 @@ if (en) {
     }
   }
 }
-document.querySelector("#brand a").href = "/jeux?lang=" + (en ? "en" : "fr") + "#play/emporium";
+document.querySelector("#brand a").href = "/jeux/emporium?lang=" + (en ? "en" : "fr");

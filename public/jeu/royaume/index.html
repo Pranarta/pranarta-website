@@ -34,9 +34,24 @@
     #actions { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; }
   </style>
   <script>
+// If the launch module or one of its imports is unavailable, the module's own
+// error handler cannot run. Keep Retry usable outside of the engine.
+window.addEventListener("error", event => {
+  if (event.target.tagName !== "SCRIPT") return;
+  const alertPlayer = () => {
+    if (document.getElementById("loading").hidden) return;
+    document.getElementById("status").textContent = document.documentElement.lang === "en"
+      ? "The game could not start. Check your connection and try again."
+      : "Impossible de démarrer le jeu. Vérifie ta connexion puis réessaie.";
+    document.getElementById("progress").hidden = true;
+    document.getElementById("actions").hidden = false;
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", alertPlayer, { once: true });
+  else alertPlayer();
+}, true);
 // Cache only versioned game data. No profiles, network commands or invitations.
 const emporiumResource = (() => {
-  const versions = {"campagne-83a923577e22.pck": "83a923577e22885c9de590eff72ad65392a02efc276983fbbb2b43896258c790", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
+  const versions = {"campagne-d46c1802c93d.pck": "d46c1802c93db107557c92392fb86b8a4daf3ea3b045f99ee7f48991d73005b9", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
   const pending = new Map();
   async function load(name) {
     const file = "./" + name;
@@ -80,7 +95,7 @@ const emporiumResource = (() => {
 })();
   </script>
   <script defer src="./royaume.js"></script>
-  <script type="module" src="./lancement.mjs?build=83a923577e22"></script>
+  <script type="module" src="./lancement.mjs?build=d46c1802c93d"></script>
 </head>
 <body>
   <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>
@@ -89,7 +104,7 @@ const emporiumResource = (() => {
     <h1>War of Emporium</h1>
     <p id="status" role="status">Ouverture du royaume…</p>
     <progress id="progress" aria-label="Chargement du jeu"></progress>
-    <div id="actions" hidden><button id="again" type="button">Réessayer</button><a href="/jeux?mode=coop&amp;lang=fr" target="_top">Ouvrir la coop en ligne</a></div>
+    <div id="actions" hidden><button id="again" type="button" onclick="location.reload()">Réessayer</button><a href="/jeux/emporium/coop?lang=fr" target="_top">Ouvrir la coop en ligne</a></div>
     <a id="credits" href="./licences.txt" target="_blank" rel="noopener">Crédits du jeu</a>
     <noscript>Activez JavaScript pour entrer dans le royaume.</noscript>
   </main>
@@ -106,7 +121,7 @@ const emporiumResource = (() => {
       byId("credits").textContent="Game credits";
       const coop=document.querySelector("#actions a");
       coop.textContent="Open online co-op";
-      coop.href="/jeux?mode=coop&lang=en";
+      coop.href="/jeux/emporium/coop?lang=en";
     }
   </script>
 </body>
