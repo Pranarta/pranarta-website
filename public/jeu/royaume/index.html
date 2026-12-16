@@ -52,50 +52,171 @@ window.addEventListener("error", event => {
 // Cache only versioned game data. No profiles, network commands or invitations.
 const emporiumResource = (() => {
   const versions = {"campagne-34e7329ead3a.pck": "34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
-  const pending = new Map();
+  const totalBytes = { "campagne-34e7329ead3a.pck": 13686076, "royaume.wasm.bin": 9239552 };
+  const names = Object.keys(versions);
+  const bytes = Object.fromEntries(names.map(name => [name, 0]));
+  const total = Object.values(totalBytes).reduce((a,b) => a+b, 0);
+  const parts = 1024 * 1024;
+  const waiting = new Set();
+  const ready = new Map();
+  const active = new Set(names.map(name => new URL("./" + name + "?sha256=" + versions[name], location.href).href));
+  let lastPercent = -1;
+  let cache;
+  function show() {
+    const n = Object.values(bytes).reduce((a,b) => a+b, 0);
+    const percent = Math.floor(n*100/total);
+    const value = percent + 200*waiting.size;
+    if (lastPercent === value) return;
+    lastPercent = value;
+    const en = document.documentElement.lang === "en";
+    const progress = document.getElementById("progress");
+    progress.max = total;
+    progress.value = n;
+    document.getElementById("status").textContent = percent >= 100
+      ? (en ? "Preparing the realm…" : "Préparation du royaume…")
+      : (waiting.size ? (en ? "Reconnecting" : "Reconnexion") : (en ? "Loading the realm" : "Chargement du royaume"))
+        + " · " + percent + (en ? "%" : " %");
+  }
+  async function check(data, sha) {
+    if (!globalThis.crypto?.subtle) return true;
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+    return Array.from(digest, n=>n.toString(16).padStart(2,"0")).join("") === sha;
+  }
+  const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
   async function load(name) {
+    const size = totalBytes[name];
     const file = "./" + name;
     const tag = versions[name];
     const key = file + "?sha256=" + tag;
-    let cache;
+    const blockKey = offset => key + "&part=" + offset;
+    let offset = 0;
     try {
-      cache = await caches.open("emporium-assets-v1");
-      const stored = await cache.match(key);
-      if (stored) return stored;
-    } catch { /* Browser storage can be disabled or full. */ }
-    const result = await fetch(file, {cache:"no-cache"});
-    if (result.ok && cache) {
-      // A truncated or outdated download must never replace a good local copy.
-      const copy = result.clone();
-      void (async () => {
-        const bytes = await copy.arrayBuffer();
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-        const sha = Array.from(digest, n=>n.toString(16).padStart(2,"0")).join("");
-        if (sha !== tag) return;
-        await cache.put(key, new Response(bytes));
-        const active = new Set(Object.entries(versions).map(([asset, id]) =>
-          new URL("./" + asset + "?sha256=" + id, location.href).href));
-        for (const old of await cache.keys()) if (!active.has(old.url)) await cache.delete(old);
-      })().catch(()=>{});
+      const stored = await cache?.match(key);
+      if (stored) {
+        const previous = await stored.arrayBuffer();
+        if (previous.byteLength === size && await check(previous, tag)) {
+          bytes[name] = size;
+          show();
+          ready.set(name, previous);
+          return;
+        }
+        await cache.delete(key);
+      }
+    } catch { /* Storage is optional. */ }
+    const data = new Uint8Array(size);
+    // Keep only contiguous, complete blocks. A reload can restart from these.
+    // The complete file is always checked before it is handed to the engine.
+    async function discard() {
+      if (!cache) return;
+      const deletion = [];
+      for (let i=0;i<size;i+=parts) deletion.push(cache.delete(blockKey(i)).catch(()=>{}));
+      await Promise.all(deletion);
     }
-    return result;
+    try {
+      while (cache && offset+parts < size) {
+        const stored = await cache.match(blockKey(offset));
+        if (!stored) break;
+        const buffer = new Uint8Array(await stored.arrayBuffer());
+        if (buffer.length !== parts) break;
+        data.set(buffer, offset);
+        offset += parts;
+      }
+    } catch {}
+    bytes[name] = offset;
+    show();
+    let tries = 0, corrupt = 0, saved = offset;
+    while (offset < size) {
+      const stop = new AbortController();
+      let timer;
+      const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(()=>stop.abort(), 25000);
+      };
+      try {
+        arm();
+        const headers = offset ? { Range: "bytes=" + offset + "-" } : {};
+        const response = await fetch(file, {headers, signal:stop.signal, cache:"no-store"});
+        if (response.status === 200) {
+          // A server without byte ranges has sent the whole asset.
+          offset = 0;
+        } else if (response.status !== 206 ||
+          response.headers.get("content-range") !== "bytes " + offset + "-" + (size-1) + "/" + size) {
+          throw Error("Download unavailable");
+        }
+        const reader = response.body.getReader();
+        while (offset < size) {
+          arm();
+          const {value, done} = await reader.read();
+          if (done || !value || offset + value.length > size) throw Error("Incomplete download");
+          data.set(value, offset);
+          offset += value.length;
+          waiting.delete(name);
+          bytes[name] = offset;
+          show();
+          // Avoid unnecessary writes on fast links. A failed transfer also
+          // checkpoints the part of the asset that was just received.
+          if (cache && offset-saved >= parts && performance.now()>2200) {
+            clearTimeout(timer);
+            while (offset-saved >= parts) {
+              await cache.put(blockKey(saved),new Response(data.slice(saved,saved+parts))).catch(()=>{});
+              saved += parts;
+            }
+          }
+        }
+        clearTimeout(timer);
+        if (!await check(data, tag)) {
+          offset = saved = 0;
+          await discard();
+          corrupt++;
+          throw Error("File verification failed");
+        }
+      } catch (error) {
+        clearTimeout(timer);
+        stop.abort();
+        if (tries++ >= 4 || corrupt >= 2) throw error;
+        if (cache) {
+          while (offset-saved >= parts) {
+            await cache.put(blockKey(saved),new Response(data.slice(saved,saved+parts))).catch(()=>{});
+            saved += parts;
+          }
+        }
+        waiting.add(name);
+        show();
+        await pause(500*tries);
+      }
+    }
+    ready.set(name, data);
+    if (cache) {
+      try {
+        await cache.put(key,new Response(data));
+        if (saved) await discard();
+      } catch { /* The game is also playable without persistent storage. */ }
+    }
   }
-  for(const name of Object.keys(versions)) {
-    const request = load(name);
-    pending.set(name,request);
-    request.catch(()=>{});
-  }
-  return (file) => {
+  const get = file => {
     const name=String(file).replace(/^\.\//,"");
-    if (!pending.has(name)) return fetch(file);
-    const request = pending.get(name);
-    pending.delete(name);
-    return request;
+    if (!names.includes(name)) return fetch(file);
+    if (!ready.has(name)) return Promise.reject(Error("Asset unavailable"));
+    const result = new Response(ready.get(name));
+    ready.delete(name);
+    return Promise.resolve(result);
   };
+  get.prepare = async () => {
+    try { cache = await caches.open("emporium-assets-v1"); } catch {}
+    await Promise.all(names.map(load));
+    if (cache) {
+      try {
+        for (const old of await cache.keys()) {
+          if (!active.has(old.url)) await cache.delete(old);
+        }
+      } catch {}
+    }
+  };
+  return get;
 })();
   </script>
   <script defer src="./royaume.js"></script>
-  <script type="module" src="./lancement.mjs?build=34e7329ead3a"></script>
+  <script type="module" src="./lancement.mjs?build=34e7329ead3a-r1"></script>
 </head>
 <body>
   <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>

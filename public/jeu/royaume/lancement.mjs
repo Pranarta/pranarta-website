@@ -21,6 +21,8 @@ async function ouvrir() {
     showError(en ? "This game requires WebGL 2. Turn on hardware acceleration or open the link in a recent browser." : "Le royaume a besoin de WebGL 2 et d’un navigateur récent. Activez l’accélération graphique ou ouvrez le lien dans un autre navigateur.");
     return;
   }
+  const staged = typeof emporiumResource === "function" && !!emporiumResource.prepare;
+  if (staged) await emporiumResource.prepare();
   const engine = new Engine({
     executable: "royaume",
     canvas,
@@ -31,7 +33,7 @@ async function ouvrir() {
     fileSizes: { "royaume.wasm": engineBytes, [pack]: packBytes },
     onExit: () => showError(en ? "You left the realm." : "Vous avez quitté le royaume."),
     onProgress(received, total) {
-      if (!total) return;
+      if (staged || !total) return;
       progress.max = total;
       progress.value = received;
       status.textContent = received >= total ? (en ? "Preparing the realm…" : "Préparation du royaume…") :
