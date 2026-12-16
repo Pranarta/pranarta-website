@@ -8,6 +8,7 @@ import {point,frame,ramp,ground} from './path.mjs'
 import {driveCamera,galleryCamera,cameraRig,raceDirector} from './camera.mjs'
 import {dashboard} from './dashboard.mjs'
 import {effects} from './effects.mjs'
+import {stuntCar,arenaCamera,arenaPieces} from './stunts.mjs'
 import {racingLine} from './racingline.mjs'
 const {abs,sin,cos,min,max,ceil,round,exp,PI}=Math
 
@@ -39,7 +40,7 @@ function pose(r){
  return r
 }
 function garageSpot(t){
- const s=[34,34,41,43,38,34,48,42,40,67,45,43,50,53,49,42][t.index]
+ const s=[34,34,41,43,38,34,48,42,40,67,45,43,50,53,49,42,37,43,41,38][t.index]
  return {s,x:1.75,air:0,v:0,dx:0}
 }
 export class Stage{
@@ -131,11 +132,12 @@ export class Stage{
    this.world?.dispose()
    this.world=circuit(t,this.L,this.maps,this.lang)
    this.world.fx=effects(this.world.scene,this.L,t,this.opts.reduced)
+   if(t.impact)this.world.arena=arenaPieces(this.world.scene,this.L,t)
    this.optics.grade.uniforms.exposure.value=this.world.env.exp
   }else this.world.fx.clear()
   const {scene}=this.world
   for(const [j,r] of entries.entries()){
-   const c=carObject(next[1+j],this.L,this.maps,paints[r.color][0],false,r.model)
+   const c=carObject(next[1+j],this.L,this.maps,paints[r.color][0],false,r.model,t.impact)
    scene.add(c.container);this.cars.push(c)
   }
   if(grid&&pack.ghost){
@@ -150,12 +152,12 @@ export class Stage{
   this.grace=55
   this.world.fx.clear()
   this.pack=pack;this.grid=grid
-  if(grid&&pack.race&&this.quality>=2&&!navigator.connection?.saveData)this.upgrade()
+  if(grid&&pack.race&&!t.impact&&this.quality>=2&&!navigator.connection?.saveData)this.upgrade()
   return true
  }
  async upgrade(forceIndex=0){
   const token=this.token
-  if(!this.pack?.race||!this.grid)return
+  if(!this.pack?.race||!this.grid||this.pack.track.impact&&!forceIndex)return
   const indices=forceIndex?[forceIndex]:[2,1,3,4,5]
   for(const i of indices){
    if(!this.live||this.token!==token)return
@@ -164,7 +166,7 @@ export class Stage{
    try{
     const data=await this.model(r.model,false)
     if(!this.live||this.token!==token||this.close[i])continue
-    const c=carObject(data,this.L,this.maps,paints[r.color][0],false,r.model)
+    const c=carObject(data,this.L,this.maps,paints[r.color][0],false,r.model,this.pack.track.impact)
     c.container.visible=false
     this.world.scene.add(c.container)
     this.close[i]=c
@@ -223,7 +225,10 @@ export class Stage{
   const main=props.follow||0
   const setup=garage||photo&&props.garage
   const data=setup?[{...garageSpot(t),...props.rev}]:poses
-  const pov=mode===3&&!garage&&!finish&&!photo&&!props.rear
+  const clock=props.impactClock??pack.clock
+  const playing=!!t.impact&&!setup
+  const crashed=playing&&pack.first>=0&&clock>=pack.first
+  const pov=mode===3&&!garage&&!finish&&!photo&&!props.rear&&!crashed
   let boost=0,aim
   L.reduced.value=Number(reduced)
   L.lightClock.value=reduced?0:time
@@ -231,6 +236,7 @@ export class Stage{
   world.terrain?.animate?.(L.lightClock.value)
   L.showcase.value=setup||finish?1:photo?.56:0
   scene.userData.boards.visible=!setup
+  if(t.impact)world.arena(pack,playing,props,clock,kind)
   for(const a of L.carsOnRoad.value)a.set(0,0,0,0)
   this.display.length=0
   const high=photo||this.quality>=2
@@ -254,7 +260,8 @@ export class Stage{
     if(i===main)mainCar=c
     const a=pose(state)
     c.container.visible=true
-    const f=vehiclePose(c,t,{...a,pov:pov&&i===main},i===main?L:null)
+    const cfg={...a,pov:pov&&i===main}
+    const f=playing?stuntCar(c,cfg,i===main?L:null,pack,clock):vehiclePose(c,t,cfg,i===main?L:null)
     if(i===main)aim=f
     if(a.respawn){
      const u=.95-a.respawn
@@ -264,7 +271,7 @@ export class Stage{
      }
     }
     this.frames[i]=f
-    if(!a.air&&!a.respawn){
+    if(i<6&&!a.air&&!a.respawn&&(!playing||i===0&&!crashed)){
      L.carsOnRoad.value[i].set(a.s,a.x,-c.root.rotation.y,a.braking?2:1)
      L.axles.value[i].copy(c.axles)
      // The road shader computes tyre contact from the actual wheel mounts.
@@ -286,13 +293,20 @@ export class Stage{
   if(setup||photo){
    galleryCamera(camera,rig,aim,this.layout,props.drawer,opts.reduced||props.freeze?0:sin(time*.24),photo)
    L.speed.value=0
+  }else if(finish&&playing){
+   arenaCamera(camera,rig,pack,aim,player,mode,clock,dt,kind,reduced)
+   L.speed.value=0
   }else if(finish){
    const a=.81+sin(time*.61)*.206
    still(camera,aim,a,1.42,7.27*(camera.aspect<1?1.42:1),.48,camera.aspect<1?0:-1.72)
    camera.fov=camera.aspect<1?51:39;camera.updateProjectionMatrix()
    L.speed.value=0
   }else{
-   if(kind==='replay'&&mode===4)raceDirector(camera,t,player,aim)
+   if(playing&&(crashed||main||mode===4||mode<2&&!props.rear)){
+    arenaCamera(camera,rig,pack,aim,player,mode,clock,dt,kind,reduced)
+    boost=player.boost&&!crashed?1:0
+    if(crashed)L.speed.value=0
+   }else if(kind==='replay'&&mode===4)raceDirector(camera,t,player,aim)
    else boost=driveCamera(camera,rig,t,player,aim,mainCar,mode,props.rear,time,dt,reduced)
    if(start&&!pov&&mode<2&&!reduced&&!props.rear){
     const x=ease(.0,2.55,props.left)
@@ -311,7 +325,7 @@ export class Stage{
   this.optics.grade.uniforms.fade.value=fade
   this.optics.grade.uniforms.reduceMotion.value=Number(reduced)
   this.optics.glare=reduced?.26:1
-  if(!setup&&!photo&&!finish)world.fx.update(dt,this.display,this.canvas.height)
+  if(!setup&&!photo&&!finish)world.fx.update(dt,playing?crashed?[]:[player]:this.display,this.canvas.height)
   this.optics.r.info.reset()
   this.optics.draw(scene,camera,dt,time,boost,garage||photo||finish)
   if(this.shaderError)throw this.shaderError

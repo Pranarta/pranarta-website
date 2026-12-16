@@ -60,7 +60,7 @@ const mfs=common+`
   gl_FragColor=vec4(fogged(lit*ao+emission,p),1.);
  }`
 
-function graphics(lang){
+function graphics(lang,impact=false){
  const canvas=document.createElement('canvas'),W=canvas.width=1536,H=128
  canvas.height=H*16
  const c=canvas.getContext('2d')
@@ -93,8 +93,11 @@ function graphics(lang){
     }
    }
    if(i===3)logo(W*.5,H*.5)
+   else if(impact&&i===1){
+    text('I M P A C T',W*.5,H*.5+7,111,amber)
+   }
    else text(i===0?(lang?'START':'DÉPART'):i===1?(lang?'FINISH':'ARRIVÉE'):'SECTOR',W/2,H/2+6,115,f)
-   if(i===1){
+   if(i===1&&!impact){
     for(let j=0;j<8;j++)for(let q=0;q<4;q++)if((q+j)%2===0){c.fillStyle=snow;c.fillRect(326+j*19,28+q*18,19,18);c.fillRect(W-480+j*19,28+q*18,19,18)}
    }
   }else if(i===4){
@@ -269,7 +272,7 @@ function cableBridge(t,b,s,size){
   for(const z of [-1,1]){
    for(let j=0;j<12;j++){
     const ss=s+z*(24+j*6.28)
-    if(ss>t.total+76||ss<-86)continue
+    if(ss>t.total+76||ss<-86||t.impact&&ss>t.open-3)continue
     if(t.jumps.some(r=>ss>r.pos-5&&ss<r.end+5))continue
     const a=foot.clone().lerp(top,.515+.042*j).addScaledVector(f,z*1.5)
     const target=point(t,ss,side*13.26,.37)
@@ -287,10 +290,10 @@ function cableBridge(t,b,s,size){
  b.box(shift(p,vecUp,size*.72-.63),right,vecUp,f,16.52,.149,2.84,col2)
 }
 export function addStructures(scene,L,t,maps,lang){
- const signs=graphics(lang)
+ const signs=graphics(lang,t.impact)
  const mat=shader(L,mvs,mfs,{signs:U(signs),pattern:U(maps.asphalt)})
  const bodies=new Batch(),details=new Batch(),hero=new Batch(),placards=new Batch()
- let spans=segments(t)
+ let spans=t.impact?[[-93,t.open]]:segments(t)
  for(const [a,end] of spans){
   rails(t,bodies,details,a,end)
   for(let s=Math.ceil(a/32)*32;s<end;s+=32){
@@ -300,8 +303,9 @@ export function addStructures(scene,L,t,maps,lang){
    }
   }
  }
- t.checks.forEach((s,j)=>gate(t,hero,s===0?(t.hyper?42:22):s,j))
- for(const s of [-26,-7,11,33,t.total-16,t.total+16]){
+ if(t.impact){gate(t,hero,22,0);backlot(t,hero,details)}
+ else t.checks.forEach((s,j)=>gate(t,hero,s===0?(t.hyper?42:22):s,j))
+ for(const s of t.impact?[-26,-7,11,33]:[-26,-7,11,33,t.total-16,t.total+16]){
   for(const side of [-1,1])banner(t,placards,s,side,s===-7||s===33?19:s===11?20:21,15.34,1.44,1.57)
  }
  for(const e of t.bends){
@@ -323,7 +327,9 @@ export function addStructures(scene,L,t,maps,lang){
   if(s<41||abs(at(t.curve,s))>.003||t.checks.some(c=>abs(c-s)<13))continue
   banner(t,placards,s,j.x<0?-1:1,28,10.67,1.19,1.57)
  }
- if(!t.world||t.world===2){
+ if(t.impact){
+  if(!t.world||t.world===2)cableBridge(t,hero,68,34)
+ }else if(!t.world||t.world===2){
   cableBridge(t,hero,[87,74,78][t.level],t.world===2?71:52)
   cableBridge(t,hero,t.total-58,44)
  }else if(t.world===3)cableBridge(t,hero,t.total-58,62)
@@ -332,4 +338,75 @@ export function addStructures(scene,L,t,maps,lang){
  }
  scene.userData.boards=mesh(scene,placards.geometry(),mat,true,false)
  return signs
+}
+
+// The transverse lanes enter through covered bays. Their piers stay
+// outside the car paths and the two long rails leave the runway clear.
+function backlot(t,b,d){
+ const X=vec(1,0,0),Y=vecUp,Z=vec(0,0,1)
+ const p=(x,s,y)=>vec(x,t.deck+y,-s)
+ const box=(a,x,s,y,w,depth,h,mat,ao=1)=>a.box(p(x,s,y),X,Y,Z,w,h,depth,mat,ao)
+ const bright=t.world===2?magenta:amber,cold=t.world===3?amber:ice
+ const left=t.open,right=t.total,length=right-left,middle=.5*(left+right),reach=t.width+5
+ box(b,0,middle,-1.23,reach*2,length,2.4,concrete)
+ for(const side of [-1,1]){
+  const far=side>0
+  const stop=far?right:left-1
+  const sgn=far?1:-1
+  const R=X.clone().multiplyScalar(sgn)
+  const sections=far?[[0,reach*2]]:[[-(reach+12)*.5,reach-12],[(reach+12)*.5,reach-12]]
+  for(const [x,w] of sections){
+   box(b,x,stop,.18,w,2,2.4,concrete)
+   box(b,x,stop,1.43,w+.1,2.14,.29,carbon)
+   box(d,x,stop,1.65,w,2.18,.086,bright)
+   const m=round(w/14)
+   for(let j=0;j<m;j++){
+    const u=x-w/2+w*(j+.5)/m
+    face(d,p(u,stop-1.024*sgn,.72),R,Y,w/m-.072,.97,j%3===0?21:20)
+    box(d,u-w/m*.5,stop,2.39,.14,.21,2.37,steel)
+   }
+   for(const y of [2.28,3.39])box(d,x,stop,y,w,.08,.08,steel)
+  }
+  const edge=side*(reach-6.7),B=Z.clone().multiplyScalar(side)
+  box(b,edge+side*7.1,middle,2.56,2,length+1,8.3,carbon)
+  box(b,edge+side*1.6,middle,6.42,14,length+1,1.12,steel)
+  box(b,edge+side*1.6,middle,7.2,15,length+1,.51,carbon)
+  box(b,edge+side*1.6,middle,8.35,12.4,length+1,2.43,glass)
+  box(b,edge+side*1.6,middle,9.79,15.2,length+1,.44,white)
+  box(d,edge-side*5.45,middle,5.91,.121,length,.182,cold)
+  for(let j=0;j<7;j++){
+    const s=left+length*(j+.5)/7
+    face(d,p(edge-side*5.51,s,6.6),B,Y,length/7-.08,1.07,j%2?19:side<0?22:23)
+    for(let k=0;k<4;k++)box(d,edge-side*4.74,s-length*(.5-k/4)/7,8.4,.15,.166,2.24,steel)
+  }
+  for(const s of [left+1,left+17,...t.spec.lanes.map(a=>a[0]+t.run+4.4),right-1]){
+   box(b,edge,s,3.06,2.8,1.1,6.12,concrete)
+   box(d,edge-side*1.48,s,2.82,.14,.51,5.6,bright)
+  }
+  for(let j=0;j<7;j++){
+   const x=side*(14.2+j*8.15)
+   box(b,x,right+5.9,3.05,7.95,8.15,5.86,glass)
+   box(b,x,right+5.9,6.05,8.22,8.43,.34,steel)
+   box(b,x,right+5.9,1.91,8.1,8.32,3.63,carbon)
+   box(d,x,right+1.6,4.14,8.0,.172,.12,cold)
+   for(const dx of [-3.88,-1.9,0,1.9])box(d,x+dx,right+1.78,4.71,.122,.23,2.33,steel)
+  }
+  for(const [x,s,h] of [[15.8,right+1.4,13],[37.6,right+4,18],[45,left+2,17],[16.4,left-1.6,9.4]]){
+   const u=side*x
+   d.tube(p(u,s,0),p(u,s,h),.285,steel,8,.139)
+   box(d,u,s,h,5.14,1.27,1.75,black)
+   for(const orient of [-1,1])for(let i=0;i<8;i++){
+    box(d,u+((i%4)-1.5)*1.21,s+.655*orient,h+(i<4?-.36:.36),.94,.09,.55,light)
+   }
+  }
+ }
+ for(const x of [-10.93,10.93]){
+  box(b,x,right+3.1,4.81,1.45,3.52,10.1,black)
+  box(d,x,right+1.3,4.52,.46,.24,7.19,bright)
+ }
+ box(b,0,right+2.7,9.32,30.34,2.81,3.82,carbon)
+ box(d,0,right+2.7,11.31,30.53,2.93,.137,bright)
+ box(d,0,right+2.7,7.42,30.53,2.93,.104,bright)
+ face(b,p(0,right+1.274,9.3),X,Y,29.3,2.92,17)
+ face(b,p(0,right+1.274,5.77),X,Y,20.72,1.74,19)
 }

@@ -34,7 +34,8 @@ export function field(t,step=5,margin=259){
    let id=j*nx+rx-radius
    for(let i=rx-radius;i<=rx+radius;i++,id++){
     const dx=(x0+i)*step-px
-    const dist=dx*dx+dz*dz
+    const axis=t.impact&&s>=t.open-3&&s<=t.total+4?max(0,abs(dx)-t.width):dx
+    const dist=axis*axis+dz*dz
     if(dist>=D[id])continue
     D[id]=dist;station[id]=s;side[id]=Math.sign(dx*c+dz*sn)
    }

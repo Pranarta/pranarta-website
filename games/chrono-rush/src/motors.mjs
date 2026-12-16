@@ -32,15 +32,39 @@ const materialTable=[
 const carVS=`
  varying vec3 vP,vN,vLocal;varying vec4 fx;
  attribute vec4 finish;
+ #ifdef STUNT
+ uniform vec4 dents[3];
+ uniform vec3 hub;
+ varying float wear;
+ #endif
  void main(){
    vec4 p=modelMatrix*vec4(position,1.);
    vP=p.xyz;vLocal=position;vN=mat3(modelMatrix)*normal;
    fx=finish;
+   #ifdef STUNT
+   wear=0.;
+   vec3 drift=vec3(0.);
+   for(int a=0;a<3;a++){
+     vec4 dent=dents[a];
+     if(dent.w<=0.)continue;
+     vec3 dir=hub-dent.xyz;
+     float d=distance(p.xyz,dent.xyz);
+     float k=dent.w*(1.-smoothstep(.0,.79+dent.w*.64,d));
+     float fold=sin(dot(position,vec3(16.,21.,9.)))+.44*sin(dot(position,vec3(28.,-13.,26.)));
+     drift+=dir/max(length(dir),.12)*k*(.61+.083*fold)+vN*fold*(.073*k);
+     wear=max(wear,k*(1.+.11*fold));
+   }
+   p.xyz+=drift*min(1.,.87/max(.04,length(drift)));
+   vP=p.xyz;
+   #endif
    gl_Position=projectionMatrix*viewMatrix*p;
  }`
 const carFS=common+`
  varying vec3 vP,vN,vLocal;varying vec4 fx;
  uniform sampler2D details,dashMap,rearView;
+ #ifdef STUNT
+ varying float wear;
+ #endif
  uniform float reduced,rearReady;
  uniform samplerCube localEnv;
  uniform vec3 paint;
@@ -167,6 +191,27 @@ const carFS=common+`
        albedo=vec3(.013,.018,.023)*(.91+.24*weave);rough=.214;metal=.59;coat=.58;
      }
    }
+   #ifdef STUNT
+   vec3 bent=normalize(cross(dFdx(vP),dFdy(vP)));
+   if(wear>.042){
+    float w=smoothstep(.04,.69,wear);
+    vec3 loc=vLocal;
+    N=normalize(mix(N,bent,w*.88));
+    float chip=valueNoise(vec2(loc.x+loc.z*.33,loc.y+loc.z*.11)*90.);
+    float streak=valueNoise(vec2(loc.z+loc.x*.19,loc.y+.16*loc.z)*vec2(12.,278.));
+    float bare=smoothstep(.53,.72,streak*.56+chip*.46)*w;
+    if(i==1||i==2||i==3){
+     vec2 q=vec2(loc.x+loc.z,loc.y)*18.;
+     float lines=abs(sin(q.x+sin(q.y*3.1))*.6+sin(q.y*1.41+q.x*.64));
+     float cracks=(1.-smoothstep(.002,.063,lines))*w;
+     albedo+=vec3(.52,.63,.76)*cracks;
+     alpha=mix(alpha,.88,w);
+    }
+    albedo=mix(albedo*(1.-.52*w),vec3(.31,.28,.267),bare);
+    coat*=1.-.85*w;metal=mix(metal,.9,bare);rough=mix(rough,.57,w);
+    ao*=1.-.25*w;emission*=1.-smoothstep(.12,.42,wear);
+   }
+   #endif
    vec3 H=normalize(V+sun);
    float nv=max(.02,dot(V,N)),nl=SAT(dot(N,sun)),nh=SAT(dot(N,H)),vh=SAT(dot(V,H));
    vec3 R=reflect(-V,N);
@@ -366,7 +411,7 @@ const lampFS=`varying vec2 tc;varying float see;
   if(front>.5)color=vec3(.69,.85,1.)*night*(.66*a+.46*s);
   gl_FragColor=vec4(see*color,1.);
  }`
-export function carObject(data,L,maps,paintColor,ghost=false,edition=data.meta.model){
+export function carObject(data,L,maps,paintColor,ghost=false,edition=data.meta.model,stunt=false){
  const {meta,models,lite}=data
  const swatches=[],metallic=[]
  for(const [hex,r,m] of materialTable){
@@ -374,8 +419,10 @@ export function carObject(data,L,maps,paintColor,ghost=false,edition=data.meta.m
  }
  const uniforms={...paneUniforms(meta.model),details:U(maps.interior),paint:U(new T.Color(paintColor)),stopLight:U(0),driver:U(0),modelIndex:U(meta.model),kit:U(edition),
    low:U(Number(lite)),ghost:U(Number(ghost)),swatches:U(swatches),metallic:U(metallic),livery:U(0)}
- const shell=shader(L,carVS,carFS,uniforms,{side:T.DoubleSide,transparent:ghost,depthWrite:!ghost,forceSinglePass:true})
- const glass=shader(L,carVS,carFS,uniforms,{side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true})
+ const preamble=stunt?'#define STUNT\n':''
+ if(stunt){uniforms.dents=U(Array.from({length:3},()=>new T.Vector4(0,0,0,0)));uniforms.hub=U(vec())}
+ const shell=shader(L,preamble+carVS,preamble+carFS,uniforms,{side:T.DoubleSide,transparent:ghost,depthWrite:!ghost,forceSinglePass:true})
+ const glass=shader(L,preamble+carVS,preamble+carFS,uniforms,{side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true})
  const root=new T.Group(),body=new T.Group(),wheels=[],wheelMounts=[]
  root.add(body)
  let steering
@@ -443,6 +490,7 @@ export function carObject(data,L,maps,paintColor,ghost=false,edition=data.meta.m
    sweep?.update(wipe,L.lightClock.value)
    rider?.update(pov)
    uniforms.stopLight.value=brake;uniforms.driver.value=Number(pov)
+   if(stunt)for(const lamp of strips)lamp.visible=!uniforms.dents.value.some(a=>a.w>.47)
    shade.uniforms.height.value=air
    footprint.visible=!ghost&&air<3
   },

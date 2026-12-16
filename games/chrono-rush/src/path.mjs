@@ -10,6 +10,7 @@ export const roadLength=t=>t.total+111
 // and their shadows. Gameplay stays in Frenet coordinates, in metres.
 export function elevation(t,s){
  const w=t.world
+ if(t.impact)return t.deck
  if(t.hyper)return 6+8*sin(s*.0038)+2.4*sin(s*.009)+3*cos(s*.0013)
  const r=s+95*t.level,p=sin(r*.013),q=sin(r*.024)
  if(w===2){

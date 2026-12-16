@@ -6,12 +6,13 @@
   "scripts": {
     "build": "node build.mjs",
     "offline": "node standalone.mjs",
-    "test": "node tests/regression.mjs && node tests/launch.mjs && node tests/history.mjs && node tests/continuity.mjs && node tests/lessons.mjs && node tests/ghost.mjs && node tests/garage.mjs && node tests/express-start.mjs && node tests/express.mjs && node tests/terrain.mjs",
+    "test": "node tests/regression.mjs && node tests/launch.mjs && node tests/history.mjs && node tests/continuity.mjs && node tests/lessons.mjs && node tests/ghost.mjs && node tests/garage.mjs && node tests/express-start.mjs && node tests/express.mjs && node tests/impact.mjs && node tests/terrain.mjs",
     "test:drivers": "node tests/pack.mjs 5"
   },
   "dependencies": {
-    "three": "0.180.0",
-    "meshoptimizer": "0.24.0"
+    "cannon-es": "0.20.0",
+    "meshoptimizer": "0.24.0",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

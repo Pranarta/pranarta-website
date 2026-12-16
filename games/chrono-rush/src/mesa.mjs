@@ -82,7 +82,7 @@ export function carvedStone(t,scene,L,terrain,material){
   const o=mesh(scene,g,material,true,true)
   o.layers.enable(4)
  }
- const bridges=t.hyper?[165,...t.jumps.map(j=>j.pos+214),t.total-108]:[
+ const bridges=t.impact?[66]:t.hyper?[165,...t.jumps.map(j=>j.pos+214),t.total-108]:[
    [206,t.jumps[1].end+25],
    [95,t.jumps[0].end+48,t.total-66],
    [t.jumps[0].end+64,t.jumps[1].end+46]

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {icon,ib,clock,pad,place} from './menu.mjs'
+import {icon,ib,clock,pad,place,points} from './menu.mjs'
 import {gridNames} from './drivers.mjs'
 import {connectStick} from './stick.js'
 import {clamp,vec} from './lights.mjs'
@@ -24,6 +24,7 @@ export function padTemplate(en){
  <div class="vx-tach"><div class="vx-hot"></div><div class="vx-digit"><b>0</b><div><em>N</em><span>km/h</span></div></div>
  <div class="vx-revs"><i></i></div></div>
  <div class="vx-pc"><span>← →</span> ${T('Tourner','Steer')} <span>↓</span> ${T('Frein','Brake')} <span>V</span> ${T('Caméra','Camera')} <span>B</span> ${T('Rétro','Look back')} <span>R</span> ${T('Repartir','Restart')}</div>
+ <div class="vx-aim" hidden><span></span><b></b></div>
  <div class="vx-joy"></div>
  <div class="vx-pedals">
  <button class="vx-brake" type="button" aria-label="${T('Freiner','Brake')}"><i></i><b>${T('Frein','Brake')}</b></button>
@@ -64,6 +65,7 @@ export class HUD{
   this.rank=f('.vx-position');this.pos=f('.vx-position strong')
   this.message=f('.vx-event');this.lights=f('.vx-startlights')
   this.tach=f('.vx-tach');this.speed=f('.vx-digit b');this.gear=f('.vx-digit em');this.hot=f('.vx-hot');this.rpm=f('.vx-revs i');this.fill=f('.vx-bar i')
+  this.aim=f('.vx-aim');this.aimNote=f('.vx-aim span');this.reserve=f('.vx-aim b')
   this.tags=[...root.querySelectorAll('.vx-tag')]
   this.p=vec()
   this.brake=f('.vx-brake');this.gas=f('.vx-gas');this.glance=f('.vx-glance')
@@ -72,14 +74,26 @@ export class HUD{
  }
  begin(){
   const {h,pack}=this.g
-  this.staticMap=mapBase(pack.track)
+  this.staticMap=pack.track.impact?null:mapBase(pack.track)
+  this.aim.hidden=true
+  this.el.classList.remove('vx-fired','vx-out')
+  this.brake.classList.remove('is-waiting')
+  this.setBrake(false)
+  this.lastCharge=-1
   this.tags[0].lastChild.textContent=pack.lesson?'Echo':gridNames[1]
-  this.rank.hidden=!pack.race
+  this.rank.hidden=!pack.race||pack.track.impact
+  this.next.hidden=true
   this.eventTime=-1;this.message.hidden=true;this.lights.hidden=true;this.el.hidden=false
   this.gas.hidden=h.opts.auto||!pack.race
   this.tach.hidden=false;this.tags.forEach(a=>a.hidden=true)
   this.prevKey='';this.mapAt=-1
   this.el.classList.toggle('vx-manual',!this.gas.hidden)
+ }
+ setBrake(armed){
+  const en=this.g.en
+  const label=armed?(en?'Rebound':'Rebond'):(en?'Brake':'Frein')
+  set(this.brake.querySelector('b'),label)
+  this.brake.setAttribute('aria-label',armed||en?label:'Freiner')
  }
  call(text,seconds=.92,style=''){
   this.message.hidden=false
@@ -147,9 +161,43 @@ export class HUD{
    }
   }else this.tags.forEach(t=>hide(t,true))
  }
+ paintImpact(pack,r,en){
+  const after=pack.first>=0,t=pack.track
+  const pct=after?(pack.end-pack.clock)/(pack.end-pack.first):r.s/t.run
+  const remains=after?max(0,pack.end-pack.clock):max(0,t.run-r.s)
+  const multi=pack.clock-pack.last<1.24?min(3,1+max(0,pack.chain-1)*.25):1
+  const charge=after&&pack.charges>0
+  set(this.clock,points(pack.score,en))
+  set(this.split,after?pack.hits+' / '+(pack.list.length-1)+(en?' CARS':' VOITURES')+'  ·  '+(en?remains.toFixed(1):remains.toFixed(1).replace('.',','))+' s':'IMPACT  ·  '+round(remains)+' m')
+  set(this.speed,round(r.v*3.6))
+  set(this.gear,after?'×'+multi.toLocaleString(en?'en-US':'fr-FR'):r.v<1?'N':r.gear)
+  set(this.hot,after?en?'CHAIN':'CHAÎNE':r.boost>0?'TURBO':'')
+  this.tach.classList.toggle('is-turbo',after?multi>1:r.boost>0)
+  const bar=after?(pack.clock-pack.last)/1.24:1-r.rpm/7840
+  this.rpm.style.transform='scaleX('+clamp(1-bar,0,1)+')'
+  this.fill.style.transform='scaleX('+clamp(pct,0,1)+')'
+  if(pack.clock>this.eventTime)hide(this.message,true)
+  if(after&&!this.el.classList.contains('vx-fired')){
+    this.el.classList.add('vx-fired');this.el.classList.remove('vx-manual')
+    this.gas.hidden=true;this.setBrake(true)
+  }
+  hide(this.aim,!charge||this.g.state==='count')
+  if(!after)return
+  this.brake.classList.toggle('is-waiting',pack.clock<pack.blockUntil||!charge)
+  this.el.classList.toggle('vx-out',!charge)
+  if(this.lastCharge!==pack.charges){
+    this.lastCharge=pack.charges
+    const touch=this.g.el.classList.contains('vx-tactile')
+    set(this.aimNote,touch?(en?'Aim with the stick':'Vise au joystick'):(en?'← → Aim   ·   Space':'← → Viser   ·   Espace'))
+    set(this.reserve,(en?'Rebound':'Rebond')+' ×'+pack.charges)
+    if(!charge)set(this.brake.querySelector('b'),'—')
+    else this.setBrake(true)
+  }
+ }
  paint(){
   const {pack,h,en,state}=this.g,{player:r,track:t}=pack
   if(this.el.hidden)return
+  if(t.impact)return this.paintImpact(pack,r,en)
   set(this.pos,pack.rank)
   set(this.clock,clock(r.clock))
   const distance=round(t.total-r.s)

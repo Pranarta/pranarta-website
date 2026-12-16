@@ -18,6 +18,10 @@ const surfaceFS=common+`
  varying vec4 props;
  uniform sampler2D gravel;
  uniform float lengthM,gridLayout;
+ #ifdef ARENA
+ uniform float runway;
+ uniform vec4 aisles;
+ #endif
  uniform vec4 carsOnRoad[6],axles[6];
  uniform mat4 mirrorVP;
  uniform sampler2D mirrorMap;
@@ -77,6 +81,31 @@ const surfaceFS=common+`
    ink=mix(ink,mix(vec3(.013),vec3(.81),square),mask);
    white=max(white,mask+band(.076,ds-1.35,aaS));
   }
+  #ifdef ARENA
+  float apron=step(runway-36.,s);
+  if(apron>.5){
+   float z=s-runway;
+   float ring=length(vec2(x,z-13.));
+   float nearLine=80.;
+   float crossing=0.;
+   for(int i=0;i<4;i++){
+    float q=abs(z-aisles[i]);
+    nearLine=min(nearLine,q);
+    crossing+=band(.088,q-2.8,aaS)*(.67+.33*step(.5,sin(.78*x)));
+   }
+   float tyre=1.-smoothstep(.06,.68,abs(nearLine-.88));
+   float circle=band(.093,ring-16.5,max(aa,aaS))+.45*band(.051,ring-16.12,max(aa,aaS));
+   float sensor=band(.28,z+8.,aaS)+band(.1,z+9.,aaS);
+   float caution=.29*band(1.6,z+12.,aaS)*step(.0,sin(x*1.83+s*1.8))*(1.-smoothstep(22.,27.,ax));
+   float axle=band(.074,ax-11.,aa)*(1.-smoothstep(-22.,-10.,z));
+   float seam=smoothstep(.055,.078,abs(fract((x+1.)/8.)-.5)*8.)*smoothstep(.028,.052,abs(fract(z/6.)-.5)*6.);
+   alb=mix(vec3(.076,.084,.093),vec3(.11,.119,.133),.48+.38*step(1.,mod(floor(x/8.)+floor(z/6.),2.)));
+   alb*=dust*dust*(.86+.14*seam)*(1.-.33*tyre);
+   alb=mix(alb,vec3(.67,.71,.75),clamp(crossing+axle,0.,1.)*.61*dust);
+   white=clamp(circle+sensor+caution,0.,1.);
+   ink=vec3(.96,.41,.018);
+  }
+  #endif
   float chip=smoothstep(.15,.43,a.r);
   alb=mix(alb,ink*(.77+.21*dust),SAT(white)*(.52+.38*chip));
   // Turbo pad. Gold chevrons point down the lane. The charge is awarded at s=0 in local space.
@@ -110,6 +139,13 @@ const surfaceFS=common+`
   }
   float ao=1.-.49*smoothstep(10.49,12.12,ax);
   ao*=1.-.21*band(.13,ax-10.89,aa);
+  #ifdef ARENA
+  if(apron>.5){
+   ao=1.-.44*smoothstep(59.,65.,ax);
+   float proximity=abs(s-runway+8.);
+   emission+=vec3(.65,.24,.018)*exp(-proximity*1.8)*(.44+.26*sin(lightClock*5.));
+  }
+  #endif
   alb*=1.-water*.55;
   float fres=pow5(1.-SAT(dot(norm,v)));
   vec3 specEnv=skyLight(reflect(-v,norm),mix(6.,3.2,water));
@@ -205,9 +241,9 @@ function pair(b,k){
  b.idx.push(k-2,k-1,k,k,k-1,k+1)
 }
 export function addPavement(scene,L,t,maps,mirror){
- const mat=shader(L,surfaceVS,surfaceFS,{gravel:U(maps.asphalt),lengthM:U(t.total),gridLayout:U(t.hyper?1:0),...mirror},{side:T.DoubleSide})
+ const mat=shader(L,surfaceVS,t.impact?'#define ARENA\n'+surfaceFS:surfaceFS,{gravel:U(maps.asphalt),lengthM:U(t.total),gridLayout:U(t.hyper?1:0),...(t.impact?{runway:U(t.run),aisles:U(new T.Vector4(...[0,1,2,3].map(i=>t.spec.lanes[i]?.[0]??-900)))}:{}),...mirror},{side:T.DoubleSide})
  const main=new Batch(),curb=new Batch()
- for(const [a,b] of segments(t)){
+ for(const [a,b] of t.impact?[[-93,t.open]]:segments(t)){
   for(let s=a;s<=b;s++){
    const {p,f,u,right}=frame(t,s)
    const pad=t.pads.find(e=>e.pos-s<21&&e.pos-s>-15)
@@ -225,6 +261,16 @@ export function addPavement(scene,L,t,maps,mirror){
     }
    }
    if(s!==a)pair(main,i)
+  }
+ }
+ if(t.impact){
+  for(let s=t.open;s<=t.total+4;s++){
+   const k=main.n
+   for(const side of [-1,1]){
+    const x=side*(t.width+5)
+    main.vertex(point(t,s,x),vecUp,x,s,0,0,0,0)
+   }
+   if(s>t.open)pair(main,k)
   }
  }
  const o=mesh(scene,main.geometry(),mat,false,true)

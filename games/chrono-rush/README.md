@@ -4,17 +4,24 @@ Jeu de course 3D de Pranarta, jouable en français et en anglais. Le site ouvre 
 
 ## Jouer
 
-Les seize parcours sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Le bouton **Écouter** donne deux coups d’accélérateur pour comparer les moteurs. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
+Les seize parcours et les quatre arènes sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Le bouton **Écouter** donne deux coups d’accélérateur pour comparer les moteurs. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
 
 - **Course** réunit six voitures. Les adversaires choisissent leur ligne en fonction du trafic. Club facilite la prise en main. Sport et Pro exploitent les ouvertures et peuvent défendre l’intérieur avant un virage.
 - **Coupe** additionne les points de trois manches d’une même région. Une victoire vaut 15 points, puis viennent 11, 8, 6, 4 et 2 points. Les égalités sont départagées par le nombre de victoires puis par le temps total.
 - **Chrono** conserve les performances communes, les médailles, les records et les fantômes de la version précédente. C’est le mode utilisé pour le classement du club. Les défis du portail conservent leurs trois tracés d’origine et leur variante miroir.
-
 - **Hyper** offre quatre parcours de 4,16 à 5,98 km et quatorze tremplins. Vise le turbo avant le saut et corrige doucement la direction en vol. La page des résultats indique la vitesse de pointe et le plus long saut.
+
+- **Impact** propose quatre arènes de cascades. Vise le turbo, choisis où entrer dans le convoi puis oriente la flèche. Appuie sur **Espace**, sur la gâchette gauche ou sur **Rebond** pour relancer ta voiture. Un bloc doré ou une quatrième voiture touchée donne une charge supplémentaire. Tu disposes de trois rebonds au maximum par essai.
+
+### Enchaîner les chocs
+
+Seul le premier contact qui déplace une voiture ou un bloc rapporte des points. Les chocs espacés de moins de 1,24 seconde augmentent le multiplicateur de 0,25 jusqu’à ×3. Les impacts prolongent le temps de jeu, dans la limite de 10,2 secondes après le premier choc. Les blocs dorés rapportent plus que les bleus. Une horloge et une barre verte indiquent le temps restant.
+
+Le meilleur score de chaque arène reste sur cet appareil. Les médailles valent une à trois étoiles par arène. Dans le ralenti, **Choc suivant** passe au prochain choc marquant. Le bouton de droite permet de suivre chaque véhicule touché. Tu peux mettre en pause, ralentir jusqu’à 0,25× et composer une photo.
 
 ### Débloquer les voitures
 
-Le garage permet de choisir parmi cinq voitures dès le départ. Sur chaque piste, terminer vaut une étoile, atteindre le podium en vaut deux et gagner en vaut trois. Les médailles des douze pistes Chrono comptent aussi, avec une, deux ou trois étoiles pour le bronze, l’argent et l’or. Seul le meilleur résultat par piste compte, tous modes et niveaux confondus. Les résultats des parties précédentes sont pris en compte.
+Le garage permet de choisir parmi cinq voitures dès le départ. Sur chaque piste de course, terminer vaut une étoile, atteindre le podium en vaut deux et gagner en vaut trois. Les médailles des douze pistes Chrono comptent aussi, avec une, deux ou trois étoiles pour le bronze, l’argent et l’or. Seul le meilleur résultat par piste compte, tous modes et niveaux confondus. Les résultats des parties précédentes sont pris en compte.
 
 À une étoile, la **Brisa RS** rejoint le garage. À six étoiles, la **Volta 9** électrique se débloque. À quatorze étoiles, le prototype **Helios X** atteint 536 km/h en Hyper sur un turbo. L’aspiration peut porter cette vitesse au-delà de 550 km/h. Les caractéristiques sont fixes. Les pilotes de Chrono ont tous les mêmes performances.
 
@@ -30,7 +37,7 @@ L’accélération est automatique par défaut. Passe sur les chevrons jaunes po
 | --- | --- |
 | Partir ou reprendre | Entrée |
 | Tourner | ← → ou Q / D ou A / D |
-| Freiner | Espace ou ↓ |
+| Freiner ou rebondir après un choc en Impact | Espace ou ↓ |
 | Accélérer en manuel | ↑ ou Z ou W |
 | Changer de caméra | V |
 | Regarder derrière | Maintenir B |
@@ -40,13 +47,15 @@ L’accélération est automatique par défaut. Passe sur les chevrons jaunes po
 | Mode photo | F |
 | Retour | Échap |
 
-Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en Course, en Coupe et en Hyper. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. En vue cockpit, les rétroviseurs montrent la course derrière la voiture et les voyants suivent le régime du moteur. Sur les parcours de nuit, les essuie-glaces chassent les gouttes. Active **Mouvements réduits** pour couper ce balayage et atténuer les variations de caméra. Le mode **Fluide** allège les reflets et coupe les rétroviseurs dynamiques et les essuie-glaces.
+Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en Course, en Coupe, en Hyper et en Impact. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. En vue cockpit, les rétroviseurs montrent la course derrière la voiture et les voyants suivent le régime du moteur. Sur les parcours de nuit, les essuie-glaces chassent les gouttes. Active **Mouvements réduits** pour couper ce balayage et atténuer les variations de caméra. Le mode **Fluide** allège les reflets et coupe les rétroviseurs dynamiques et les essuie-glaces.
 
-Après l’arrivée, ouvre le ralenti, puis **Analyse**. Utilise le bouton portant le nom du pilote en bas à droite pour changer de voiture. Le trait suit les positions enregistrées pendant les 2,4 secondes suivantes. Il passe du bleu au jaune en plein turbo et au rouge pendant un freinage. **Temps fort suivant** saute aux gains de place, aux attaques, aux défenses, aux sauts et aux turbos du pilote suivi. Pour l’IA, le cartouche affiche les intentions du pilote enregistrées en course. Une tentative de dépassement peut échouer.
+Après l’arrivée en course, ouvre le ralenti, puis **Analyse**. Utilise le bouton portant le nom du pilote en bas à droite pour changer de voiture. Le trait suit les positions enregistrées pendant les 2,4 secondes suivantes. Il passe du bleu au jaune en plein turbo et au rouge pendant un freinage. **Temps fort suivant** saute aux gains de place, aux attaques, aux défenses, aux sauts et aux turbos du pilote suivi. Pour l’IA, le cartouche affiche les intentions du pilote enregistrées en course. Une tentative de dépassement peut échouer.
 
 ## Sauvegardes
 
 Le jeu enregistre les manches, réglages et records sur l’appareil, dans le navigateur actuel. En Course, en Coupe et en Hyper, une sauvegarde intermédiaire est faite aux portes, périodiquement et à la pause. La reprise conserve les décisions des adversaires. Le contre-la-montre conserve le record à l’arrivée. Le ralenti, limité aux 200 dernières secondes, est disponible pendant la session. En cas de reprise, il repart de cette reprise.
+
+Les quatre arènes conservent chacune leur sauvegarde. Dans Impact, les commandes sont enregistrées à 120 Hz et rejouées pour restaurer la partie, y compris les déformations et le ralenti depuis le départ. **Reprendre** continue la partie. Le bouton de nouveau départ à côté lance une nouvelle tentative sur cette arène.
 
 Les parties sur le site et dans le fichier autonome sont indépendantes. Le stockage des fichiers locaux dépend du navigateur et du chemin du fichier. Garder le même navigateur et le même emplacement. Si le stockage est bloqué ou saturé, le jeu le signale. La navigation privée peut effacer les parties en fermant la fenêtre.
 
@@ -70,6 +79,7 @@ Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être s
 - `src/course.mjs` et `src/pack.mjs` contiennent la simulation au pas de 1/120 s et la gestion du peloton.
 - `src/drivers.mjs` calcule les trajectoires des adversaires en tenant compte des courbes, des autres pilotes et de la vitesse nécessaire pour les sauts. La simulation est locale.
 - `src/history.mjs` gère les reprises, les coupes, les fantômes et le ralenti. Une nouvelle course fait varier les décisions des pilotes. Recommencer une tentative conserve les conditions de celle-ci.
+- `src/impact.mjs` calcule les trajectoires des voitures et des blocs avec [cannon-es](https://github.com/pmndrs/cannon-es). `src/stunts.mjs` gère les caméras, la flèche de visée et les débris. `node tests/impact.mjs 6` simule 576 tentatives et vérifie aussi la reprise de chaque arène.
 - `src/engine.mjs`, `src/optics.mjs` et `src/motors.mjs` gèrent la scène, l’éclairage, les reflets et les voitures. `src/audio.mjs` synthétise le son en direct.
 - `src/cabin.mjs` ajoute les commandes du volant et les aérateurs. `src/weather.mjs` place les balais dans le repère du pare-brise de chaque voiture. `src/racingline.mjs` dessine la trajectoire dans le monde 3D pendant le ralenti.
 - `src/app.mjs`, `src/menu.mjs`, `src/hud.mjs` et `src/ui.css` assurent l’intégration, les commandes et l’interface.
@@ -77,7 +87,7 @@ Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être s
 
 ## Crédits
 
-Les noms et les performances des voitures sont fictifs. Les sept modèles et leurs textures d’origine proviennent de [vinish.dev](https://vinish.dev/free-3d-models/realistic-cars) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le jeu adapte les maillages, les matériaux et les habitacles. Helios X dérive du modèle à moteur central avec un nouvel ensemble aérodynamique. Les environnements lumineux et les textures de sol proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les attributions complètes et les licences de Three.js, meshoptimizer et Outfit sont dans [credits.txt](../../public/jeu/rush/credits.txt). Conserver ce fichier avec les ressources.
+Les noms et les performances des voitures sont fictifs. Les sept modèles et leurs textures d’origine proviennent de [vinish.dev](https://vinish.dev/free-3d-models/realistic-cars) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le jeu adapte les maillages, les matériaux et les habitacles. Helios X dérive du modèle à moteur central avec un nouvel ensemble aérodynamique. Les environnements lumineux et les textures de sol proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les attributions complètes et les licences de Three.js, meshoptimizer, cannon-es et Outfit sont dans [credits.txt](../../public/jeu/rush/credits.txt). Conserver ce fichier avec les ressources.
 
 ## Echo
 

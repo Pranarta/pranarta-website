@@ -1,12 +1,13 @@
 import {route,layouts,hyperLayouts,valid,medal,STEP} from './course.mjs'
 import {ClubLine} from './clubline.mjs'
+import {stadium,impactPack,medalsFor,validImpact,restoreImpact,snapshotImpact,arenas} from './impact.mjs'
 import {lesson,readLog} from './lesson.mjs'
 import {makePack,paceOrder,cupPoints} from './pack.mjs'
 const {abs,min,max,floor,round}=Math
 const integer=(n,min,max,alt)=>Number.isInteger(n)&&n>=min&&n<=max?n:alt
 const rank=(n)=>integer(n,1,6,0)
 const finite=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
-const drives=['race','time','cup','hyper']
+const drives=['race','time','cup','hyper','impact']
 const circuits=[...layouts,...hyperLayouts]
 export const milestones=[0,0,0,0,0,1,6,14]
 const six=[0,1,2,3,4,5]
@@ -62,7 +63,7 @@ export class History{
   this.opts=userOptions(info.options)
   this.attempt=integer(info.attempt,0,4294967295,0)
   if(this.duel)this.opts.mode='time'
-  this.current=this.duel?this.duel%3:integer(data.current,0,circuits.length-1,0)
+  this.current=this.duel?this.duel%3:integer(data.current,0,circuits.length+arenas.length-1,0)
   this.classic=integer(info.classic,0,11,0)
   this.ghost=!this.duel&&data.ghost!==false
   this.club=!this.duel&&typeof api.ghosts==='function'?new ClubLine(api.ghosts):null
@@ -70,7 +71,12 @@ export class History{
   this.records=layouts.map((_,i)=>valid(data.records?.[i],route(i))?data.records[i]:null)
   this.lessons=layouts.map((_,i)=>lesson(info.lessons?.[i],route(i)))
   this.ranks=safeRows(info.ranks)
-  this.awards=integer(info.awards,0,48,0)
+  this.impactScores=arenas.map((_,j)=>integer(info.impactScores?.[j],0,2000000,0))
+  this.impactSlots=arenas.map((_,j)=>{
+   const s=info.impactSlots?.[j]
+   return validImpact(s)&&s.index===j+16?{...s,options:userOptions(s.options)}:null
+  })
+  this.awards=integer(info.awards,0,60,0)
   this.cups=Array.from({length:4},(_,i)=>Array.from({length:3},(_,k)=>makeCup(info.cups?.[i]?.[k])))
   this.slots=(Array.isArray(info.slots)?info.slots:[info.pending]).slice(-48).filter(canRestore).map(slot=>({...slot,options:userOptions(slot.options)}))
   this.recount()
@@ -79,13 +85,15 @@ export class History{
   this.select(this.current)
  }
  starsAt(i){
+  if(i>=16)return medalsFor(i,this.impactScores[i-16])
   const place=min(...this.ranks[i].map(r=>r.place||7))
   const time=this.records[i]?.best
   const badge=time?medal({spec:layouts[i]},time):-1
   return max(place===1?3:place<=3?2:place<7?1:0,badge<0?0:3-badge)
  }
  recount(){
-  this.awards=max(this.awards,this.ranks.reduce((count,row,i)=>count+this.starsAt(i),0))
+  const score=this.impactScores.reduce((a,n,j)=>a+medalsFor(j+16,n),0)
+  this.awards=max(this.awards,this.ranks.reduce((count,row,i)=>count+this.starsAt(i),score))
  }
  owns(driver){return this.awards>=milestones[driver]}
  get locked(){return !this.owns(this.opts.driver)}
@@ -94,13 +102,15 @@ export class History{
   this.opts.driver=integer(driver,0,7,0)
   if(!this.locked)this.lastOwned=this.opts.driver
  }
- get cup(){return this.cups[this.current>=12?this.current-12:floor(this.current/3)][this.opts.tier]}
+ get cup(){return this.cups[this.current>=12?this.current%4:floor(this.current/3)][this.opts.tier]}
  get round(){return this.cup.rounds.length%3}
  slotAt(index,mode=this.opts.mode,tier=this.opts.tier){
+  if(mode==='impact')return this.impactSlots[index-16]
   return this.slots.find(r=>r.index===index&&r.options.mode===mode&&r.options.tier===tier)
  }
  get checkpoint(){return this.slotAt(this.current)||null}
  set checkpoint(value){
+  if(this.t.impact){this.impactSlots[this.current-16]=value;return}
   const key=this.checkpoint
   this.slots=this.slots.filter(r=>r!==key)
   if(value)this.slots.push(value)
@@ -116,9 +126,14 @@ export class History{
  get best(){return this.records[this.current]}
  get tape(){return this.lessons[this.current]}
  get learner(){return this.opts.mode==='race'&&this.opts.echo&&this.tape||null}
- get result(){return this.ranks[this.current][this.opts.tier]}
+ get result(){return this.t.impact?{score:this.impactScores[this.current-16]}:this.ranks[this.current][this.opts.tier]}
  get single(){return this.opts.mode==='time'}
  select(id){
+  if(this.opts.mode==='impact'){
+   this.current=integer(id,16,19,16+(id>=12?id%4:floor(this.classic/3)))
+   this.t=stadium(this.current)
+   return
+  }
   if(this.opts.mode==='hyper')this.current=integer(id,12,15,12+floor(this.classic/3))
   else{
    this.current=integer(id,0,11,this.classic)
@@ -136,7 +151,7 @@ export class History{
   if(this.duel)return
   try{
    this.api.save({v:1,current:this.current,records:this.records,ghost:this.ghost,tour:{
-    classic:this.classic,awards:this.awards,shared:this.shared,lessons:this.lessons,attempt:this.attempt,options:this.locked?{...this.opts,driver:this.lastOwned}:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
+    classic:this.classic,awards:this.awards,impactScores:this.impactScores,impactSlots:this.impactSlots,shared:this.shared,lessons:this.lessons,attempt:this.attempt,options:this.locked?{...this.opts,driver:this.lastOwned}:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
    }})
    this.failed=!!this.api.temporary
   }catch{this.failed=true}
@@ -151,21 +166,26 @@ export class History{
   return this.build(seed)
  }
  build(seed,roster=null,tape=this.learner){
+  if(this.t.impact)return impactPack(this.t,this.opts,seed)
   return makePack(this.t,{...this.opts,roster,lesson:tape,seed:seed??(31415+this.t.index*607),proveRun:this.sharing,ghost:this.target})
  }
  store(pack){
   if(!pack||!pack.race||pack.player.done||pack.player.clock<.3||this.duel)return
-  this.checkpoint=snapshot(pack,this.opts)
+  this.checkpoint=pack.track.impact?snapshotImpact(pack,this.opts):snapshot(pack,this.opts)
   this.write()
  }
  restore(){
   const raw=this.checkpoint
-  if(!canRestore(raw))return null
+  if(!(this.t.impact?validImpact(raw):canRestore(raw)))return null
   const config=userOptions(raw.options)
+  if(!this.owns(config.driver))return null
+  const run=this.t.impact?restoreImpact(raw,config):null
+  if(this.t.impact&&!run)return null
   for(const key of ['driver','mode','tier','assist','color','stripe','auto'])this.opts[key]=config[key]
   this.lastOwned=config.driver
   this.select(raw.index)
   if(this.current!==raw.index)return null
+  if(run)return run
   const prev=[0,1,2,3,4].filter(i=>i!==config.driver)
   prev.push((config.driver+raw.index+1)%5)
   const pack=this.build(raw.seed,raw.list.map((r,i)=>integer(r.model,0,7,prev[i-1])),lesson(raw.tape,this.t))
@@ -178,7 +198,15 @@ export class History{
  finish(pack,results){
   const r=pack.player
   const report={old:0,best:false,results,place:pack.rank,won:pack.rank===1}
-  if(!pack.race){
+  if(pack.track.impact){
+   const i=this.current-16
+   report.old=this.impactScores[i]
+   report.best=pack.score>report.old
+   if(report.best)this.impactScores[i]=pack.score
+   report.medals=medalsFor(pack.track.index,pack.score)
+   report.won=report.medals===3
+   this.checkpoint=null
+  }else if(!pack.race){
    report.old=this.best?.best||0
    report.best=(!report.old||r.clock<report.old)&&!this.duel
    if(report.best)this.records[this.current]={best:r.clock,times:r.times.slice(),path:r.path.slice()}

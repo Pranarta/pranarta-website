@@ -19,6 +19,7 @@ export class Input{
    }
    on(b,'pointerdown',e=>{
     if(hud.el.hidden)return
+    if(key==='brake')this.pressBrake()
     e.preventDefault();b.setPointerCapture(e.pointerId)
     b.classList.add('is-pressed');this.pointers.set(e.pointerId,{b,key})
    })
@@ -81,7 +82,13 @@ export class Input{
   else if(g.state==='replay'&&!g.frozen)g.action('freeze')
   g.endPreview();g.audio.silence()
  }
+ pressBrake(){
+  // Retain a tap that starts and ends between two slow-motion frames.
+  const g=this.g
+  if(g.state==='drive'&&g.pack.track.impact&&g.pack.first>=0)this.queuedBrake=true
+ }
  release(){
+  this.queuedBrake=false
   this.held.clear();this.orbit.clear()
   this.g.hud.stick.reset();this.stick=0
   for(const [id,p] of this.pointers){
@@ -99,6 +106,7 @@ export class Input{
   const running=g.state==='drive'||g.state==='count'
   let cmd
   if(running&&bindings[key]){
+   if(bindings[key]==='brake'&&!e.repeat)this.pressBrake()
    e.preventDefault();this.held.add(key);return
   }
   if(e.repeat)return
@@ -139,12 +147,13 @@ export class Input{
      if(edge(9))g.action('pause')
      if(edge(3))g.action('camera')
      if(edge(2))g.action('recover')
+     if(edge(6)||edge(1))this.pressBrake()
     }else if(g.state==='pause'&&(edge(9)||edge(0)))g.action('resume')
     else if(g.state==='finish'&&edge(0))g.action(g.report.over?'lobby':g.h.duel?'retry':'next')
    }
   }
   this.buttons=pressed
-  let left=!!clicked(14),right=!!clicked(15),brake=!!clicked(6)||!!clicked(1),rear=!!clicked(4),gas=!!clicked(7)||!!clicked(0)
+  let left=!!clicked(14),right=!!clicked(15),brake=!!this.queuedBrake||!!clicked(6)||!!clicked(1),rear=!!clicked(4),gas=!!clicked(7)||!!clicked(0)
   for(const key of this.held){
    const b=bindings[key];if(b==='left')left=true;if(b==='right')right=true
    if(b==='brake')brake=true;if(b==='rear')rear=true;if(b==='gas')gas=true

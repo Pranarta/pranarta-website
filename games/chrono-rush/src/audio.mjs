@@ -218,7 +218,22 @@ export class SoundStage{
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.011);g.gain.exponentialRampToValueAtTime(.0001,t+len)
   source.buffer=this.noise;source.connect(f);f.connect(g);g.connect(this.mix);source.start(t);source.stop(t+len)
  }
- event(name){
+ event(name,power=0){
+  if(name==='crash'){
+   const k=clamp(power*.024,.16,1.16)
+   this.burst(970,k*1.56,.225,146,.49)
+   this.burst(4890,k*.73,.143,2130,1.42,.022)
+   this.ping(94,k*.53,.36,31)
+   for(let j=0;j<3;j++){
+    const f=1371+j*332+power*7.4
+    this.ping(f,k*.068,.12+j*.027,f*(.93-j*.047),.03+j*.044)
+   }
+  }
+  if(name==='pulse'){
+   this.burst(93,1.12,.34,1413,.8)
+   this.ping(103,.35,.37,329)
+   this.ping(550,.137,.29,1250,.06)
+  }
   if(name==='count')this.ping(610,.32,.21)
   if(name==='go'){this.ping(1162,.36,.48);this.burst(260,.31,.38,1200)}
   if(name==='land'){this.burst(450,1.4,.29,72);this.ping(107,.33,.23,41)}

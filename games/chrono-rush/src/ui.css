@@ -661,3 +661,72 @@ body.played:has(.vx) #top select option{background:#0d131d;color:white}
 
 .vx-tr strong .vx-laurel{color:var(--sun);display:block;text-align:right;font-size:13px;font-weight:600;letter-spacing:.07em;margin-top:3px;white-space:nowrap;line-height:1}
 .vx .vx-laurel i{font-style:normal;color:#596272}
+
+/* Five disciplines, with separate records and a shared garage. */
+.vx .vx-launcher .vx-modes .vx-tab{flex:none}
+.vx .vx-launcher .vx-modes{gap:clamp(12px,1.35cqw,26px)}
+.vx .vx-arenas .vx-tr img{object-fit:cover;border-radius:6px;max-height:62px}
+.vx .vx-arenas .vx-tr strong{white-space:nowrap}
+.vx .vx-keys kbd{padding-inline:6px}
+.vx .vx-impact-stats{display:grid;gap:12px;padding:15px 0;border-block:1px solid var(--sep);color:#ccdae9}
+.vx-impact-stats>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vx-impact-stats b{color:var(--white)}
+.vx-impact-stats>div:last-child b,.vx-impact-clip{color:var(--mint)}
+.vx-impact-clip{border-radius:8px;background:#07101bd9;padding:9px 16px}
+.vx-impact-end .vx-resulttime{white-space:nowrap}
+.vx-impact-end .vx-resulttime small{white-space:normal}
+.vx-impact .vx-out :is(.vx-brake,.vx-joy){opacity:.22}
+.vx-impact :is(.vx-map,.vx-switches [data-cr=recover],.vx-fired .vx-pc,.vx-fired .vx-glance){display:none!important}
+.vx-aim{position:absolute;display:flex;align-items:center;justify-content:center;bottom:var(--margin);left:50%;transform:translateX(-50%);white-space:nowrap;gap:16px;background:#09121def;border:1px solid #fff3;border-radius:11px;padding:8px 8px 8px 16px;font-weight:650;font-size:clamp(14px,1.05cqw,18px)}
+.vx-aim b{font-weight:760;background:var(--mint);color:#061427;padding:6px 12px;border-radius:6px}
+.vx-tactile .vx-aim{bottom:calc(var(--margin) + var(--stick-size) + 10px)}
+.vx .vx-fired .vx-brake{background:linear-gradient(180deg,#9affef,#34c6b3);color:#04181c;border:1px solid #ccfff2}
+.vx .vx-fired .vx-brake i{width:26px;height:26px;clip-path:polygon(47% 0,64% 33%,95% 16%,79% 50%,100% 79%,65% 69%,49% 100%,34% 68%,1% 79%,20% 48%,4% 16%,35% 33%);background:currentColor}
+.vx .vx-fired .vx-brake.is-waiting{opacity:.6;filter:saturate(.25)}
+.vx .vx-fired .vx-brake.is-pressed{background:var(--sun)}
+.vx .vx-fired .vx-digit em{font-size:clamp(16px,1.75cqw,27px);font-style:normal}
+.vx .vx-fired .vx-bar i{background:var(--mint)}
+@container(max-width:976px){
+ .vx .vx-launcher .vx-modes svg{display:none}
+ .vx .vx-launcher .vx-modes{gap:clamp(9px,1.97cqw,21px)}
+}
+@container(max-width:705px){
+ .vx .vx-launcher .vx-modes{gap:clamp(6px,1.38cqw,10px)}
+ .vx .vx-launcher .vx-modes .vx-tab{font-size:clamp(12px,2.1cqw,14px)}
+ .vx .vx-aim{font-size:13px;border-radius:8px;padding:5px 5px 5px 10px;gap:9px}
+ .vx .vx-aim b{padding:5px 8px}
+ .vx .vx-impact-stats{font-size:14px}
+ .vx .vx-impact-clip{padding:5px 8px;font-size:14px}
+ .vx .vx-impact-end .vx-resulttime{font-size:clamp(25px,6.8cqw,34px);gap:10px}
+}
+@container(max-width:580px) and (height > 460px){
+ .vx .vx-launcher .vx-modes .vx-tab{font-size:clamp(13px,3.8cqw,19px)}
+ .vx .vx-goals{font-size:14px;gap:14px}
+ .vx .vx-fired .vx-brake{letter-spacing:0;font-size:11px}
+ .vx .vx-fired .vx-hot{letter-spacing:.03em}
+ .vx .vx-fired .vx-digit{gap:5px}
+}
+@container(max-width:375px){
+ .vx .vx-launcher .vx-modes .vx-tab{font-size:clamp(12px,3.84cqw,14px)}
+ .vx .vx-arenas .vx-tr{grid-template-columns:16px 1.5fr .8fr 9px;gap:6px;padding-inline:5px}
+ .vx .vx-impact-clip{font-size:12px;padding:5px}
+ .vx .vx-fired .vx-digit b{font-size:28px}
+ .vx .vx-fired .vx-digit em{font-size:14px}
+}
+@container(max-width:310px){
+ .vx .vx-impact-clip{font-size:11px;padding:4px}
+ .vx .vx-fired{--stick-size:74px}
+ .vx .vx-fired .vx-tach{min-width:76px}
+ .vx .vx-fired .vx-brake{font-size:10px}
+ .vx .vx-fired .vx-digit{gap:2px}
+}
+@container (max-height:460px) and (aspect-ratio >= 1.08){
+ .vx .vx-fired .vx-brake{letter-spacing:0;font-size:11px}
+ .vx .vx-aim{font-size:12px;gap:9px;bottom:calc(var(--margin) + 2px);left:auto;right:calc(var(--margin) + var(--stick-size) + 6px);transform:none;padding:4px 4px 4px 8px}
+ .vx .vx-aim b{padding:5px 7px}
+ .vx .vx-impact-stats{gap:8px;padding:10px 0;font-size:14px}
+}
+@container (max-width:700px) and (max-height:460px) and (aspect-ratio >= 1.08){
+ .vx .vx-aim span{display:none}
+ .vx .vx-aim{padding:4px}
+}

@@ -2,6 +2,7 @@ import {mount as classic} from './legacy.js'
 import {simulation,layouts,STEP} from './course.mjs'
 import {lesson,recorded,readout} from './lesson.mjs'
 import {advance,recover,classify} from './pack.mjs'
+import {stepImpact,slowdown,ImpactReplay} from './impact.mjs'
 import {Replay,History} from './history.mjs'
 import {HUD,padTemplate} from './hud.mjs'
 import {Stage} from './engine.mjs'
@@ -157,18 +158,20 @@ class Controller{
     this.state='lobby'
     this.refreshClub()
     if(this.panel!=='custom'){
-     const angle=[.643,.78,-.662,.62,-.69,.815,.69,-.61,.77,.42,-.61,.72,.69,-.725,.758,.729][pack.track.index]
+     const angle=[.643,.78,-.662,.62,-.69,.815,.69,-.61,.77,.42,-.61,.72,.69,-.725,.758,.729,.77,-.724,.69,-.74][pack.track.index]
      Object.assign(this.stage.rig,{orbit:angle,sky:1.08,reach:6.25})
      this.panel='';this.heldOrbit=false
     }
     this.carTime=0
    }else{
     this.panel=''
-    this.stage.snap();this.replay=new Replay(pack)
+    this.stage.snap()
+    this.replay=pack.track.impact?(pack.movie||new ImpactReplay(pack)):new Replay(pack)
+    if(pack.movie)delete pack.movie
     this.state='count';this.left=restored?1.52:3.14;this.stage.L.startLight.value=0
     this.lastNumber=-1;this.waiting=true;this.countResume=!!restored
     this.hud.begin()
-    this.nextSave=pack.clock+4.5
+    this.nextSave=pack.clock+(pack.track.impact?1.68:4.5)
     this.finishTime=0
     this.accum=0
    }
@@ -190,9 +193,10 @@ class Controller{
   const focus=this.layer.contains(document.activeElement)?document.activeElement?.dataset.cr:''
   this.el.dataset.mode=this.state
   this.el.dataset.panel=this.panel
+  this.el.classList.toggle('vx-impact',!!this.pack?.track.impact)
   this.layer.innerHTML=view?view(this):''
   this.hud.el.hidden=!racing(this.state)
-  this.hud.gas.hidden=this.h.opts.auto||!this.pack.race
+  this.hud.gas.hidden=this.h.opts.auto||!this.pack.race||this.pack.track.impact&&this.pack.first>=0
   this.hud.el.classList.toggle('vx-manual',!this.hud.gas.hidden)
   const scroll=this.layer.querySelector('.vx-flow')
   if(scroll&&this.panel===this.wasPanel)scroll.scrollTop=last
@@ -267,11 +271,11 @@ class Controller{
  changeView(){
   const o=this.h.opts
   if(this.state==='replay'){
-   this.replayView=(this.replayView+1)%5;this.stage.snap();this.dirty=true
+   this.replayView=this.pack.track.impact?(this.replayView===4?0:this.replayView===1?4:1):(this.replayView+1)%5;this.stage.snap();this.dirty=true
    this.notify(this.replayView===4?this.T('Caméra TV','TV camera'):cameraNames[this.replayView][this.en],.82)
    return
   }
-  o.view=(o.view+1)%cameraNames.length
+  o.view=this.pack.track.impact&&this.pack.first>=0?o.view===1?0:1:(o.view+1)%cameraNames.length
   this.stage.snap();this.h.write()
   this.dirty=true
   this.notify(cameraNames[o.view][this.en],.82)
@@ -408,6 +412,7 @@ class Controller{
     if(cmd==='next'){
       if(this.h.duel)return
       if(pack.mode==='cup')h.select(pack.track.index)
+      else if(pack.track.impact)h.select(16+(h.current-15)%4)
       else if(pack.track.hyper)h.select(12+(h.current-11)%4)
       else h.select((h.current+1)%layouts.length)
     }
@@ -418,6 +423,7 @@ class Controller{
     return
    }
    case 'recover':
+    if(pack.track.impact)return
     if(pack.player.done||atMenu||this.state==='photo')return
     recover(pack.player);this.stage.snap();this.stage.world.fx.clear()
     this.hud.call(this.T('Dernière porte','Last checkpoint'))
@@ -434,10 +440,10 @@ class Controller{
     this.replayView=o.reduced?o.view:4
     this.analysis=false;this.state='replay';this.frozen=false;this.at=0;this.follow=0;this.rate=1;this.audio.arm();this.render();return
    case 'analysis':
-    if(this.state==='replay'){this.analysis=!this.analysis;this.render()}
+    if(this.state==='replay'&&!pack.track.impact){this.analysis=!this.analysis;this.render()}
     return
    case 'moment':{
-    if(this.state!=='replay'||!this.analysis)return
+    if(this.state!=='replay'||!this.analysis&&!pack.track.impact)return
     this.at=this.replay.nextClip(this.at,this.follow)
     this.stage.snap();this.stage.world.fx.clear();this.dirty=true
     return
@@ -445,7 +451,15 @@ class Controller{
    case 'freeze':
     if(this.at>=this.replay.duration){this.at=0;this.stage.snap();this.stage.world.fx.clear()}
     this.frozen=!this.frozen;this.render();return
-   case 'follow':this.follow=(this.follow+1)%pack.list.length;if(this.follow)this.stage.upgrade(this.follow);this.stage.snap();this.render();return
+   case 'follow':{
+    if(pack.track.impact){
+     const path=[0,...pack.list.filter(c=>c.id&&c.active).sort((a,b)=>a.released-b.released).map(c=>c.id)]
+     if(path.length===1){this.notify(this.T('Aucune autre voiture touchée','No other car hit'));return}
+     this.follow=path[(path.indexOf(this.follow)+1)%path.length]
+    }else this.follow=(this.follow+1)%pack.list.length
+    if(this.follow)this.stage.upgrade(this.follow)
+    this.stage.snap();this.render();return
+   }
    case 'rate':this.rate=({.25:.5,.5:1,1:1.5,1.5:.25})[this.rate];this.render();return
    default:return
   }
@@ -455,8 +469,15 @@ class Controller{
 
  onEvent=(name,r,power)=>{
   const {hud,stage,h,pack,T}=this
-  this.audio.event(name)
+  this.audio.event(name,power)
   switch(name){
+   case 'crash':stage.impulse(clamp(power*.029,.21,1.4));break
+   case 'pulse':stage.impulse(.89);break
+   case 'chain':{
+    const tag=pack.chain>1?'  ·  ×'+min(3,1+.25*(pack.chain-1)).toLocaleString(this.en?'en-US':'fr-FR'):''
+    hud.call('+'+power.toLocaleString(this.en?'en-US':'fr-FR')+tag,.68,'good')
+    break
+   }
    case 'bump':case 'contact':
     stage.impulse(name==='contact'?1.09:clamp(power*.066,.22,.93));stage.world.fx.contact(r,name==='contact');break
    case 'land':
@@ -478,11 +499,11 @@ class Controller{
  finish(){
   const p=this.pack
   this.input.release();this.state='finish'
-  if(p.player.ticks%5)this.replay.record(p,true)
+  if(p.track.impact||p.player.ticks%5)this.replay.record(p,true)
   this.lastFrame=p.list.map(o=>({...o,over:0}))
-  const results=classify(p)
+  const results=p.track.impact?[]:classify(p)
   this.report=this.h.finish(p,results)
-  if(!this.h.duel&&!p.track.hyper)this.report.lesson=recorded(p)
+  if(!this.h.duel&&!p.track.hyper&&!p.track.impact)this.report.lesson=recorded(p)
   if(!p.race&&this.h.sharing){
    const report=this.report
    report.club={state:'loading'}
@@ -516,25 +537,35 @@ class Controller{
     if(!hud.lights.hidden)hud.signal('')
     if(p.clock-this.started>1.45)s.L.startLight.value=0
    }
-   this.accum+=min(dt,.147)
+   this.accum+=min(dt,.147)*(p.track.impact?slowdown(p,this.h.opts.reduced):1)
    while(this.accum>=STEP){
     this.accum-=STEP
-    advance(p,this.axes,this.onEvent)
+    if(p.track.impact){
+     stepImpact(p,this.axes,this.onEvent)
+     this.input.queuedBrake=false
+    }
+    else advance(p,this.axes,this.onEvent)
     this.replay.record(p)
     if(p.player.done){this.finish();break}
    }
    if(p.clock>=this.nextSave){
-    this.persist();this.nextSave=p.clock+5.25
+    this.persist();this.nextSave=p.clock+(p.track.impact?1.72:5.25)
    }
   }
   if(this.state==='replay'&&!this.frozen){
+    const was=this.at
     this.at=min(this.replay.duration,this.at+dt*this.rate)
+    if(p.track.impact){
+     const hit=p.breaks.find(e=>e.at>was&&e.at<=this.at&&(e.kind===1||e.power>9))
+     if(hit)audio.event(hit.kind===1?'pulse':'crash',hit.power)
+    }
     if(this.at>=this.replay.duration){this.frozen=true;this.render()}
     this.dirty=true
   }
   if(this.state==='finish')this.finishTime+=dt
   if(racing(this.state)||this.state==='finish'&&this.finishTime<1.67){
-    audio.play(p,this.state,this.h.opts.view===3,1,this.state==='finish'?this.finishTime:this.activeTime)
+    const slow=p.track.impact?slowdown(p,this.h.opts.reduced):1
+    audio.play(p,this.state,this.h.opts.view===3&&!(p.first>=0),slow,this.state==='finish'?this.finishTime:this.activeTime)
   }else if(this.state==='replay'&&!this.frozen){
     const cars=this.replay.seek(this.at),focus=cars[this.follow]
     const list=this.follow?[focus,...cars.filter(c=>c!==focus)]:cars
@@ -560,12 +591,18 @@ class Controller{
   }
   if(scene==='replay'){
     props.poses=this.replay.seek(this.at)
+    if(p.track.impact){props.cargo=this.replay.cargo;props.impactClock=this.at}
     props.mode=this.replayView
     props.rear=false
     time=this.at
     if(this.follow&&props.mode===3&&!s.close[this.follow])props.mode=0
     if(state==='replay'){
-      if(this.analysis){props.tape=this.replay;analysisHUD(this,props.poses[this.follow])}
+      if(this.analysis&&!p.track.impact){props.tape=this.replay;analysisHUD(this,props.poses[this.follow])}
+      if(p.track.impact){
+       const box=this.layer.querySelector('.vx-impact-clip')
+       const hit=p.breaks.findLast(e=>e.at<=this.at)
+       if(box)box.textContent=(hit?.total||0).toLocaleString(this.en?'en-US':'fr-FR')+' pts'
+      }
       const input=this.layer.querySelector('[data-scrub]')
       if(input)input.value=this.at
       const stamp=this.layer.querySelector('.vx-playhead')
