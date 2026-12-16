@@ -12,7 +12,7 @@ for(const file of (await fs.readdir(path.join(base,'rush'))).sort()){
  if(!/^[a-zA-Z0-9-]+\.(bin|webp|txt)$/.test(file))continue
  files[file]=(await fs.readFile(path.join(base,'rush',file))).toString('base64')
 }
-assert(Object.keys(files).length>=24)
+assert(Object.keys(files).length>=28)
 const {outputFiles}=await build({
  entryPoints:['src/app.mjs'],bundle:true,format:'iife',globalName:'Offline',target:['chrome104','safari16.4','firefox115'],
  charset:'utf8',platform:'browser',loader:{'.css':'text'},minify:true,treeShaking:true,

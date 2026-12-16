@@ -51,24 +51,26 @@ export function driveCamera(camera,rig,t,r,ref,car,mode,rear,time,dt,reduce=fals
   const seat=cockpit?car.spec.seat:[0,1.19,.51]
   car.body.updateWorldMatrix(true,false)
   camera.position.fromArray(seat)
-  if(cockpit)camera.position.z-=[.063,.151,.0,.089,.161][car.index]
+  if(cockpit)camera.position.z-=[.063,.151,.0,.089,.161,.132,.154][car.index]
   camera.position.applyMatrix4(car.body.matrixWorld)
   camera.position.addScaledVector(vecUp,tiny*.45+shock*.54)
   camera.up.copy(u).addScaledVector(right,r.lean*.38).normalize()
-  const z=vec(sin(direction),pitch+(cockpit?-[.109,.121,.092,.114,.11][car.index]:-.122)+r.vy*.007+r.dive*.2+shock*.031,-cos(direction))
+  const z=vec(sin(direction),pitch+(cockpit?-[.109,.121,.092,.114,.11,.105,.116][car.index]:-.122)+r.vy*.007+r.dive*.2+shock*.031,-cos(direction))
   if(airborne)z.y-=.03
   camera.lookAt(z.add(camera.position))
  }else{
-  const dist=(high?8.26:6.54)+(high?1.39:1.83)*narrow+.15*boost*sway
-  const lift=(high?4.1:2.55)+narrow*.54+air*.46+tiny+shock
+  // Follow the physical centre of the car through take-off and landing.
+  // Ease only the framing, so a rapid ascent never outruns the chase rig.
+  const liftRatio=ease(0,t.hyper?19:7,air)
+  const dist=(high?8.26:6.54)+(high?1.39:1.83)*narrow+.15*boost*sway+liftRatio*(t.hyper?1.76:.64)
+  const lift=(high?4.1:2.55)+narrow*.54+liftRatio*(t.hyper?1.78:.78)+tiny+shock
   const yaw=at(t.heading,s)+lateral*.44+corner*.09
-  let base=ground(t,s,x,false)
-  let h=base+lift-pitch*dist+max(0,air-.1)*.39
+  let h=p.y+lift-pitch*dist
   h=max(h,ground(t,s-dist,x,true)+1.16)
   const offset=clamp(x+dist*sin(at(t.heading,s)-yaw),-10.08,10.08)-x
   camera.position.set(p.x-dist*sin(yaw),h,p.z+dist*cos(yaw))
   camera.position.addScaledVector(right,offset*.32+shake)
-  const aim=vec(sin(direction),pitch-(high?.175:.111)-air*.018+(shock*.22),-cos(direction))
+  const aim=vec(sin(direction),pitch-(high?.175:.111)-liftRatio*(t.hyper?.144:.083)+(shock*.22),-cos(direction))
   // A subtle roll follows the banking, with no free yaw oscillation.
   camera.up.copy(vecUp).addScaledVector(right,-right.y*.47+r.lean*.32*sway).normalize()
   camera.lookAt(aim.add(camera.position))
@@ -110,14 +112,15 @@ export function galleryCamera(camera,rig,ref,layout='wide',drawer=false,motion=0
 // after a seek or a speed change. A camera never advances the race physics.
 export function raceDirector(camera,t,r,ref){
  const {s,x}=r,narrow=clamp(1.46-camera.aspect,0,1)
- const jump=t.jumps.find(q=>s>=q.pos-29&&s<=q.end+68)
+ const follow=t.hyper?395:0
+ const jump=t.jumps.find(q=>s>=q.pos-29&&s<=(t.hyper?q.pos+follow:q.end+68))
  const len=139,shot=Math.floor((s+22)/len)
  const progress=((s+22)/len)%1
  const mode=(shot+t.level*2)%5
  const offset=(v)=>clamp(v,-10.54,10.54)
  let station=s,lat=x,height=2.3,lift=0,scale=3.12,offsetY=.74
  if(jump){
-  const u=(s-jump.pos+29)/(jump.end-jump.pos+97)
+  const u=(s-jump.pos+29)/(t.hyper?follow+29:jump.end-jump.pos+97)
   // Choose from the approach line instead of flipping as the car passes centre.
   const side=at(t.curve,jump.end+74)<0?1:-1
   const gap=max(4.5,8.5+1.6*sin(u*PI))
@@ -126,7 +129,7 @@ export function raceDirector(camera,t,r,ref){
   // Follow the takeoff slope continuously. A straight cut to airborne
   // height on the lip used to move the replay camera by over two metres.
   height=2.59+1.33*sin(u*PI)+max(0,6.6-abs(lat-x))*.67
-  lift=(r.air||ramp(t,s))*.76
+  lift=(r.air||ramp(t,s))*(t.hyper?.89:.76)
   scale=3.33
  }else if(mode===0){
   // Low tracking rig sweeping out from the front quarter.

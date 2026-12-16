@@ -33,7 +33,7 @@ function createAtlas(){
 }
 function naturalBridge(t,s,rand,b){
  const {p,f,right}=frame(t,s)
- const height=26+rand()*11,span=32+rand()*9,tilt=(rand()-.5)*8,thick=8+rand()*3
+ const height=(t.hyper?48:26)+rand()*11,span=(t.hyper?44:32)+rand()*9,tilt=(rand()-.5)*8,thick=8+rand()*3
  // Stir the lateral outline before adding mineral layers. Keep the centre
  // span at least 17 metres above the takeoff trajectory.
  b.tube(31,83,(u,a)=>{
@@ -82,7 +82,7 @@ export function carvedStone(t,scene,L,terrain,material){
   const o=mesh(scene,g,material,true,true)
   o.layers.enable(4)
  }
- const bridges=[
+ const bridges=t.hyper?[165,...t.jumps.map(j=>j.pos+214),t.total-108]:[
    [206,t.jumps[1].end+25],
    [95,t.jumps[0].end+48,t.total-66],
    [t.jumps[0].end+64,t.jumps[1].end+46]

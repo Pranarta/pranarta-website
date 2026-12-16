@@ -26,7 +26,7 @@ export function readLog(s,t,complete=false){
  return s
 }
 export function lesson(raw,t){
- if(!raw||raw.v!==1||raw.course!==t.index||!Number.isInteger(raw.car)||raw.car<0||raw.car>4||
+ if(!raw||raw.v!==1||raw.course!==t.index||!Number.isInteger(raw.car)||raw.car<0||raw.car>7||
   !Number.isInteger(raw.ms)||raw.ms<1000||raw.ms>3600000||!readLog(raw.samples,t,true))return null
  return {v:1,course:t.index,car:raw.car,ms:raw.ms,samples:raw.samples}
 }

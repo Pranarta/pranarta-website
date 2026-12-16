@@ -29,9 +29,23 @@ const tuning=[
  [1.13,112,564,.46,.91],
  [.89,155,933,.58,.67],
  [1.41,91,483,.26,1.14],
- [1.03,126,665,.56,.77]
+ [1.03,126,665,.56,.77],
+ [.91,146,881,.81,.94],null,[.83,186,1012,.615,.54]
 ]
+// The electric drivetrain follows road speed continuously. Its three inverter
+// tones stay phase-continuous over one complete, integer-length buffer.
+function inverter(c,anchor){
+ const sr=24000,n=36000,buf=c.createBuffer(1,n,sr),ch=buf.getChannelData(0)
+ const w=2*PI/n,f=Math.round(refs[anchor]/120*n/sr)
+ for(let j=0;j<n;j++){
+  const p=j*w*f
+  const side=sin(j*w*5)*.084+sin(p)*.063
+  ch[j]=.123*sin(p*6+side)+.089*sin(p*12+sin(p*3)*.07)+.053*sin(p*19+side)+.022*sin(p*31+.4*sin(p*4))+.053*sin(p*3)
+ }
+ return buf
+}
 function exhaust(c,model,anchor){
+ if(vehicles[model].ev)return inverter(c,anchor)
  const rpm=refs[anchor],cyl=vehicles[model].cyl
  const [length,boom,intake,balance,texture]=tuning[model]
  const air=anchor*.5,rnd=random(14269+model*389+anchor*9167)
@@ -147,7 +161,7 @@ export class SoundStage{
   for(let j=0;j<data.length;j++)data[j]=rnd()*2-1
   this.noise=buffer
   this.engine=[]
-  for(let i=0;i<5;i++){
+  for(let i=0;i<vehicles.length;i++){
     const cyl=vehicles[i].cyl
     this.engine.push([pulses(c,cyl,0,923+i*15),pulses(c,cyl,1,445+i*17)])
   }
@@ -221,8 +235,8 @@ export class SoundStage{
  // A short, optional throttle test. The needle and sound follow one
  // crankshaft speed. No course state is advanced while in the garage.
  preview(id,time){
-   const high=[7470,6890,7850,5950,6400][id]
-   const idle=[1020,790,880,698,850][id]+41*sin(time*27.3)
+   const high=[7470,6890,7850,5950,6400,7610,7050,8090][id]
+   const idle=[1020,790,880,698,850,1020,580,1050][id]+41*sin(time*27.3)
    const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
    const blip=(start,dur,decay)=>ease((time-start)/dur)*exp(-max(0,time-start-dur)*decay)
    const power=.53*blip(.16,.42,3.65)+blip(1.33,.68,2.45)
@@ -232,7 +246,7 @@ export class SoundStage{
    this.play({track:{world:0},player,list:[player]},'preview',false,1,time)
    if(this.previewClock>time||!this.previewClock)this.previewClock=0
    for(const at of [.645,2.06,2.166]){
-    if(time>=at&&this.previewClock<at){
+    if(time>=at&&this.previewClock<at&&!vehicles[id].ev){
      const depth=id===3?.85:id===2?.42:.57
      this.burst(808,depth,.132,119,.74)
      this.ping(116,.128,.09,48)
@@ -272,15 +286,15 @@ export class SoundStage{
       a.model=o.model;a.banks.forEach((v,k)=>v.setPeriodicWave(this.engine[o.model][k]))
     }
     const info=vehicles[a.model]
-    const rpm=count?1420+250*sin(now*6.37+j)+1410*max(0,sin(now*4.82+j))**2:o.rpm
+    const rpm=info.ev&&kind!=='preview'?min(8270,837+o.v*57):count?1420+250*sin(now*6.37+j)+1410*max(0,sin(now*4.82+j))**2:o.rpm
     const doppler=other?clamp(332/(332+(o.v-player.v)*ds/max(3,d)),.74,1.35):1
     const frequency=max(7,rpm/120*doppler*rate)
     a.banks.forEach((x,i)=>target(x.frequency,frequency*(1+i*.0022),t,.019))
-    const bass=other?info.cyl*.5:([2.5,2.966,3.,1.98,3.015][o.model])
+    const bass=other?info.cyl*.5:([2.5,2.966,3.,1.98,3.015,2.01,2.95,2.985][o.model])
     target(a.sub.frequency,frequency*bass,t,.02)
     target(a.pan.pan,other?clamp(dx/(d*.52+1),-.94,.94):0,t)
     const distance=other?1/(1+.0127*d*d):1
-    const shift=o.shift>.064?.36:1
+    const shift=!info.ev&&o.shift>.064?.36:1
     if(!other){
       const cross=rpm<refs[1]?clamp((rpm-refs[0])/(refs[1]-refs[0]),0,1):1+clamp((rpm-refs[1])/(refs[2]-refs[1]),0,1)
       for(let j=0;j<3;j++){
@@ -291,13 +305,13 @@ export class SoundStage{
       }
     }
     const preview=kind==='preview'?.88*clamp((3.57-now)*3.2,0,1):1
-    const pressure=other?.179:(.46+gas*.64)*preview
+    const pressure=(other?.179:(.46+gas*.64)*preview)*(info.ev?.46+.31*clamp(rpm/3600,0,1):1)
     target(a.lp.frequency,(830+rpm*(cockpit?.27:.49))*info.pitch*(other?.47:1)*(.78+.36*gas),t)
     target(a.volume.gain,pressure*distance*shift*low,t,.025)
   }
   if(!finish&&player.gear!==this.lastGear){
     const up=player.gear>this.lastGear
-    if(!count&&abs(player.gear-this.lastGear)===1){
+    if(!count&&!vehicles[player.model].ev&&abs(player.gear-this.lastGear)===1){
       this.burst(285,.81,.19,73,.7)
       this.burst(1850,.38,.073,790,1.1,.022)
       if(up){

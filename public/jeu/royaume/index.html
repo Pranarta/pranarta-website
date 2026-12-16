@@ -124,7 +124,7 @@ const emporiumResource = (() => {
     } catch {}
     bytes[name] = offset;
     show();
-    let tries = 0, corrupt = 0, saved = offset;
+    let tries = 0, corrupt = 0, saved = offset, reached = offset;
     while (offset < size) {
       const stop = new AbortController();
       let timer;
@@ -165,7 +165,7 @@ const emporiumResource = (() => {
         }
         clearTimeout(timer);
         if (!await check(data, tag)) {
-          offset = saved = 0;
+          offset = saved = reached = 0;
           await discard();
           corrupt++;
           throw Error("File verification failed");
@@ -173,6 +173,13 @@ const emporiumResource = (() => {
       } catch (error) {
         clearTimeout(timer);
         stop.abort();
+        // A slow mobile transfer may drop repeatedly while still advancing.
+        // Count only consecutive stalls. A server ignoring Range cannot keep
+        // resetting this budget by sending the same bytes from the start.
+        if (offset >= reached + 65536) {
+          reached = offset;
+          tries = 0;
+        }
         if (tries++ >= 4 || corrupt >= 2) throw error;
         if (cache) {
           while (offset-saved >= parts) {

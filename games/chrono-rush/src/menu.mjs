@@ -1,4 +1,6 @@
-import {route,layouts,medal} from './course.mjs'
+import {speedCars} from './express.mjs'
+import {milestones} from './history.mjs'
+import {route,layouts,medal,hyperLayouts} from './course.mjs'
 import {sample} from './lesson.mjs'
 import {asset} from './lights.mjs'
 import {cameraNames} from './camera.mjs'
@@ -9,6 +11,9 @@ export const icons={
  left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
  start:'M4 12h16M13 5l7 7-7 7',
  race:'M5 22V3m0 1C10 0 15 7 21 3v11c-6 4-11-3-16 1m5-12v10m6-9v10m-11-5c5-4 10 3 16-1',
+ hyper:'M14 2 4 14h7l-1 8 10-12h-7z',
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+ star:'m12 2 3 6.5 7 .9-5.2 5 1.4 7.1L12 18l-6.2 3.5 1.4-7.1L2 9.4l7-.9z',
  time:'M11 1h3m-1.5 0v3M5 5L3 3m9 2a8.6 8.6 0 1 1-1 0zM12 14l4-5',
  cup:'M7 3h10v6a5 5 0 1 1-10 0zM7 5H3c0 3 0 6 4 6m10-6h4c0 3 0 6-4 6m-5 3v5m-5 2h10',
  car:'M3 16v4m18-4v4M2 16V11l3-6h14l3 6v5zM2 10h20M6 13h2m8 0h2',
@@ -55,7 +60,7 @@ export const names=[['Alpes','Alps'],['Canyon','Canyon'],['Baie','Bay'],['Volcan
 export const classes=[['Club','Club'],['Sport','Sport'],['Pro','Pro']]
 export const region=[['Alpes · Aurore','Alps · Dawn'],['Canyon · Soleil bas','Canyon · Low sun'],['Baie · Nuit de pluie','Bay · Rainy night'],['Volcan · Crépuscule','Volcano · Dusk']]
 export const levels=[['Découverte','Easy'],['Technique','Technical'],['Expert','Expert']]
-export const modes={race:['Course','Race'],cup:['Coupe','Cup'],time:['Chrono','Time trial']}
+export const modes={race:['Course','Race'],cup:['Coupe','Cup'],time:['Chrono','Time trial'],hyper:['Hyper','Hyper']}
 export const medals=[['Or','Gold'],['Argent','Silver'],['Bronze','Bronze']]
 export function place(n,en){return n?(en?n+(['','st','nd','rd'][n]||'th'):n+(n===1?'er':'e')):'—'}
 export const logo=`<div class="vx-logo"><i></i><span>Chrono <b>Rush</b></span></div>`
@@ -78,7 +83,7 @@ function finishes(o,en){
 }
 function carBar(o,en,paint=true){
  let v=vehicles[o.driver]
- return `<div class="vx-cardata"><div class="vx-carhead">${ib('car/-1','left',en?'Previous car':'Voiture précédente')}${btn('custom',`<small>${v.shape[en]} · ${pad(o.driver+1)} / 05</small><strong>${v.name} ${icon('pencil')}</strong>`,'vx-carname')}${ib('car/1','right',en?'Next car':'Voiture suivante')}</div>
+ return `<div class="vx-cardata"><div class="vx-carhead">${ib('car/-1','left',en?'Previous car':'Voiture précédente')}${btn('custom',`<small>${v.shape[en]} · ${pad(o.driver+1)} / ${pad(vehicles.length)}</small><strong>${v.name} ${icon('pencil')}</strong>`,'vx-carname')}${ib('car/1','right',en?'Next car':'Voiture suivante')}</div>
  ${paint?finishes(o,en):''}</div>`
 }
 export function routePlot(t,en){
@@ -136,15 +141,15 @@ export function lobby(g){
  <div class="vx-launcher">
  ${h.duel?'<div class="vx-challenge">'+icon('cup')+T('Défi entre amis','Friend challenge')+'</div>':modeTabs}
  <div class="vx-heading">
- <div class="vx-eyebrow">${regionText}${!cup?'<span> '+pad(t.index+1)+' / 12</span>':''}</div>
+ <div class="vx-eyebrow">${regionText}${t.hyper?'<span> '+pad(t.index-11)+' / 04</span>':!cup?'<span> '+pad(t.index+1)+' / 12</span>':''}</div>
  <h1 class="vx-trackname${title.length>13?' vx-long':''}">${title}</h1>
- <div class="vx-line">${line(t,en)}</div>
+ <div class="vx-line">${line(t,en)}${t.hyper?' <i></i><b>'+round(speedCars[o.driver].nitro*3.6)+' km/h</b>':''}</div>
  </div>
  ${summary}
  <div class="vx-cta">${mainAction}${picker}${resume}</div>${record}
  </div>
  <div class="vx-paintbar">${carBar(o,en)}</div>
- <div class="vx-footer">${btn('custom',icon('car')+T('Garage','Garage'),'vx-footlink')}${btn('credits',icon('info')+T('Crédits','Credits'),'vx-footlink')}
+ <div class="vx-footer">${btn('custom',icon('car')+T('Garage','Garage')+(!h.duel?`<span class="vx-badge">${icon('star')}${h.awards}</span>`:''),'vx-footlink')}${btn('credits',icon('info')+T('Crédits','Credits'),'vx-footlink')}
  <span class="vx-hints">${h.sharing?T('Meilleur trajet partagé sans nom','Best line shared anonymously'):o.auto||tt?T('Accélération automatique','Auto acceleration'):T('Accélère avec ↑','Press ↑ to accelerate')}</span></div>
  </div>`
 }
@@ -154,27 +159,54 @@ function frame(title,body,more='',extra='',close='back',en=0){
 function selector(title,id,labels,sel){
  return `<div class="vx-selectrow"><div>${title}</div><div class="vx-pills">${labels.map((v,i)=>tab(id+'/'+i,v,i===sel)).join('')}</div></div>`
 }
-export function customize(g){
- const {h,en}=g,o=h.opts,v=vehicles[o.driver],perf=performanceData[o.driver]
+function garageAward(h,en){
+ if(h.duel)return ''
  const T=(a,b)=>en?b:a
- const spec=(label,value,fraction)=>`<div class="vx-spec"><span>${label}</span><strong>${value}</strong><i><b style="width:${round(fraction*100)}%"></b></i></div>`
- const content=`<div class="vx-carhead">${ib('car/-1','left',T('Précédente','Previous'))}<div class="vx-carname"><small>${v.shape[en]} · ${pad(o.driver+1)} / 05</small><strong>${v.name}</strong></div>${ib('car/1','right',T('Suivante','Next'))}</div>
+ const next=h.locked?h.opts.driver:h.nextCar
+ const name=next<0?T('Toutes les voitures','Full collection'):vehicles[next].name
+ const progress=next<0?'8 / 8':h.awards+' / '+milestones[next]
+ const a=`<span>${icon(next<0?'check':h.locked?'lock':'star')} ${progress}</span> <b>${name}</b>`
+ if(h.locked)return `<div class="vx-award vx-locked">${a}</div>`
+ if(next<0)return `<div class="vx-award">${a}</div>`
+ return btn('showCar/'+next,a+icon('right'),'vx-award',`aria-label="${T('Voir la prochaine voiture','Preview next car')} · ${name} · ${progress}"`)
+}
+export function customize(g){
+ const {h,en}=g,o=h.opts,v=vehicles[o.driver],perf=(h.t.hyper?speedCars:performanceData)[o.driver]
+ const T=(a,b)=>en?b:a
+ const spec=(label,value,fraction)=>`<div class="vx-spec"><span>${label}</span><strong>${value}</strong><i><b style="width:${round(max(.05,min(1,fraction))*100)}%"></b></i></div>`
+ const content=`<div class="vx-carhead">${ib('car/-1','left',T('Précédente','Previous'))}<div class="vx-carname"><small>${v.shape[en]} · ${pad(o.driver+1)} / ${pad(vehicles.length)}</small><strong>${v.name}</strong></div>${ib('car/1','right',T('Suivante','Next'))}</div>
+ ${garageAward(h,en)}
  <div class="vx-specs">
- ${spec(T('Vitesse de pointe','Top speed'),round(perf.top*3.6)+' km/h',(perf.top-43)/17)}
- ${spec(T('Avec turbo','With boost'),round(perf.nitro*3.6)+' km/h',(perf.nitro-63)/16)}
- ${spec('0 – 100 km/h',nr((27.78/perf.power).toFixed(2),en)+' s',(perf.power-14)/7.6)}
- ${spec(T('Adhérence','Grip'),round(100*perf.grip/35)+'/100',(perf.grip-22)/12.6)}
+ ${spec(T('Vitesse de pointe','Top speed'),round(perf.top*3.6)+' km/h',h.t.hyper?perf.top/110:(perf.top-29)/42)}
+ ${spec(T('Avec turbo','With boost'),round(perf.nitro*3.6)+' km/h',h.t.hyper?perf.nitro/149:(perf.nitro-51)/39)}
+ ${spec('0 – 100 km/h',nr((27.78/perf.power).toFixed(2),en)+' s',(perf.power-7)/22.3)}
+ ${spec(T('Adhérence','Grip'),round(100*perf.grip/(h.t.hyper?46:37))+'/100',(perf.grip-15)/(h.t.hyper?31:22))}
  </div>
  <div class="vx-palette"><span>${paints[o.color][1+en]}</span>${finishes(o,en)}</div>
  ${selector(T('Bande de course','Racing stripe'),'stripe',[T('Aucune','None'),T('Blanche','White'),T('Noire','Black')],o.stripe)}
- <p>${T('Fais glisser la voiture pour tourner autour. En chrono et en défi, toutes les voitures ont les mêmes performances.','Drag to orbit the car. All cars share the same performance in time trials and challenges.')}</p>`
- const motor=['V10','Flat-6','V12','V8','L6'][o.driver]
+ <p>${h.locked?T('Sur chaque piste, gagne 1 étoile à l’arrivée, 2 sur le podium et 3 pour la victoire. Seul ton meilleur résultat compte. Les médailles en Chrono rapportent aussi des étoiles.','Earn one star for finishing, two for a podium and three for winning. Only your best result per track counts. Time trial medals count too.'):T('Fais glisser la voiture pour tourner autour. En chrono et en défi, toutes les voitures ont les mêmes performances.','Drag to orbit the car. All cars share the same performance in time trials and challenges.')}</p>`
+ const motor=['V10','Flat-6','V12','V8','L6','L4','EV','V12 X'][o.driver]
  const listen=btn('rev',icon('sound')+`<span>${T('Écouter','Listen')} · ${motor}</span><b aria-hidden="true"></b>`,'vx-outline vx-listen',`aria-label="${T('Écouter le moteur','Listen to engine')} ${motor}" aria-pressed="false"`)
- return frame('Garage',content,listen+primary('back',T('Prêt','Ready'),'check'),'vx-side vx-garage','back',en)
+ return frame('Garage',content,listen+primary('back',h.locked?T('Retour','Back'):T('Prêt','Ready'),h.locked?'left':'check'),'vx-side vx-garage','back',en)
+}
+function laurels(h,i,en){
+ const n=h.starsAt(i)
+ if(!n)return ''
+ return '<span class="vx-laurel" aria-label="'+n+(en?' of 3 stars':' étoiles sur 3')+'">'+'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i></span>'
 }
 export function trackSelect(g){
  const {h,en}=g,{opts:o,t}=h
  const T=(a,b)=>en?b:a,cup=o.mode==='cup'
+ if(t.hyper){
+  const courses=hyperLayouts.map((spec,j)=>{
+   const i=j+12,a=route(i),best=h.ranks[i][o.tier]
+   const detail=h.slotAt(i)?icon('save'):best.time?clock(best.time,2):'—'
+   const span=Math.max(...a.jumps.map(x=>x.end-x.pos))
+   const record=best.peak&&best.longest?'<span>'+round(best.peak*3.6)+' km/h · '+T('Saut','Jump')+' '+round(best.longest)+' m</span>':''
+   return btn('track/'+i,`<em>${pad(j+1)}</em><div><b>${spec.name[en]}</b><span>${length(a,en)} · ${a.jumps.length} ${T('sauts','jumps')} · ${span} m</span>${record}</div>${routePlot(a,en)}<strong>${detail}${laurels(h,i,en)}</strong>${icon('right')}`,'vx-tr'+(t.index===i?' is-on':''),`aria-pressed="${t.index===i}"`)
+  }).join('')
+  return frame('Hyper',`<p>${T('Vise le turbo avant le tremplin. Relâche la direction au décollage et corrige doucement en vol.','Hit the boost before the ramp. Ease off the steering on takeoff and correct gently in the air.')}</p><div class="vx-tracks">${courses}</div>`,'','vx-catalog','back',en)
+ }
  const w=g.area??t.world
  const regions=names.map(([fr,eng],k)=>btn('region/'+k,`<img src="${asset('region'+k+'.webp')}" alt=""><b>${en?eng:fr}</b>`,'vx-scape',`aria-pressed="${k===w}"`)).join('')
  const list=Array.from({length:3},(_,j)=>{
@@ -182,7 +214,7 @@ export function trackSelect(g){
    const ended=h.cups[w][o.tier].rounds
    const info=h.slotAt(i)?icon('save'):cup?ended[j]?place(ended[j].findIndex(x=>x.id===0)+1,en):'—':h.single?best?clock(best):'—':rank.place?place(rank.place,en):'—'
    const active=cup?j===ended.length%3:t.index===i
-   const content=`<em>${pad(i+1)}</em><div><b>${routeT.spec.name[en]}</b><span>${dots(j)}${levels[j][en]} · ${length(routeT,en)}</span></div>${routePlot(routeT,en)}<strong>${info}</strong>${cup?'':icon('right')}`
+   const content=`<em>${pad(i+1)}</em><div><b>${routeT.spec.name[en]}</b><span>${dots(j)}${levels[j][en]} · ${length(routeT,en)}</span></div>${routePlot(routeT,en)}<strong>${info}${laurels(h,i,en)}</strong>${cup?'':icon('right')}`
    return cup?`<div class="vx-tr ${active?'is-on':''}">${content}</div>`:btn('track/'+i,content,'vx-tr'+(active?' is-on':''),`aria-pressed="${active}"`)
  }).join('')
  let end=''
@@ -229,6 +261,7 @@ export function controls(g){
  ${row('P','Pause · Échap','Pause · Esc')}
  ${row('F','Mode photo','Photo mode')}
  </div>
+ <p>${T('Tu peux gagner 3 étoiles par piste. Une arrivée vaut 1 étoile, le podium 2 et la victoire 3. En Chrono, les médailles valent 1, 2 ou 3 étoiles. Seul le meilleur résultat de chaque piste compte. Débloque les modèles suivants avec 1, 6 et 14 étoiles.','Get up to three stars on each track. Finishing earns one, a podium earns two and a win earns three. Time trial medals also earn one to three. Only the best result per track counts. Unlock new cars at 1, 6 and 14 stars.')}</p>
  <p>${T('Sur mobile, dirige avec le pouce gauche et freine à droite. Manette standard, stick gauche, LT pour freiner, RT pour accélérer, Y pour changer de vue et Start pour la pause.','On touchscreens, steer on the left and brake on the right. On a standard controller use the left stick, LT to brake, RT to accelerate, Y for camera and Start for pause.')}</p>
  <p>${T('Vise les chevrons jaunes pour le turbo. Garde ta vitesse sur les rampes bleues. Derrière une voiture, profite de son aspiration avant de déboîter.','Hit gold arrows to boost and take blue ramps at speed. Slipstream behind a car before you pull out to pass.')}</p>
  <p>${T('Après la course, ouvre le ralenti et choisis Analyse. La ligne montre le trajet enregistré. Elle devient jaune pendant le turbo et rouge au freinage. Change de pilote en bas à droite pour suivre un adversaire.','After finishing, open the replay and choose Analysis. The recorded line turns gold during boosts and red under braking. Switch drivers at the bottom right to follow a rival.')}</p>
@@ -240,7 +273,7 @@ export function credits(g){
  const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`
  return frame(T('Crédits','Credits'),`<div class="vx-help">${logo}<p>${T('Simulation, tracés, décors et réalisation pour Pranarta.','Simulation, courses, scenery and direction for Pranarta.')}</p>
  <h3>${T('Voitures','Cars')}</h3>
- <p>${link('https://vinish.dev/free-3d-models/realistic-cars','Vinish.dev')} · ${link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}<br>Mid-Engine Supercar, Rear-Engine Sports Coupe, Grand Tourer, Muscle Coupe, Sport Sedan.</p>
+ <p>${link('https://vinish.dev/free-3d-models/realistic-cars','Vinish.dev')} · ${link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}<br>Mid-Engine Supercar, Rear-Engine Sports Coupe, Grand Tourer, Muscle Coupe, Sport Sedan, Hot Hatchback, Electric Fastback.</p>
  <p>${T('Adaptations du maillage et des matériaux, occlusion ambiante, livrées, écrans et éclairage temps réel.','Adapted meshes and materials, baked ambient occlusion, liveries, displays and real-time lighting.')}</p>
  <h3>${T('Ciels et matières','Skies and materials')}</h3>
  <p>${link('https://polyhaven.com/license','Poly Haven')} · CC0</p>
@@ -276,6 +309,15 @@ export function standingsPane(g){
  const {en,h}=g
  return frame(en?'Standings':'Classement',`<div class="vx-eyebrow">${names[h.t.world][en]} · ${classes[h.opts.tier][en]} · ${h.cup.rounds.length} / 3</div>${board(h.cup.board,en,true)}`,primary('back',en?'Back':'Retour','left'),'vx-side','back',en)
 }
+function rewardRow({report:a,h,en,pack}){
+ if(h.duel)return ''
+ const T=(a,b)=>en?b:a
+ const current=h.starsAt(pack.track.index)
+ const total=`<span>${icon('star')} ${a.stars?'+'+a.stars:current+' / 3'}</span>`
+ if(a.newCar>=0)return btn('showCar/'+a.newCar,total+'<b>'+vehicles[a.newCar].name+' · '+T('Débloquée','Unlocked')+'</b>'+icon('right'),'vx-award vx-unlock')
+ const label=pack.track.hyper?round(pack.player.peak*3.6)+' km/h · '+T('Saut','Jump')+' '+round(pack.player.longest)+' m':h.nextCar<0?a.awards+' ★':vehicles[h.nextCar].name+' · '+a.awards+' / '+milestones[h.nextCar]
+ return `<div class="vx-award">${total}<b>${label}</b></div>`
+}
 export function finished(g){
  const {en,pack,h,report:a}=g,T=(a,b)=>en?b:a
  const r=pack.player,t=pack.track,series=pack.mode==='cup'
@@ -286,10 +328,12 @@ export function finished(g){
  let result=pack.race?board(a.results,en,false,true,pack.lesson):`<p class="vx-eyebrow">${r.medal>=0?medals[r.medal][en]+' &nbsp; ':''}${r.score.toLocaleString(en?'en-US':'fr-FR')} pts</p>
  <div class="vx-stats"><span>${r.pads} turbos</span><span>${r.falls} ${T('sorties','falls')}</span></div>${clubResult(a,r,en)}`
  if(series)result=`<div class="vx-modes">${tab('table/0',T('Manche','Round')+' '+a.stage,!g.league)}${tab('table/1',T('Classement','Standings'),g.league)}</div>${g.league?board(a.board,en,true):result}`
+ const extra=t.hyper&&a.newCar>=0?'<div class="vx-stats"><span>'+round(r.peak*3.6)+' km/h</span><span>'+T('Saut','Jump')+' '+round(r.longest)+' m</span></div>':''
+ const reward=rewardRow(g)+extra
  const action=h.duel?'retry':series&&a.over?'lobby':'next'
  const label=h.duel?T('Rejouer','Retry'):series&&a.over?T('Garage','Garage'):series?T('Manche suivante','Next round'):T('Piste suivante','Next track')
  const end=`<div class="vx-cta">${primary(action,label)}${!series&&!h.duel?ib('retry','reset',T('Rejouer','Retry')):''}${ib('replay','replay',T('Revoir la course','Watch replay'))}${ib('photo','camera',T('Photo','Photo'))}</div>`
- return frame(title,`<div class="vx-eyebrow">${t.spec.name[en]}${pack.race?' · '+classes[pack.tier][en]:''}</div><div class="vx-resulttime">${clock(r.clock)}<small>${best}</small></div>${result}
+ return frame(title,`<div class="vx-eyebrow">${t.spec.name[en]}${pack.race?' · '+classes[pack.tier][en]:''}</div><div class="vx-resulttime">${clock(r.clock)}<small>${best}</small></div>${reward}${result}
  ${h.failed?`<p>${T('Enregistrement impossible sur cet appareil.','Local save unavailable.')}</p>`:''}
  <div class="vx-endlinks">${a.lesson?btn('school',icon('analyse')+T('Mon double','My double'),'vx-tablelink'):''}${btn('lobby',icon('home')+T('Retour au garage','Back to garage'),'vx-tablelink')}</div>`,end,'vx-side vx-end','lobby',en)
 }

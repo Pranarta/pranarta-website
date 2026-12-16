@@ -3,6 +3,7 @@
 // speed and predicted traffic. Only its steering, brake and throttle enter
 // the game. This code never writes to the pose, the race clock or the score.
 import {at} from './course.mjs'
+import {express} from './express.mjs'
 import {study} from './lesson.mjs'
 import {lines,interval} from './lines.mjs'
 const {abs,max,min,exp,floor,sqrt}=Math
@@ -13,7 +14,10 @@ export const performanceData=[
  {top:55.6,nitro:75,power:20.3,grip:34.1,brake:45.1,mass:.94},
  {top:59.4,nitro:78,power:18.3,grip:30.3,brake:43.3,mass:1.07},
  {top:58.3,nitro:77,power:21.1,grip:29.2,brake:39.7,mass:1.13},
- {top:56.15,nitro:75.5,power:19.7,grip:32.8,brake:45.6,mass:1.01}
+ {top:56.15,nitro:75.5,power:19.7,grip:32.8,brake:45.6,mass:1.01},
+ {top:62.6,nitro:81,power:21.7,grip:34.6,brake:45.8,mass:.90},
+ {top:66.75,nitro:85,power:24.3,grip:33.7,brake:47.2,mass:1.19},
+ {top:70.5,nitro:90,power:26.7,grip:36.4,brake:48,mass:1.06}
 ]
 export const gridNames=['','Mika','Sol','Naya','Jules','Rin']
 // race pace, appetite for risks, passing side, preference for the apex
@@ -37,7 +41,7 @@ export function prepareDriver(r){
  const b=r.brain
  if(!b)return
  if(b.difficulty===2||b.difficulty===1&&r.id===5||b.difficulty===0&&r.id===4&&r.track.level===0)
-  b.notes=lines[r.track.index]?.[r.model]
+  b.notes=lines[r.track.index]?.[r.model]??lines[r.track.index]?.[[1,4,0][r.model-5]]
 }
 function racingLine(t,s,b){
  const k=at(t.curve,s)
@@ -324,10 +328,11 @@ function clearLane(r,all,goal){
 }
 export function drive(r,all,input={}){
  const b=r.brain
- if(r.clock<b.starts&&r.s<=21){
+ if(r.clock<b.starts&&r.s<=(r.track.hyper?40:21)){
   input.steer=0;input.targetSpeed=0;input.brake=false
   return input
  }
+ if(r.track.hyper)return express(r,all,input,clearLane)
  if(r.ticks>=b.next)choose(r,b,all)
  const t=r.track,car=r.race
  const mass=(.412+.042*t.level)

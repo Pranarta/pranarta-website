@@ -7,7 +7,7 @@ import {buildCity} from '../src/city.mjs'
 import assert from 'node:assert/strict'
 globalThis.__DEV__=true
 let frames=0,worst=100
-for(const q of [0,2])for(let i=0;i<12;i++){
+for(const q of [0,2])for(let i=0;i<16;i++){
  const scene=new T.Scene(),L=lightKit(),t=route(i)
  L.quality.value=q
  const land=t.world===2?buildCity(t,scene,L):addTerrain(scene,L,t,{})
@@ -40,4 +40,4 @@ for(const q of [0,2])for(let i=0;i<12;i++){
  if(bad)console.log('intersections',i,q,bad)
  assert.equal(bad,0)
 }
-console.log('checked',frames,'points across all 12 stages at two detail levels. Minimum overhead clearance',worst.toFixed(2))
+console.log('checked',frames,'points across all 16 stages at two detail levels. Minimum overhead clearance',worst.toFixed(2))

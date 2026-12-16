@@ -157,7 +157,7 @@ class Controller{
     this.state='lobby'
     this.refreshClub()
     if(this.panel!=='custom'){
-     const angle=[.643,.78,-.662,.62,-.69,.815,.69,-.61,.77,.42,-.61,.72][pack.track.index]
+     const angle=[.643,.78,-.662,.62,-.69,.815,.69,-.61,.77,.42,-.61,.72,.69,-.725,.758,.729][pack.track.index]
      Object.assign(this.stage.rig,{orbit:angle,sky:1.08,reach:6.25})
      this.panel='';this.heldOrbit=false
     }
@@ -277,7 +277,10 @@ class Controller{
   this.notify(cameraNames[o.view][this.en],.82)
  }
  back(){
-  if(this.panel){this.panel='';this.render();return}
+  if(this.panel){
+   if(this.panel==='custom'&&this.h.locked){this.h.pick(this.h.lastOwned);this.panel='';this.prepare('lobby');return}
+   this.panel='';this.render();return
+  }
   switch(this.state){
    case 'lobby':break
    case 'count':case 'drive':this.pause();break
@@ -381,7 +384,17 @@ class Controller{
    case 'resume':this.resume();return
    case 'pause':this.pause();return
    case 'lobby':this.persist();this.panel='';h.select(h.current);this.prepare('lobby');return
-   case 'car':o.driver=(o.driver+v+5)%5;this.prepare('lobby');return
+   case 'showCar':
+    if(this.state==='finish'){
+     this.panel='';h.select(h.current)
+     if(!h.owns(v))return
+    }else if(!atMenu)return
+    this.endPreview();h.pick(v);this.panel='custom';this.prepare('lobby');return
+   case 'car':{
+    const preview=this.panel==='custom'
+    const n=preview?8:h.nextCar<0?8:h.nextCar
+    this.endPreview();h.pick((o.driver+v+n)%n);this.prepare('lobby');return
+   }
    case 'mode':h.setMode(arg);if(h.t.index!==pack.track.index){this.prepare('lobby');return}this.refreshClub();break
    case 'paint':o.color=v;this.stage.ride(v,o.stripe);break
    case 'ghost':h.switchGhost();this.refreshClub();break
@@ -389,11 +402,13 @@ class Controller{
    case 'track':h.select(v);this.panel='';this.prepare('lobby');return
    case 'tier':case 'quality':case 'assist':case 'guide':case 'labels':case 'view':case 'stripe':case 'reduced':case 'auto':this.setting(cmd,v);return
    case 'start':case 'retry':case 'next':case 'continue':{
+    if(this.h.locked)return
     if(cmd==='start'&&!atMenu||cmd==='next'&&this.state!=='finish'||cmd==='retry'&&this.state==='finish'&&pack.mode==='cup')return
     this.audio.arm()
     if(cmd==='next'){
       if(this.h.duel)return
       if(pack.mode==='cup')h.select(pack.track.index)
+      else if(pack.track.hyper)h.select(12+(h.current-11)%4)
       else h.select((h.current+1)%layouts.length)
     }
     const restored=cmd==='continue'?h.restore():null
@@ -444,7 +459,10 @@ class Controller{
   switch(name){
    case 'bump':case 'contact':
     stage.impulse(name==='contact'?1.09:clamp(power*.066,.22,.93));stage.world.fx.contact(r,name==='contact');break
-   case 'land':stage.impulse(.89);break
+   case 'land':
+    stage.impulse(.89)
+    if(pack.track.hyper&&r.takeoff)hud.call(T('Saut de ','Jump · ')+round(r.s-r.takeoff)+' m',1.17,'good')
+    break
    case 'gap':hud.call(T('Prends plus de vitesse','Take the jump faster'),1.08,'bad');break
    case 'edge':hud.call(T('Sortie de piste','Off track'),1.02,'bad');break
    case 'check':{
@@ -464,7 +482,7 @@ class Controller{
   this.lastFrame=p.list.map(o=>({...o,over:0}))
   const results=classify(p)
   this.report=this.h.finish(p,results)
-  if(!this.h.duel)this.report.lesson=recorded(p)
+  if(!this.h.duel&&!p.track.hyper)this.report.lesson=recorded(p)
   if(!p.race&&this.h.sharing){
    const report=this.report
    report.club={state:'loading'}

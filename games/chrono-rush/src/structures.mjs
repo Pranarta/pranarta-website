@@ -300,7 +300,7 @@ export function addStructures(scene,L,t,maps,lang){
    }
   }
  }
- t.checks.forEach((s,j)=>gate(t,hero,s===0?22:s,j))
+ t.checks.forEach((s,j)=>gate(t,hero,s===0?(t.hyper?42:22):s,j))
  for(const s of [-26,-7,11,33,t.total-16,t.total+16]){
   for(const side of [-1,1])banner(t,placards,s,side,s===-7||s===33?19:s===11?20:21,15.34,1.44,1.57)
  }

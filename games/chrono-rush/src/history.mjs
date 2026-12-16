@@ -1,4 +1,4 @@
-import {route,layouts,valid,medal,STEP} from './course.mjs'
+import {route,layouts,hyperLayouts,valid,medal,STEP} from './course.mjs'
 import {ClubLine} from './clubline.mjs'
 import {lesson,readLog} from './lesson.mjs'
 import {makePack,paceOrder,cupPoints} from './pack.mjs'
@@ -6,7 +6,9 @@ const {abs,min,max,floor,round}=Math
 const integer=(n,min,max,alt)=>Number.isInteger(n)&&n>=min&&n<=max?n:alt
 const rank=(n)=>integer(n,1,6,0)
 const finite=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
-const drives=['race','time','cup']
+const drives=['race','time','cup','hyper']
+const circuits=[...layouts,...hyperLayouts]
+export const milestones=[0,0,0,0,0,1,6,14]
 const six=[0,1,2,3,4,5]
 const intTime=t=>finite(t,.001,3600)?t:0
 function standings(cup){
@@ -23,7 +25,7 @@ function standings(cup){
 export function userOptions(data={}){
  data=data||{}
  return {
-  driver:integer(data.driver,0,4,0),color:integer(data.color,0,7,0),stripe:integer(data.stripe,0,2,0),
+  driver:integer(data.driver,0,7,0),color:integer(data.color,0,7,0),stripe:integer(data.stripe,0,2,0),
   mode:drives.includes(data.mode)?data.mode:'race',view:integer(data.view,0,3,0),
   quality:integer(data.quality,-1,3,-1),tier:integer(data.tier,0,2,0),
   assist:integer(data.assist,0,2,1),reduced:typeof data.reduced==='boolean'?data.reduced:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -37,9 +39,10 @@ function goodCup(c){
    new Set(results.map(r=>r.id)).size===6)
 }
 function safeRows(saved){
- return layouts.map((_,i)=>Array.from({length:3},(_,j)=>{
+ return circuits.map((_,i)=>Array.from({length:3},(_,j)=>{
   const raw=saved?.[i]?.[j]
-  return {place:rank(raw?.place),time:intTime(raw?.time)}
+  return {place:rank(raw?.place),time:intTime(raw?.time),
+   peak:finite(raw?.peak,0,160)?raw.peak:0,longest:finite(raw?.longest,0,420)?raw.longest:0}
  }))
 }
 function makeCup(raw){
@@ -59,18 +62,39 @@ export class History{
   this.opts=userOptions(info.options)
   this.attempt=integer(info.attempt,0,4294967295,0)
   if(this.duel)this.opts.mode='time'
-  this.current=this.duel?this.duel%3:integer(data.current,0,layouts.length-1,0)
+  this.current=this.duel?this.duel%3:integer(data.current,0,circuits.length-1,0)
+  this.classic=integer(info.classic,0,11,0)
   this.ghost=!this.duel&&data.ghost!==false
   this.club=!this.duel&&typeof api.ghosts==='function'?new ClubLine(api.ghosts):null
   this.shared=info.shared!==false
   this.records=layouts.map((_,i)=>valid(data.records?.[i],route(i))?data.records[i]:null)
   this.lessons=layouts.map((_,i)=>lesson(info.lessons?.[i],route(i)))
   this.ranks=safeRows(info.ranks)
+  this.awards=integer(info.awards,0,48,0)
   this.cups=Array.from({length:4},(_,i)=>Array.from({length:3},(_,k)=>makeCup(info.cups?.[i]?.[k])))
   this.slots=(Array.isArray(info.slots)?info.slots:[info.pending]).slice(-48).filter(canRestore).map(slot=>({...slot,options:userOptions(slot.options)}))
+  this.recount()
+  if(!this.owns(this.opts.driver))this.opts.driver=0
+  this.lastOwned=this.opts.driver
   this.select(this.current)
  }
- get cup(){return this.cups[floor(this.current/3)][this.opts.tier]}
+ starsAt(i){
+  const place=min(...this.ranks[i].map(r=>r.place||7))
+  const time=this.records[i]?.best
+  const badge=time?medal({spec:layouts[i]},time):-1
+  return max(place===1?3:place<=3?2:place<7?1:0,badge<0?0:3-badge)
+ }
+ recount(){
+  this.awards=max(this.awards,this.ranks.reduce((count,row,i)=>count+this.starsAt(i),0))
+ }
+ owns(driver){return this.awards>=milestones[driver]}
+ get locked(){return !this.owns(this.opts.driver)}
+ get nextCar(){return milestones.findIndex(n=>n>this.awards)}
+ pick(driver){
+  this.opts.driver=integer(driver,0,7,0)
+  if(!this.locked)this.lastOwned=this.opts.driver
+ }
+ get cup(){return this.cups[this.current>=12?this.current-12:floor(this.current/3)][this.opts.tier]}
  get round(){return this.cup.rounds.length%3}
  slotAt(index,mode=this.opts.mode,tier=this.opts.tier){
   return this.slots.find(r=>r.index===index&&r.options.mode===mode&&r.options.tier===tier)
@@ -95,8 +119,12 @@ export class History{
  get result(){return this.ranks[this.current][this.opts.tier]}
  get single(){return this.opts.mode==='time'}
  select(id){
-  this.current=integer(id,0,11,0)
-  if(this.opts.mode==='cup')this.current=floor(id/3)*3+this.round
+  if(this.opts.mode==='hyper')this.current=integer(id,12,15,12+floor(this.classic/3))
+  else{
+   this.current=integer(id,0,11,this.classic)
+   if(this.opts.mode==='cup')this.current=floor(this.current/3)*3+this.round
+   this.classic=this.current
+  }
   const mirror=this.duel&&((this.duel>>>10)&1)?-1:1
   this.t=route(this.current,mirror)
  }
@@ -108,7 +136,7 @@ export class History{
   if(this.duel)return
   try{
    this.api.save({v:1,current:this.current,records:this.records,ghost:this.ghost,tour:{
-    shared:this.shared,lessons:this.lessons,attempt:this.attempt,options:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
+    classic:this.classic,awards:this.awards,shared:this.shared,lessons:this.lessons,attempt:this.attempt,options:this.locked?{...this.opts,driver:this.lastOwned}:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
    }})
    this.failed=!!this.api.temporary
   }catch{this.failed=true}
@@ -135,11 +163,12 @@ export class History{
   if(!canRestore(raw))return null
   const config=userOptions(raw.options)
   for(const key of ['driver','mode','tier','assist','color','stripe','auto'])this.opts[key]=config[key]
+  this.lastOwned=config.driver
   this.select(raw.index)
   if(this.current!==raw.index)return null
   const prev=[0,1,2,3,4].filter(i=>i!==config.driver)
   prev.push((config.driver+raw.index+1)%5)
-  const pack=this.build(raw.seed,raw.list.map((r,i)=>integer(r.model,0,4,prev[i-1])),lesson(raw.tape,this.t))
+  const pack=this.build(raw.seed,raw.list.map((r,i)=>integer(r.model,0,7,prev[i-1])),lesson(raw.tape,this.t))
   pack.player.log=readLog(raw.log,this.t)
   for(let i=0;i<6;i++)readCar(pack.list[i],raw.list[i])
   pack.clock=pack.seconds=pack.player.clock
@@ -160,6 +189,7 @@ export class History{
    report.best=!prev.time||r.clock<prev.time
    if(!prev.place||prev.place>pack.rank)prev.place=pack.rank
    if(report.best)prev.time=r.clock
+   if(pack.track.hyper){prev.peak=max(prev.peak,r.peak);prev.longest=max(prev.longest,r.longest)}
    if(pack.mode==='cup'){
     const c=this.cup
     if(c.rounds.length===3)c.rounds=[]
@@ -173,11 +203,16 @@ export class History{
    }
    this.checkpoint=null
   }
+  const before=this.awards
+  this.recount()
+  report.stars=this.awards-before
+  report.awards=this.awards
+  report.newCar=milestones.findIndex(n=>n>before&&n<=this.awards)
   this.write()
   return report
  }
 }
-const fields=['x','s','v','air','vy','dx','turn','boost','clock','ticks','respawn','check','pads','falls','hits','spin','dive','lean','stroke','compress','rejoin','tow','gear','shift','rpm','over','score','medal','wallUntil','collisionUntil']
+const fields=['x','s','v','air','vy','dx','turn','boost','clock','ticks','respawn','check','pads','falls','hits','spin','dive','lean','stroke','compress','rejoin','tow','gear','shift','rpm','over','score','medal','wallUntil','collisionUntil','peak','longest','takeoff']
 const brainFields=['next','target','cap','turnError','entropy','skip','lastPad','intent','defendUntil','until','cooldown','rival','flank','lane','follow','imitate','taughtSpeed','taughtTurn','taughtBrake']
 function pick(a,keys){
  const obj={}
@@ -191,11 +226,11 @@ export function snapshot(pack,opts){
  }))}
 }
 function canRestore(raw){
- if(!raw||integer(raw.index,0,11,-1)<0||!['race','cup'].includes(raw.options?.mode)||!Array.isArray(raw.list)||raw.list.length!==6||!Number.isInteger(raw.seed))return false
+ if(!raw||integer(raw.index,0,15,-1)<0||!(raw.index>=12?raw.options?.mode==='hyper':['race','cup'].includes(raw.options?.mode))||!Array.isArray(raw.list)||raw.list.length!==6||!Number.isInteger(raw.seed))return false
  const t=route(raw.index)
  return raw.list.every((r,i)=>{
   if(!r||!finite(r.s,0,t.total+.04)||!finite(r.clock,0,86400)||!finite(r.x,-40,40)||
-      !finite(r.v,0,101)||!finite(r.vy,-100,100)||!finite(r.dx,-53,53)||!finite(r.air,0,19)||!finite(r.respawn,0,1.1)||
+      !finite(r.v,0,t.hyper?160:101)||!finite(r.vy,-100,100)||!finite(r.dx,-53,53)||!finite(r.air,0,t.hyper?31:19)||!finite(r.respawn,0,1.1)||
       integer(r.check,0,t.checks.length-1,-1)<0||!Number.isInteger(r.ticks)||r.ticks<0||!finite(r.gear,1,7)||
       !Array.isArray(r.times)||r.times.length!==r.check+1||!r.times.every(Number.isFinite))return false
   if(r.done&&(!i||r.check!==t.checks.length-1))return false
@@ -302,7 +337,7 @@ export class Replay{
   for(let j=0;j<this.n;j++){
    const off=((a%capacity)*this.n+j)*stride,to=((b%capacity)*this.n+j)*stride
    const c=this.poses[j],step=x-a
-   const quick=abs(this.frames[off]-this.frames[to])>6
+   const quick=abs(this.frames[off]-this.frames[to])>(this.track.hyper?8:6)
    for(let i=0;i<columns.length;i++){
     const q=this.frames[off+i],p=this.frames[to+i]
     const f=quick||i>=16||i===12||i===7&&abs(q-p)>1||i===5&&abs(q-p)>2?(step<.5?0:1):step
@@ -314,7 +349,8 @@ export class Replay{
     const lip=this.track.jumps.find(q=>q.pos>this.frames[off]&&q.pos<=this.frames[to])
     if(lip){
      const u=max(0,(c.s-lip.pos)/max(.0001,this.frames[to]-lip.pos))
-     c.air=c.s<lip.pos?0:3.2+u*(this.frames[to+5]-3.2)
+     const height=this.track.hyper?7.8:3.2
+     c.air=c.s<lip.pos?0:height+u*(this.frames[to+5]-height)
      c.vy=c.s<lip.pos?0:this.frames[to+6]
     }
    }

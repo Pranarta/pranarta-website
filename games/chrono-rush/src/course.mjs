@@ -70,15 +70,36 @@ const layouts=[
    [117,74],[208,0,6,47,true],[178,-125,-6],[124,77,5],[119,-75,-6],
    [232,0,0,51,true]])
 ]
+// Hyper routes are separate so a time trial or seeded duel always uses
+// the original twelve layouts and regulated performance. Distances include
+// a full run-up and landing zone at the maximum possible launch velocity.
+const hyperLayouts=[
+ course(['Ligne de crête','Ridgeline'],[45,54,67],[
+  [664,0,0,95],[304,49,4],[214,0,-1],[325,-63,-4],[712,0,-3,108,true],
+  [322,-54,-5],[212,0,2],[365,74,4],[772,0,3,121,true],[268,0,-1]]),
+ course(['Aiguille rouge','Red spire'],[49,58,74],[
+  [212,0,3],[322,-66,-4],[728,0,-4,102,true],[303,68,4],
+  [233,33,1],[763,0,4,126,true],[342,-89,-5],[241,0,-2],[298,-47,-3],
+  [735,0,-5,119,true],[363,92,4],[248,0,2]]),
+ course(['Arc électrique','High voltage'],[55,65,84],[
+  [715,0,-5,108],[283,63,4],[228,-38,-4],[804,0,3,121,true],[332,-95,-4],
+  [258,0,-3],[334,84,5],[736,0,-2,119,true],[316,81,4],[302,-79,-4],
+  [752,0,2,130,true],[238,0,-3]]),
+ course(['Au-delà du cratère','Escape velocity'],[62,73,91],[
+  [228,0,4],[266,46,3],[734,0,4,114,true],[315,-92,-5],[246,-49,-4],
+  [814,0,-3,123,true],[349,101,5],[766,0,3,134,true],[293,78,4],
+  [242,0,-1],[323,-97,-3],[862,0,-5,138,true],[275,58,2],[263,0,-3]])
+]
+export {hyperLayouts}
 function route(index,mirror=1) {
- const level=index%3,world=floor(index/3)
- const spec=layouts[index], total=spec.road.reduce((s,p)=>s+p[0],0)
+ const hyper=index>=12,level=hyper?[0,1,1,2][index-12]:index%3,world=hyper?index-12:floor(index/3)
+ const spec=hyper?hyperLayouts[index-12]:layouts[index], total=spec.road.reduce((s,p)=>s+p[0],0)
  const bends=[],length=total+221
  const curve=new Float64Array(length),heading=new Float64Array(length)
  const wx=new Float64Array(length),wz=new Float64Array(length),elevation=new Float64Array(length)
  let s=0
  for(const [distance,angle=0] of spec.road){
-   const ramp=25,k=angle*mirror*PI/180/(distance-ramp)
+   const ramp=hyper?53:25,k=angle*mirror*PI/180/(distance-ramp)
    if(angle)bends.push({s,end:s+distance,sign:Math.sign(k),tight:abs(k)>.013})
    for(let j=0;j<distance;j++)curve[s++]=k*min(1,j/ramp,(distance-j)/ramp)
  }
@@ -92,7 +113,11 @@ function route(index,mirror=1) {
  const pads=spec.pads.map(([pos,x])=>({pos,x:x*mirror}))
  const jumps=spec.jumps.map(([pos,gap])=>({pos,end:pos+gap}))
  const checks=[0,...spec.checks,total]
- return {index,spec,total,curve,wx,wz,heading,elevation,bends,checks,jumps,pads,level,world}
+ if(hyper)for(const jump of jumps){
+  const pad=pads.find(v=>v.pos===jump.pos-44)
+  if(pad)pad.pos=jump.pos-134
+ }
+ return {index,hyper,spec,total,curve,wx,wz,heading,elevation,bends,checks,jumps,pads,level,world}
 }
 function at(values,s) {
  const i=floor(s)
@@ -143,8 +168,8 @@ function step(r,input,emit=noop) {
  r.boost=max(0,r.boost-STEP)
  const braking=r.braking=input.brake && !r.air
  const car=r.race
- const vmax=car?(braking?0:Math.min(input.targetSpeed??99,(r.boost?car.nitro:car.top)+(r.tow||0)*4.7)):braking?21:r.boost?74:54
- const accel=car?(braking?car.brake:r.air?1.5:input.coast?2.36+r.v*.052:r.v>vmax?13:r.boost?31:car.power):braking?43:r.air?1.5:r.boost?31:r.v>vmax?12:19
+ const vmax=car?(braking?0:Math.min(input.targetSpeed??(track.hyper?170:99),(r.boost?car.nitro:car.top)+(r.tow||0)*4.7)):braking?21:r.boost?74:54
+ const accel=car?(braking?car.brake:r.air?1.5:input.coast?2.36+r.v*.052:r.v>vmax?13:r.boost?(track.hyper?39:31):car.power):braking?43:r.air?1.5:r.boost?31:r.v>vmax?12:19
  r.v+=clamp(vmax-r.v,-accel*STEP,accel*STEP)
  if(car&&!r.air)r.v=max(0,r.v-Math.max(0,Math.abs(r.dx)-4.5)*.49*STEP)
  const curve=at(track.curve,r.s)
@@ -153,7 +178,7 @@ function step(r,input,emit=noop) {
    const accel=car?r.turn*car.grip*(braking?1.2:1)*min(1,r.v/20)-curve*r.v*r.v*(.412+track.level*.042):r.turn*(braking?37:30)*min(1,r.v/20)-curve*r.v*r.v*(.41+track.level*.064)
    r.dx+=(accel-r.dx*(braking?2.54:1.88))*STEP
  } else {
-   r.dx+=(r.turn*9-.57*r.dx)*STEP
+   r.dx+=(track.hyper?r.turn*9.5-1.42*r.dx:r.turn*9-.57*r.dx)*STEP
    r.vy-=24*STEP
    r.air=max(0,r.air+r.vy*STEP)
  }
@@ -170,8 +195,8 @@ function step(r,input,emit=noop) {
  }else if(abs(r.x)>HALF+.65 && !r.air){fall(r,emit,'edge');return}
  for(const ramp of track.jumps){
    if(before<ramp.pos && r.s>=ramp.pos) {
-     r.air=3.2
-     r.vy=9+.042*r.v
+     r.air=track.hyper?7.8:3.2
+     r.vy=track.hyper?15.6+.067*r.v:9+.042*r.v
      emit('jump')
    }
    if(!r.air && r.s>=ramp.pos && r.s<ramp.end){fall(r,emit,'gap');return}
@@ -182,7 +207,7 @@ function step(r,input,emit=noop) {
  }
  for(const pad of track.pads) {
    if(before<pad.pos && r.s>=pad.pos && abs(pad.x-r.x)<3.65 && !r.air) {
-     r.boost=1.38
+     r.boost=track.hyper?2.36:1.38
      r.pads++
      emit('boost')
    }

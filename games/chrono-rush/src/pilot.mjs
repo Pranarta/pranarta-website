@@ -210,7 +210,7 @@ export function driver(body,hub,seat,index,L,paint){
  const face=vec(...seat)
  const m=shader(L,cutVS,cutFS,{paint})
  const use=(parent,g)=>mesh(parent,g,m,false,false,3)
- const w=[.167,.17,.171,.178,.177][index]
+ const w=[.167,.17,.171,.178,.177,.177,.175][index]
  const suit=use(body,torso()),hands=use(hub,gloves(w))
  suit.position.copy(face).add(vec(0,0,-.076))
  const up=sleeve(true),lo=sleeve(false)

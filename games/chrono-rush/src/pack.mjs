@@ -1,6 +1,7 @@
 import {launch,at,step,back,STEP,REPLAY,replay,medal} from './course.mjs'
 import {brain,drive,performanceData,prepareDriver} from './drivers.mjs'
 import {proofInput} from './ghost.mjs'
+import {speedCars} from './express.mjs'
 import {learn} from './lesson.mjs'
 const {cos,sin,abs,max,min,exp,round,floor,sign,sqrt}=Math
 const clamp=(a,b,c)=>min(c,max(b,a))
@@ -8,6 +9,8 @@ const mix=(a,b,t)=>a+(b-a)*t
 export const cupPoints=[15,11,8,6,4,2]
 export const gridPlace=[[-3.65,0],[3.65,0],[-3.65,10],[3.65,10],[-3.65,20],[3.65,20]]
 export const paceOrder=(a,b)=>a.done&&b.done?a.clock-b.clock:a.done?-1:b.done?1:b.s-a.s||b.v-a.v||a.id-b.id
+// Staggered launch boxes leave room for the faster cars to accelerate.
+export const rollingGrid=Array.from({length:6},(_,i)=>[i%2?4.5:-4.5,i*7.8])
 const pitColors=[1,2,4,3,5,7,6,0]
 export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assist=1,ghost=null,roster=null,lesson=null,proveRun=false}={}){
  const race=mode!=='time'
@@ -22,23 +25,34 @@ export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assi
   const i=models.indexOf(ideal)
   if(i>=0)[models[i],models[to]]=[models[to],models[i]]
  }
+ if(track.hyper&&driver<5){
+  const front=tier===2?[2,driver]:lineUp?[2,3]:[3,2]
+  models.splice(0,models.length,1,4,0,...front)
+ }
+ if(driver>=5){
+  const same=driver,near=driver===5?2:driver-1
+  models.splice(0,models.length,near,same,same,near,same)
+  if(track.hyper){models[0]=same;models[2]=tier===2?same:near;models[3]=same}
+  else if(lineUp)[models[3],models[4]]=[models[4],models[3]]
+ }
  for(let i=0;i<(race?6:1);i++){
   const r=launch(track)
   const model=i?(roster?.[i]??(lesson&&i===1?lesson.car:models[i-1])):driver
   if(race){
-   const [x,s]=gridPlace[i]
+   const [x,s]=(track.hyper?rollingGrid:gridPlace)[i]
    r.x=r.prevX=x;r.s=r.prevS=s
-   r.race=performanceData[model]
+   r.race=(track.hyper?speedCars:performanceData)[model]
   }
   Object.assign(r,{id:i,color:i?paints[i-1]:color,model,rejoin:0,spin:0,lean:0,dive:0,stroke:0,compress:0,
-   log:'',hits:0,tow:0,shift:0,gear:1,rpm:1070,over:0,slowTime:0,decision:'',controller:{},recordable:!i,
+   log:'',peak:0,longest:0,takeoff:0,hits:0,tow:0,shift:0,gear:1,rpm:1070,over:0,slowTime:0,decision:'',controller:{},recordable:!i,
    brain:i?brain(i,tier,seed+track.index*389):null})
   if(!race&&proveRun)r.proof={frames:[],reset:false}
   prepareDriver(r)
   if(lesson&&i===1){r.brain.tape=lesson;r.brain.notes=null}
   list.push(r)
  }
- return {track,mode,assist,seed,tier,lesson,player:list[0],list,order:list.slice().sort(paceOrder),rank:race?5:1,race,seconds:0,clock:0,previousRank:5,
+ const rank=race?(track.hyper?6:5):1
+ return {track,mode,assist,seed,tier,lesson,player:list[0],list,order:list.slice().sort(paceOrder),rank,race,seconds:0,clock:0,previousRank:rank,
    ghost:!race&&ghost?{record:ghost,data:{s:0,x:0,air:0,dx:0,v:0,spin:0,lean:0}}:null}
 }
 function draft(r,all){
@@ -62,6 +76,11 @@ function handle(r,axes,level){
  input.targetSpeed=axes.coast?0:undefined
  const c=r.race
  let aim=steer
+ if(r.track.hyper&&r.air){
+  const rail=r.x+r.dx*.57
+  const guard=max(0,abs(rail)-6.65)*sign(rail)
+  aim=steer*.82-r.dx*(level===0?.054:level===1?.147:.24)-guard*(level?.38:.12)
+ }
  if(level&&!r.air){
   const k=at(r.track.curve,r.s+3.9)
   const g=k*r.v*r.v*(.412+.042*r.track.level)
@@ -127,7 +146,11 @@ function suspension(r,before){
  r.compress+=(-215*r.stroke-17.8*r.compress)*STEP
  r.stroke=clamp(r.stroke+r.compress*STEP,-.081,.048)
  r.shift=max(0,r.shift-STEP)
- const ratios=[682,295,205,158,130,109,91]
+ if(r.model===6){
+  r.rpm=min(8300,837+r.v*57);r.gear=1
+  return
+ }
+ const ratios=r.track.hyper?[572,248,161,110,81,62,52]:[682,295,205,158,130,109,91]
  const rpm=(r.v+1.42)*ratios[r.gear-1]
  if(!r.shift){
   let g=r.gear
@@ -157,13 +180,18 @@ export function advance(pack,axes={},event=noop){
   const input=r.brain?drive(r,list,r.controller):r.race?handle(r,axes,pack.assist):pack.player.proof?proofInput(r,axes):axes
   const prev=r.v,off=r.respawn
   step(r,input,key=>{
-   if(key==='land')r.compress=-1.98
+   if(key==='jump')r.takeoff=r.s
+   if(key==='land'){
+    r.compress=-1.98
+    if(r.takeoff)r.longest=max(r.longest,r.s-r.takeoff)
+   }
    if(key==='contact')r.compress=-.36
    if(!r.id)event(key,r)
   })
+  if(r.v>r.peak)r.peak=r.v
   if(off&&!r.respawn)r.rejoin=1.26
   suspension(r,prev)
-  if(!r.id)learn(r)
+  if(!r.id&&!r.track.hyper)learn(r)
  }
  if(pack.race){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)touch(list[i],list[j],event)

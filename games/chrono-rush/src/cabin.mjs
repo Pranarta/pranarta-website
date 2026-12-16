@@ -134,7 +134,7 @@ class Mould{
 function hubTrim(model){
  const b=new Mould()
  // Axial radii measured from the five original steering meshes.
- const radius=[170,175,178,185,180][model]
+ const radius=[170,175,178,185,180,180,178][model]
  const strap=(x0,x1,m)=>b.ring(20,5,m,(i,j)=>{
    const a=i*PI/10,t=(x0+(x1-x0)*j*.25)/radius
    const r=17.33+.36*sin(j*PI*.25)
@@ -178,12 +178,13 @@ function hubTrim(model){
  return b.finishMesh()
 }
 // Coordinates match the vent surrounds and screen bezels of each body.
-const vents=[[560,656.4,532.4],[560,761.4,250.4],[600,801.4,332.2],[610,861.2,279.9],[620,851.1,411.8]]
-const display=[[100,683.4,525],[145,785.2,244.3],[145,825.2,324.3],[145,885.2,274.3],[145,875.2,404.3]]
+const vents=[[560,656.4,532.4],[560,761.4,250.4],[600,801.4,332.2],[610,861.2,279.9],[620,851.1,411.8],[610,856.2,401.7],[618,873.4,540.5]]
+const display=[[100,683.4,525],[145,785.2,244.3],[145,825.2,324.3],[145,885.2,274.3],[145,875.2,404.3],[145,880.2,394.3],[180,876.1,520.2]]
 function dashTrim(model){
  const b=new Mould(),[x,y,z]=vents[model]
  const round=model===1||model===3
  for(const s of [-1,1]){
+   if(model===6)continue
    const X=s*x,rows=round?3:2
    if(round)b.disc(X,y,z-.2,36.8,4,5)
    else b.pad(X,y,z-.1,112.6,42.4,5,4,5)
@@ -195,7 +196,7 @@ function dashTrim(model){
    b.pad(X,y,z-4.1,17,2,1.8,.88,6)
  }
  const [w,bottom,depth]=display[model]
- const h=model?158.5:148.5,dz=.141
+ const h=model===6?218:model?158.5:148.5,dz=.141
  for(const s of [-1,1]){
    b.pad(s*(w+1.6),bottom+h*.5,depth+dz*h*.5-1,2.8,h+3,4,1.2,1,0,dz)
    const low=s<0

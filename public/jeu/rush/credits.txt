@@ -20,7 +20,12 @@ https://creativecommons.org/licenses/by/4.0/
      https://models.vinish.dev/realistic-cars/muscle-coupe.glb
 05   "Sport Sedan" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
      https://models.vinish.dev/realistic-cars/sport-sedan.glb
+06   "Hot Hatchback" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+     https://models.vinish.dev/realistic-cars/hot-hatchback.glb
+07   "Electric Fastback" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+     https://models.vinish.dev/realistic-cars/electric-fastback.glb
 
+The Helios X prototype adapts the Mid-Engine Supercar body with new aero elements, wheel finish and graphics.
 Modifications include optimised meshes and texture atlases, normal and
 occlusion data, track-specific shaders, trim, paint, vehicle animation,
 interactive instruments, lighting and lower-detail versions for racing.

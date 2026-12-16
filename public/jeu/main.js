@@ -530,7 +530,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:216})
+ const params=new URLSearchParams({slot,lang,v:218})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -591,7 +591,7 @@ async function gamePage(id,param,token){
      open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry,direct}
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(id==='chrono'?217:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='chrono'?218:id==='handpan'?207:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)

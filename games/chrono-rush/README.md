@@ -4,11 +4,19 @@ Jeu de course 3D de Pranarta, jouable en français et en anglais. Le site ouvre 
 
 ## Jouer
 
-Les douze parcours sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Le bouton **Écouter** donne deux coups d’accélérateur pour comparer les moteurs. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
+Les seize parcours sont répartis entre les Alpes, le canyon, la baie et la caldeira. Dans le garage, fais glisser la voiture pour tourner autour. Choisis sa couleur et ses bandes. Le bouton **Écouter** donne deux coups d’accélérateur pour comparer les moteurs. Chaque modèle a son propre moteur, son accélération, sa masse et son adhérence.
 
 - **Course** réunit six voitures. Les adversaires choisissent leur ligne en fonction du trafic. Club facilite la prise en main. Sport et Pro exploitent les ouvertures et peuvent défendre l’intérieur avant un virage.
 - **Coupe** additionne les points de trois manches d’une même région. Une victoire vaut 15 points, puis viennent 11, 8, 6, 4 et 2 points. Les égalités sont départagées par le nombre de victoires puis par le temps total.
 - **Chrono** conserve les performances communes, les médailles, les records et les fantômes de la version précédente. C’est le mode utilisé pour le classement du club. Les défis du portail conservent leurs trois tracés d’origine et leur variante miroir.
+
+- **Hyper** offre quatre parcours de 4,16 à 5,98 km et quatorze tremplins. Vise le turbo avant le saut et corrige doucement la direction en vol. La page des résultats indique la vitesse de pointe et le plus long saut.
+
+### Débloquer les voitures
+
+Le garage permet de choisir parmi cinq voitures dès le départ. Sur chaque piste, terminer vaut une étoile, atteindre le podium en vaut deux et gagner en vaut trois. Les médailles des douze pistes Chrono comptent aussi, avec une, deux ou trois étoiles pour le bronze, l’argent et l’or. Seul le meilleur résultat par piste compte, tous modes et niveaux confondus. Les résultats des parties précédentes sont pris en compte.
+
+À une étoile, la **Brisa RS** rejoint le garage. À six étoiles, la **Volta 9** électrique se débloque. À quatorze étoiles, le prototype **Helios X** atteint 536 km/h en Hyper sur un turbo. L’aspiration peut porter cette vitesse au-delà de 550 km/h. Les caractéristiques sont fixes. Les pilotes de Chrono ont tous les mêmes performances.
 
 ### Le fantôme du club
 
@@ -32,13 +40,13 @@ L’accélération est automatique par défaut. Passe sur les chevrons jaunes po
 | Mode photo | F |
 | Retour | Échap |
 
-Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en course et en coupe. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. En vue cockpit, les rétroviseurs montrent la course derrière la voiture et les voyants suivent le régime du moteur. Sur les parcours de nuit, les essuie-glaces chassent les gouttes. Active **Mouvements réduits** pour couper ce balayage et atténuer les variations de caméra. Le mode **Fluide** allège les reflets et coupe les rétroviseurs dynamiques et les essuie-glaces.
+Sur écran tactile, le pouce gauche dirige et le droit contrôle les pédales. L’option d’accélération manuelle est disponible en Course, en Coupe et en Hyper. Une manette standard peut aussi commander la voiture. Le mode photo accepte le glissement, le pincement et la molette. En vue cockpit, les rétroviseurs montrent la course derrière la voiture et les voyants suivent le régime du moteur. Sur les parcours de nuit, les essuie-glaces chassent les gouttes. Active **Mouvements réduits** pour couper ce balayage et atténuer les variations de caméra. Le mode **Fluide** allège les reflets et coupe les rétroviseurs dynamiques et les essuie-glaces.
 
 Après l’arrivée, ouvre le ralenti, puis **Analyse**. Utilise le bouton portant le nom du pilote en bas à droite pour changer de voiture. Le trait suit les positions enregistrées pendant les 2,4 secondes suivantes. Il passe du bleu au jaune en plein turbo et au rouge pendant un freinage. **Temps fort suivant** saute aux gains de place, aux attaques, aux défenses, aux sauts et aux turbos du pilote suivi. Pour l’IA, le cartouche affiche les intentions du pilote enregistrées en course. Une tentative de dépassement peut échouer.
 
 ## Sauvegardes
 
-Le jeu enregistre les manches, réglages et records sur l’appareil, dans le navigateur actuel. En course et en coupe, une sauvegarde intermédiaire est faite aux portes, périodiquement et à la pause. La reprise conserve les décisions des adversaires. Le contre-la-montre conserve le record à l’arrivée. Le ralenti, limité aux 200 dernières secondes, est disponible pendant la session. En cas de reprise, il repart de cette reprise.
+Le jeu enregistre les manches, réglages et records sur l’appareil, dans le navigateur actuel. En Course, en Coupe et en Hyper, une sauvegarde intermédiaire est faite aux portes, périodiquement et à la pause. La reprise conserve les décisions des adversaires. Le contre-la-montre conserve le record à l’arrivée. Le ralenti, limité aux 200 dernières secondes, est disponible pendant la session. En cas de reprise, il repart de cette reprise.
 
 Les parties sur le site et dans le fichier autonome sont indépendantes. Le stockage des fichiers locaux dépend du navigateur et du chemin du fichier. Garder le même navigateur et le même emplacement. Si le stockage est bloqué ou saturé, le jeu le signale. La navigation privée peut effacer les parties en fermant la fenêtre.
 
@@ -69,7 +77,7 @@ Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être s
 
 ## Crédits
 
-Les noms et les performances des voitures sont fictifs. Les cinq modèles et leurs textures d’origine proviennent de [vinish.dev](https://vinish.dev/free-3d-models/realistic-cars) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le jeu adapte les maillages, les matériaux et les habitacles. Les environnements lumineux et les textures de sol proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les attributions complètes et les licences de Three.js, meshoptimizer et Outfit sont dans [credits.txt](../../public/jeu/rush/credits.txt). Conserver ce fichier avec les ressources.
+Les noms et les performances des voitures sont fictifs. Les sept modèles et leurs textures d’origine proviennent de [vinish.dev](https://vinish.dev/free-3d-models/realistic-cars) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le jeu adapte les maillages, les matériaux et les habitacles. Helios X dérive du modèle à moteur central avec un nouvel ensemble aérodynamique. Les environnements lumineux et les textures de sol proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les attributions complètes et les licences de Three.js, meshoptimizer et Outfit sont dans [credits.txt](../../public/jeu/rush/credits.txt). Conserver ce fichier avec les ressources.
 
 ## Echo
 
@@ -77,4 +85,4 @@ Termine une course et ouvre **Mon double** sur le podium. Tu peux examiner ta vi
 
 En Course, ouvre le niveau des adversaires puis **Pilote Echo** pour importer une conduite ou la désactiver. Sur une grille neuve, Echo remplace Mika. Ses commandes sont recalculées en fonction du trafic et des contacts. Les mesures d’une partie interrompue sont conservées dans sa sauvegarde. Les défis et les coupes gardent leurs propres règles.
 
-Les adversaires utilisent des trajectoires de référence calculées avec la physique du jeu pour chaque paire voiture-circuit. Chaque pilote peut les abandonner à l'approche du trafic. Le test `tests/lessons.mjs` compare l’écart latéral moyen à voiture et grille identiques. Les tests de rythme acceptent `PILOT=arcade`, `PILOT=key` et `PILOT=passive`.
+Sur les douze pistes classiques, les adversaires peuvent suivre des trajectoires de référence calculées avec les cinq voitures de départ. Sur les quatre pistes Hyper, le contrôleur anticipe les trajectoires dans le trafic et réserve la place nécessaire aux réceptions. Chaque pilote peut les abandonner à l'approche du trafic. Le test `tests/lessons.mjs` compare l’écart latéral moyen à voiture et grille identiques. Les tests de rythme acceptent `PILOT=arcade`, `PILOT=key` et `PILOT=passive`.

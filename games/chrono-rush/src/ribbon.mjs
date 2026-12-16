@@ -17,7 +17,7 @@ const surfaceFS=common+`
  varying vec2 tc;
  varying vec4 props;
  uniform sampler2D gravel;
- uniform float lengthM;
+ uniform float lengthM,gridLayout;
  uniform vec4 carsOnRoad[6],axles[6];
  uniform mat4 mirrorVP;
  uniform sampler2D mirrorMap;
@@ -62,13 +62,15 @@ const surfaceFS=common+`
   float marks=band(.052,ax-3.65,aa)*band(1.5,mod(s+3.,12.)-6.,aaS);
   white+=marks*.41*(1.-smoothstep(.2,1.7,abs(props.y)));
   vec3 ink=vec3(.77,.77,.715);
-  if(s<23.0&&s>-13.){
-   vec2 grid=vec2(abs(x)-3.65,mod(s+5.,10.)-5.);
+  float startLine=22.+20.*gridLayout;
+  if(s<startLine+1.&&s>-3.){
+   float pitch=mix(10.,15.6,gridLayout);
+   vec2 grid=vec2(abs(x)-mix(3.65,4.5,gridLayout),mod(s+pitch*.5-step(0.,x)*7.8*gridLayout,pitch)-pitch*.5);
    float lines=max(band(.061,abs(grid.x)-1.51,aa)*band(1.25,grid.y-1.23,aaS),
      band(.097,grid.y-2.45,aaS)*band(1.57,grid.x,aa));
    white=max(white,lines);
   }
-  float ds=min(abs(s-22.),abs(s-lengthM));
+  float ds=min(abs(s-startLine),abs(s-lengthM));
   if(ds<2.1&&ax<10.51){
    float mask=band(1.09,ds,aaS);
    float square=step(0.,sin(x*4.32)*sin(s*4.32));
@@ -203,7 +205,7 @@ function pair(b,k){
  b.idx.push(k-2,k-1,k,k,k-1,k+1)
 }
 export function addPavement(scene,L,t,maps,mirror){
- const mat=shader(L,surfaceVS,surfaceFS,{gravel:U(maps.asphalt),lengthM:U(t.total),...mirror},{side:T.DoubleSide})
+ const mat=shader(L,surfaceVS,surfaceFS,{gravel:U(maps.asphalt),lengthM:U(t.total),gridLayout:U(t.hyper?1:0),...mirror},{side:T.DoubleSide})
  const main=new Batch(),curb=new Batch()
  for(const [a,b] of segments(t)){
   for(let s=a;s<=b;s++){

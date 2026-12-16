@@ -10,6 +10,7 @@ export const roadLength=t=>t.total+111
 // and their shadows. Gameplay stays in Frenet coordinates, in metres.
 export function elevation(t,s){
  const w=t.world
+ if(t.hyper)return 6+8*sin(s*.0038)+2.4*sin(s*.009)+3*cos(s*.0013)
  const r=s+95*t.level,p=sin(r*.013),q=sin(r*.024)
  if(w===2){
   // On Orbital the exit of the hairpin crosses the approach to the grid.
@@ -22,14 +23,15 @@ export function elevation(t,s){
  return 4.8*sin(r*.011)+1.4*sin(r*.021-1)+2.42*cos(r*.006)
 }
 export function bank(t,s){
- return -4.8*(at(t.curve,s-6)*.25+at(t.curve,s)*.5+at(t.curve,s+6)*.25)
+ return (t.hyper?-31:-4.8)*(at(t.curve,s-6)*.25+at(t.curve,s)*.5+at(t.curve,s+6)*.25)
 }
 export function ramp(t,s){
  for(const {pos} of t.jumps){
-  if(s<pos-31)return 0
+  const span=t.hyper?58:31
+  if(s<pos-span)return 0
   if(s<=pos){
-   const f=(s-pos+31)/31
-   return 3.2*f*f*(1.28-.28*f)
+   const f=(s-pos+span)/span
+   return (t.hyper?7.8:3.2)*f*f*(1.28-.28*f)
   }
  }
  return 0

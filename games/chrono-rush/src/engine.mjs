@@ -39,7 +39,7 @@ function pose(r){
  return r
 }
 function garageSpot(t){
- const s=[34,34,41,43,38,34,48,42,40,67,45,43][t.index]
+ const s=[34,34,41,43,38,34,48,42,40,67,45,43,50,53,49,42][t.index]
  return {s,x:1.75,air:0,v:0,dx:0}
 }
 export class Stage{
@@ -108,6 +108,7 @@ export class Stage{
   }))
  }
  model(i,low=false){
+  if(i===7)i=0
   return this.assets.get('car'+i+(low?'L':'F'),()=>vehicleData(i,low))
  }
  detach(){
@@ -134,11 +135,11 @@ export class Stage{
   }else this.world.fx.clear()
   const {scene}=this.world
   for(const [j,r] of entries.entries()){
-   const c=carObject(next[1+j],this.L,this.maps,paints[r.color][0])
+   const c=carObject(next[1+j],this.L,this.maps,paints[r.color][0],false,r.model)
    scene.add(c.container);this.cars.push(c)
   }
   if(grid&&pack.ghost){
-   this.ghost=carObject(next.at(-1),this.L,this.maps,paints[0][0],true)
+   this.ghost=carObject(next.at(-1),this.L,this.maps,paints[0][0],true,vehicles[pack.ghost.record.model]?pack.ghost.record.model:pack.player.model)
    scene.add(this.ghost.container)
   }
   this.L.haveEnv.value=0
@@ -163,7 +164,7 @@ export class Stage{
    try{
     const data=await this.model(r.model,false)
     if(!this.live||this.token!==token||this.close[i])continue
-    const c=carObject(data,this.L,this.maps,paints[r.color][0])
+    const c=carObject(data,this.L,this.maps,paints[r.color][0],false,r.model)
     c.container.visible=false
     this.world.scene.add(c.container)
     this.close[i]=c

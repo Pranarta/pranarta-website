@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 const runs=[],n=Number(process.argv[2]||1),s=performance.now()
 const driverType=process.env.PILOT||'pro',level=+(process.env.LEVEL||1)
+const models=(process.env.MODELS||"0,1,2,3,4").split(",").map(Number)
 const stats={defend:0,pass:0,boost:0,tow:0,brake:0,line:0}
 for(let trial=0;trial<n;trial++)for(let tier=0;tier<3;tier++){
  let losses=0
- for(let i=0;i<12;i++){
+ for(let i=+(process.env.FIRST||0);i<+(process.env.END||12);i++){
    const t=route(i)
-   const pack=makePack(t,{tier,driver:trial%5,seed:1234+trial*178,assist:level})
+   const pack=makePack(t,{tier,driver:models[trial%models.length],seed:1234+trial*178,assist:level})
    if(driverType==='pro')pack.player.brain=brain(0,2,473+trial*218)
    const lead=pack.player
    let overtake=0,problems=0,bad=0,was=5

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {equipment} from './aero.mjs'
 import {driver} from './pilot.mjs'
 import {instruments} from './cabin.mjs'
 import {parkedBlade,paneUniforms,onGlass,wipers} from './weather.mjs'
@@ -10,7 +11,10 @@ export const vehicles=[
  {name:'Aster 6',shape:['Coupé sport','Sport coupe'],color:0xffffff,seat:[.34,1.04,-.14],length:4.36,axle:2.46,tyre:.344,pitch:.93,cyl:6},
  {name:'Vesper GT',shape:['Grand tourisme','Grand tourer'],color:0xffffff,seat:[.35,1.057,-.38],length:4.86,axle:2.80,tyre:.356,pitch:1.11,cyl:12},
  {name:'Tornado V8',shape:['Muscle car','Muscle coupe'],color:0xffffff,seat:[.33,1.118,-.18],length:4.88,axle:2.78,tyre:.346,pitch:.79,cyl:8},
- {name:'Orion S',shape:['Berline sport','Sport sedan'],color:0xffffff,seat:[.354,1.18,.023],length:4.82,axle:2.75,tyre:.342,pitch:.89,cyl:6}
+ {name:'Orion S',shape:['Berline sport','Sport sedan'],color:0xffffff,seat:[.354,1.18,.023],length:4.82,axle:2.75,tyre:.342,pitch:.89,cyl:6},
+ {name:'Brisa RS',shape:['Rallye','Hot hatch'],color:0xffffff,seat:[.361,1.187,.012],length:4.22,axle:2.6,tyre:.325,pitch:1.04,cyl:4},
+ {name:'Volta 9',shape:['Électrique','Electric'],color:0xffffff,seat:[.37,1.166,.114],length:4.6,axle:2.92,tyre:.345,pitch:1.24,cyl:8,ev:true},
+ {name:'Helios X',shape:['Prototype','Prototype'],color:0xffffff,seat:[.345,.954,-.011],length:4.62,axle:2.64,tyre:.34,pitch:1.17,cyl:12}
 ]
 export const paints=[
  ['#e94917','Cuivre solaire','Solar copper'],['#1268d2','Bleu royal','Royal blue'],['#e3e7e3','Blanc nacré','Pearl white'],
@@ -40,7 +44,7 @@ const carFS=common+`
  uniform float reduced,rearReady;
  uniform samplerCube localEnv;
  uniform vec3 paint;
- uniform float stopLight,ghost,driver,modelIndex,low,livery;
+ uniform float stopLight,ghost,driver,modelIndex,low,livery,kit;
  uniform vec4 swatches[43];
  uniform float metallic[43];
  vec3 atlas(float cell){
@@ -108,6 +112,16 @@ const carFS=common+`
    float shadowing=shadow(vP,N);
    if(i==0){
     albedo=paint;coat=1.;
+    if(kit>6.5){
+     float edge=abs(vLocal.x)-.29-.108*abs(vLocal.z-.14);
+     float cut=smoothstep(.03,.05,edge)*(1.-smoothstep(.173,.183,edge));
+     float upper=smoothstep(.57,.84,vLocal.y);
+     float side=1.-smoothstep(.11,.119,abs(vLocal.y-.405+.218*(vLocal.z-.18)));
+     float doors=1.-smoothstep(.84,1.,abs(vLocal.z));
+     float trimLine=1.-smoothstep(.01,.014,abs(edge-.211));
+     albedo=mix(albedo,vec3(.008,.015,.022),max(cut*upper,side*doors));
+     albedo=mix(albedo,vec3(.814,.75,.559),trimLine*upper*.9);
+    }
     if(livery>0.){
      float band=abs(vLocal.x+.28);
      float mask=1.-smoothstep(.059,.064,band);
@@ -146,6 +160,13 @@ const carFS=common+`
      if(i==21)coat=.3;
      if(i>=22&&i<=24)albedo=max(vec3(.009,.010,.011),albedo*1.2);
    }else if(i==38)albedo=pow(atlas(15.),vec3(2.));
+   if(kit>6.5){
+     if(i>=10&&i<=12){albedo=vec3(.64,.365,.127);metal=.92;rough=.23;}
+     if(i==42){
+       float weave=mod(floor(330.*vLocal.x+vLocal.y*200.)+floor(270.*vLocal.z+vLocal.y*180.),2.);
+       albedo=vec3(.013,.018,.023)*(.91+.24*weave);rough=.214;metal=.59;coat=.58;
+     }
+   }
    vec3 H=normalize(V+sun);
    float nv=max(.02,dot(V,N)),nl=SAT(dot(N,sun)),nh=SAT(dot(N,H)),vh=SAT(dot(V,H));
    vec3 R=reflect(-V,N);
@@ -293,7 +314,21 @@ export async function vehicleData(id,lite=false){
   geo.computeBoundingSphere()
   return {geo,g}
  })
- return {meta,models,lite,dispose(){for(const m of models)m.geo.dispose()}}
+ return {meta,models,lite,dispose(){for(const m of models){m.variant?.dispose();m.geo.dispose()}}}
+}
+// The racing prototype replaces the stock wing. Remove the original wing
+// faces from the shared model in one derived geometry, including the shadow pass.
+function racingBody(part){
+ if(part.variant)return part.variant
+ const g=part.geo.clone(),ix=g.index.array,xyz=g.getAttribute('position'),finish=g.getAttribute('finish'),indices=[]
+ for(let i=0;i<ix.length;i+=3){
+  const n=ix[i],code=finish.getZ(n)
+  if((code===6||code===21)&&xyz.getZ(n)<-1.785&&Math.max(xyz.getY(n),xyz.getY(ix[i+1]),xyz.getY(ix[i+2]))>.877)continue
+  indices.push(n,ix[i+1],ix[i+2])
+ }
+ g.setIndex(indices)
+ part.variant=g
+ return g
 }
 const underVS=`varying vec2 v;
 void main(){
@@ -305,8 +340,8 @@ void main(){
  float a=exp(-dot(d,d)*65.)*.85;
  gl_FragColor=vec4(.001,.002,.004,a*exp(-height*.64));
 }`
-const rearPoints=[[.59,.712,-2.16],[.725,.758,-2.145],[.686,.782,-2.306],[.71,.872,-2.382],[.72,.88,-2.32]]
-const headPoints=[[.67,.556,1.792],[.616,.662,1.819],[.609,.647,2.155],[.594,.72,2.398],[.62,.655,2.156]]
+const rearPoints=[[.59,.712,-2.16],[.725,.758,-2.145],[.686,.782,-2.306],[.71,.872,-2.382],[.72,.88,-2.32],[.644,.858,-1.986],[.724,.865,-2.253]]
+const headPoints=[[.67,.556,1.792],[.616,.662,1.819],[.609,.647,2.155],[.594,.72,2.398],[.62,.655,2.156],[.668,.657,1.886],[.659,.668,1.983]]
 const lampVS=`
  varying vec2 tc;varying float see;
  uniform float strength,front;
@@ -331,13 +366,13 @@ const lampFS=`varying vec2 tc;varying float see;
   if(front>.5)color=vec3(.69,.85,1.)*night*(.66*a+.46*s);
   gl_FragColor=vec4(see*color,1.);
  }`
-export function carObject(data,L,maps,paintColor,ghost=false){
+export function carObject(data,L,maps,paintColor,ghost=false,edition=data.meta.model){
  const {meta,models,lite}=data
  const swatches=[],metallic=[]
  for(const [hex,r,m] of materialTable){
   const c=new T.Color(hex);swatches.push(new T.Vector4(c.r,c.g,c.b,r));metallic.push(m)
  }
- const uniforms={...paneUniforms(meta.model),details:U(maps.interior),paint:U(new T.Color(paintColor)),stopLight:U(0),driver:U(0),modelIndex:U(meta.model),
+ const uniforms={...paneUniforms(meta.model),details:U(maps.interior),paint:U(new T.Color(paintColor)),stopLight:U(0),driver:U(0),modelIndex:U(meta.model),kit:U(edition),
    low:U(Number(lite)),ghost:U(Number(ghost)),swatches:U(swatches),metallic:U(metallic),livery:U(0)}
  const shell=shader(L,carVS,carFS,uniforms,{side:T.DoubleSide,transparent:ghost,depthWrite:!ghost,forceSinglePass:true})
  const glass=shader(L,carVS,carFS,uniforms,{side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true})
@@ -358,7 +393,8 @@ export function carObject(data,L,maps,paintColor,ghost=false){
    }
    for(const id of n.p){
      const {geo,g}=models[id]
-     const part=mesh(dest,geo,g?glass:shell,!ghost&&!g,false)
+     const shape=edition===7&&!g&&n.n==='Body'?racingBody(models[id]):geo
+     const part=mesh(dest,shape,g?glass:shell,!ghost&&!g,false)
      if(!ghost)part.layers.enable(3)
      part.renderOrder=g+1
    }
@@ -389,7 +425,7 @@ export function carObject(data,L,maps,paintColor,ghost=false){
   }
  }
  const container=new T.Group();container.add(root,footprint)
- const spec=vehicles[meta.model]
+ const spec=vehicles[edition],kit=equipment(body,edition,shell,ghost)
  const front=wheelMounts[0].position,back=wheelMounts[2].position
  const axles=new T.Vector4(Math.abs(front.x),front.z,Math.abs(back.x),back.z)
  const swq=steering?.quaternion.clone()
@@ -411,7 +447,7 @@ export function carObject(data,L,maps,paintColor,ghost=false){
    footprint.visible=!ghost&&air<3
   },
   dispose(){
-    container.removeFromParent();rider?.dispose();controls?.dispose();sweep?.dispose()
+    container.removeFromParent();kit?.dispose();rider?.dispose();controls?.dispose();sweep?.dispose()
     shell.dispose();glass.dispose();footprint.geometry.dispose();shade.dispose()
     strips.forEach(m=>m.geometry.dispose());strips[0]?.material.dispose();strips[2]?.material.dispose()
   }}
