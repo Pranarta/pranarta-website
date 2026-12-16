@@ -1,5 +1,6 @@
 import {mount as classic} from './legacy.js'
 import {simulation,layouts,STEP} from './course.mjs'
+import {lesson,recorded,readout} from './lesson.mjs'
 import {advance,recover,classify} from './pack.mjs'
 import {Replay,History} from './history.mjs'
 import {HUD,padTemplate} from './hud.mjs'
@@ -8,13 +9,13 @@ import {Input} from './input.mjs'
 import {cameraNames,photoDistance} from './camera.mjs'
 import {SoundStage} from './audio.mjs'
 import {stickStyles} from './stick.js'
-import {logo,lobby,paused,finished,customize,options,trackSelect,standingsPane,credits,controls,photoTools,replayTools,analysisHUD,clock,place,icon} from './menu.mjs'
+import {logo,school,lobby,paused,finished,customize,options,trackSelect,standingsPane,credits,controls,photoTools,replayTools,analysisHUD,clock,place,icon} from './menu.mjs'
 import {asset,clamp} from './lights.mjs'
 import css from './ui.css'
 export {simulation}
 const {sin,cos,min,max,round,floor,ceil,abs}=Math
 const choices={
- help:controls,custom:customize,routes:trackSelect,standings:standingsPane,level:g=>options(g,true),options,credits
+ school,help:controls,custom:customize,routes:trackSelect,standings:standingsPane,level:g=>options(g,true),options,credits
 }
 const panels={lobby,finish:finished,pause:paused,photo:photoTools,replay:replayTools}
 const racing=s=>s==='count'||s==='drive'
@@ -193,6 +194,36 @@ class Controller{
   rig.reach=clamp(rig.reach-n*Math.max(.77,rig.reach*.118),3.51,30.5)
   this.dirty=true
  }
+ exportLine(){
+  const s=this.state==='finish'?this.report?.lesson:this.incoming||this.h.tape
+  if(!s)return
+  const blob=new Blob([JSON.stringify(readout(s))],{type:'application/json'})
+  const url=URL.createObjectURL(blob),a=document.createElement('a')
+  a.href=url
+  a.download='Chrono-Rush-Echo-'+String(s.course+1).padStart(2,'0')+'-'+s.ms+'.json'
+  this.el.appendChild(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ importLine(){
+  const input=document.createElement('input')
+  input.type='file';input.accept='.json,application/json'
+  const h=this.h,index=h.current
+  input.onchange=async()=>{
+   try{
+    const f=input.files[0]
+    if(!f)return
+    if(f.size>100000)throw Error('size')
+    const data=JSON.parse(await f.text())
+    if(this.dead||this.panel!=='school'||index!==h.current)return
+    if(data?.game!=='Chrono Rush'||!Number.isInteger(data.course)||!layouts[data.course])throw Error('format')
+    if(data.course!==index){this.notify(this.T('Ouvre le circuit ','Open track ')+layouts[data.course].name[this.en],4);return}
+    const s=lesson(data,h.t)
+    if(!s)throw Error('line')
+    this.incoming=s;this.render()
+   }catch{this.notify(this.T('Fichier Echo invalide','Invalid Echo file'))}
+  }
+  input.click()
+ }
  savePhoto(){
   if(this.shooting)return
   this.shooting=true
@@ -310,10 +341,27 @@ class Controller{
   const [cmd,arg]=token.split('/'),v=Number(arg),h=this.h,o=h.opts,pack=this.pack
   const atMenu=this.state==='lobby',race=racing(this.state)
   if(choices[cmd]){
+   if(cmd==='school')this.incoming=null
    this.panel=cmd;if(cmd==='routes')this.area=h.t.world
    this.render();return
   }
   switch(cmd){
+   case 'exportLine':this.exportLine();return
+   case 'importLine':this.importLine();return
+   case 'echo':o.echo=!!v;break
+   case 'teach':{
+    const s=this.state==='finish'?this.report?.lesson:this.incoming
+    const safe=!h.duel&&lesson(s,h.t)
+    if(!safe)return
+    h.lessons[h.current]=safe;o.echo=true;this.incoming=null;h.write()
+    this.notify(h.failed?this.T('En mémoire pour cette session','Saved for this session'):this.T('Echo a appris ta conduite','Echo learned your line'))
+    this.render();return
+   }
+   case 'vsEcho':
+    if(!h.tape||h.duel)return
+    h.setMode('race');o.echo=true;h.write();this.panel=''
+    if(h.checkpoint){this.prepare('lobby');this.notify(this.T('Nouveau départ pour défier Echo','Start a new race to challenge Echo'));return}
+    this.audio.arm();this.prepare('count');return
    case 'rev':this.audition();return
    case 'back':this.endPreview();this.back();return
    case 'resume':this.resume();return
@@ -402,6 +450,7 @@ class Controller{
   this.lastFrame=p.list.map(o=>({...o,over:0}))
   const results=classify(p)
   this.report=this.h.finish(p,results)
+  if(!this.h.duel)this.report.lesson=recorded(p)
   this.league=!!this.report.over
   this.finishTime=0;this.stage.world.fx.clear();this.stage.snap();this.render()
  }

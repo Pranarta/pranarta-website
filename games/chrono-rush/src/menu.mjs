@@ -1,4 +1,5 @@
 import {route,layouts,medal} from './course.mjs'
+import {sample} from './lesson.mjs'
 import {asset} from './lights.mjs'
 import {cameraNames} from './camera.mjs'
 import {vehicles,paints} from './motors.mjs'
@@ -103,7 +104,7 @@ export function lobby(g){
  let modeTabs=`<div class="vx-modes">${Object.entries(modes).map(([m,name])=>tab('mode/'+m,icon(m)+name[en],o.mode===m)).join('')}</div>`
  let summary=''
  if(tt)summary=`<div class="vx-medals">${t.spec.medals.map((v,i)=>`<span><b data-medal="${i}"></b>${v} s</span>`).join('')}</div>`
- else summary=`<div class="vx-rivals">${icon(cup?'cup':'race')}${T('5 adversaires','5 rivals')} <i></i>${btn('level',classes[o.tier][en]+icon('right'),'vx-level',`aria-label="${T('Niveau des pilotes','Rival level')} · ${classes[o.tier][en]}"`)}</div>`
+ else summary=`<div class="vx-rivals">${icon(cup?'cup':'race')}${h.learner?T('4 pilotes + Echo','4 rivals + Echo'):T('5 adversaires','5 rivals')} <i></i>${btn('level',classes[o.tier][en]+icon('right'),'vx-level',`aria-label="${T('Niveau des pilotes','Rival level')} · ${classes[o.tier][en]}"`)}</div>`
  const title=t.spec.name[en]
  const startText=h.duel?T('Lancer le défi','Race challenge'):cup?h.round?T('Manche ','Round ')+(h.round+1):T('Lancer la coupe','Start cup'):T('Départ','Start')
  const pending=h.checkpoint
@@ -181,8 +182,9 @@ export function options(g,levelOnly=false){
  const tier=selector(T('Niveau des adversaires','Rival level'),'tier',classes.map(a=>a[en]),o.tier)
  const yn=(name,id,v)=>selector(name,id,[T('Non','Off'),T('Oui','On')],+v)
  const tutorial=`<p>${T('Club laisse plus de marge dans les virages. En Sport, les pilotes défendent leur place et cherchent les turbos. En Pro, ils freinent plus tard et anticipent les ouvertures.','Club gives you more room through corners. Sport drivers hold their line and chase boosts. Pro drivers brake later and anticipate gaps.')}</p>`
- if(levelOnly)return frame(T('Adversaires','Rivals'),tier+tutorial,primary('back','OK','check'),'vx-side','back',en)
- const driving=`${h.single||g.state!=='lobby'?'':tier}
+ const lessonLink=o.mode==='race'&&g.state==='lobby'?outline('school',T('Pilote Echo','Echo driver')+(h.learner?' · '+clock(h.tape.ms/1000):''),'analyse'):''
+ if(levelOnly)return frame(T('Adversaires','Rivals'),tier+tutorial+lessonLink,primary('back','OK','check'),'vx-side','back',en)
+ const driving=`${h.single||g.state!=='lobby'?'':tier+lessonLink}
  ${h.single?'':selector(T('Aide à la direction','Steering assist'),'assist',[T('Libre','Off'),T('Légère','Light'),T('Forte','Strong')],o.assist)}
  ${!h.single?yn(T('Accélération automatique','Auto acceleration'),'auto',o.auto):''}
  ${selector(T('Caméra','Camera'),'view',cameraNames.map(n=>n[en]),o.view)}
@@ -242,12 +244,13 @@ export function paused(g){
  </div>
  ${pack.race&&h.checkpoint?`<p>${g.h.failed||g.api.temporary?T('Sauvegarde temporaire.','Temporary save.'):T('Course enregistrée sur cet appareil.','Race saved on this device.')}</p>`:''}`,'','vx-side vx-pause','resume',en)
 }
-export function board(list,en,season=false,packed=true){
+const pilot=(id,tape)=>id===1&&tape?'Echo':gridNames[id]
+export function board(list,en,season=false,packed=true,tape=null){
  let html=''
  for(const [i,row] of list.entries()){
   const badge=season?row.pts+' pts':row.time?clock(row.time):'—'
   const tag=season?(row.firsts?'× '+row.firsts+' '+icon('cup'):''):packed?vehicles[row.model].name:''
-  html+=`<li class="${row.id===0?'is-you':''}"><b>${pad(i+1)}</b><span>${row.id?gridNames[row.id]:en?'You':'Toi'}</span><small>${tag}</small><strong>${badge}</strong></li>`
+  html+=`<li class="${row.id===0?'is-you':''}"><b>${pad(i+1)}</b><span>${row.id?pilot(row.id,tape):en?'You':'Toi'}</span><small>${tag}</small><strong>${badge}</strong></li>`
  }
  return '<ol class="vx-results">'+html+'</ol>'
 }
@@ -262,7 +265,7 @@ export function finished(g){
  let title=pack.race?a.won?T('Victoire','Victory'):place(a.place,en)+' '+T('place','place'):a.best?T('Record','New best'):T('Arrivée','Finish')
  if(series&&a.over)title=a.cupPlace===1?T('Coupe gagnée','Cup victory'):T('Coupe · ','Cup · ')+place(a.cupPlace,en)
  const best=a.best&&!h.duel?T('Record personnel','Personal best'):changed?(changed<0?'−':'+')+abs(changed).toFixed(3)+' s':''
- let result=pack.race?board(a.results,en):`<p class="vx-eyebrow">${r.medal>=0?medals[r.medal][en]+' &nbsp; ':''}${r.score.toLocaleString(en?'en-US':'fr-FR')} pts</p>
+ let result=pack.race?board(a.results,en,false,true,pack.lesson):`<p class="vx-eyebrow">${r.medal>=0?medals[r.medal][en]+' &nbsp; ':''}${r.score.toLocaleString(en?'en-US':'fr-FR')} pts</p>
  <div class="vx-stats"><span>${r.pads} turbos</span><span>${r.falls} ${T('sorties','falls')}</span></div>`
  if(series)result=`<div class="vx-modes">${tab('table/0',T('Manche','Round')+' '+a.stage,!g.league)}${tab('table/1',T('Classement','Standings'),g.league)}</div>${g.league?board(a.board,en,true):result}`
  const action=h.duel?'retry':series&&a.over?'lobby':'next'
@@ -270,14 +273,14 @@ export function finished(g){
  const end=`<div class="vx-cta">${primary(action,label)}${!series&&!h.duel?ib('retry','reset',T('Rejouer','Retry')):''}${ib('replay','replay',T('Revoir la course','Watch replay'))}${ib('photo','camera',T('Photo','Photo'))}</div>`
  return frame(title,`<div class="vx-eyebrow">${t.spec.name[en]}${pack.race?' · '+classes[pack.tier][en]:''}</div><div class="vx-resulttime">${clock(r.clock)}<small>${best}</small></div>${result}
  ${h.failed?`<p>${T('Enregistrement impossible sur cet appareil.','Local save unavailable.')}</p>`:''}
- ${btn('lobby',icon('home')+T('Retour au garage','Back to garage'),'vx-tablelink')}`,end,'vx-side vx-end','lobby',en)
+ <div class="vx-endlinks">${a.lesson?btn('school',icon('analyse')+T('Mon double','My double'),'vx-tablelink'):''}${btn('lobby',icon('home')+T('Retour au garage','Back to garage'),'vx-tablelink')}</div>`,end,'vx-side vx-end','lobby',en)
 }
 export function photoTools(g){
  const {en}=g,T=(a,b)=>en?b:a
  return `<div class="vx-picture"><div class="vx-top">${btn('back',icon('left')+T('Retour','Back'),'vx-outline')}${primary('savePhoto',T('Enregistrer','Save photo'),'download')}</div>
  <div class="vx-photofoot"><div class="vx-tools">${ib('zoom/-1','minus',T('Dézoomer','Zoom out'))}${ib('zoom/1','plus',T('Zoomer','Zoom in'))}${ib('angle','reset',T('Centrer','Recenter'))}</div>
  <span>${T('Glisse pour tourner · Pince pour zoomer','Drag to orbit · Pinch to zoom')}</span>
- ${g.photoPack?outline('follow',g.follow?gridNames[g.follow]:T('Ma voiture','My car'),'car'):''}</div></div>`
+ ${g.photoPack?outline('follow',g.follow?pilot(g.follow,g.pack.lesson):T('Ma voiture','My car'),'car'):''}</div></div>`
 }
 const intent=[
  ['Trajectoire','Racing line'],['Attaque','Passing'],['Défend l’intérieur','Defending inside'],
@@ -290,7 +293,7 @@ export function analysisHUD(g,r){
  const el=g.layer.querySelector('.vx-analysis')
  if(!el)return
  const {en,T}=g,n=r.tactic,k=n===1&&r.rival>=0
- const opponent=k?(r.rival?gridNames[r.rival]:T('toi','you')):''
+ const opponent=k?(r.rival?pilot(r.rival,g.pack.lesson):T('toi','you')):''
  text(el.querySelector('strong'),round(r.v*3.6)+'')
  text(el.querySelector('em'),(g.pack.race?r.rank+' / 6':'TT'))
  text(el.querySelector('b'),k?T('Tente de doubler ','Trying to pass ')+opponent:intent[n][en])
@@ -301,7 +304,7 @@ export function replayTools(g){
  const {en,replay:r}=g,T=(a,b)=>en?b:a
  const on=!!g.analysis
  const tool=btn('analysis',icon('analyse')+'<span>'+T('Analyse','Analysis')+'</span>','vx-outline vx-inspect',`aria-label="${T('Analyse de la trajectoire','Analyse driving line')}" aria-pressed="${on}"`)
- const name=g.follow?gridNames[g.follow]:T('Toi','You')
+ const name=g.follow?pilot(g.follow,g.pack.lesson):T('Toi','You')
  const info=on?`<section class="vx-analysis"><div>
  <span><em></em>${name}</span><small><strong></strong> km/h</small></div><b></b>
  ${r.moments(g.follow).length?btn('moment',icon('skip')+T('Temps fort suivant','Next highlight'),'vx-moment'):''}
@@ -309,5 +312,41 @@ export function replayTools(g){
  return `<div class="vx-picture"><div class="vx-top">${btn('back',icon('left')+T('Résultats','Results'),'vx-outline')}<div class="vx-tools">${tool}${ib('camera','view',T('Caméra','Camera'))}${ib('photo','camera',T('Mode photo','Photo mode'))}</div></div>${info}
  <div class="vx-scrub">${ib('freeze',g.frozen?'play':'pause',g.frozen?T('Lecture','Play'):'Pause')}
  <span class="vx-playhead">${clock(g.at,1)}</span><input type="range" min="0" max="${r.duration}" step="0.00833" value="${g.at}" data-scrub aria-label="${T('Position','Playback position')}">
- ${btn('rate',g.rate+'×','vx-rate')}${g.pack.race?outline('follow',g.follow?gridNames[g.follow]:T('Toi','You'),'car'):''}</div></div>`
+ ${btn('rate',g.rate+'×','vx-rate')}${g.pack.race?outline('follow',g.follow?pilot(g.follow,g.pack.lesson):T('Toi','You'),'car'):''}</div></div>`
+}
+
+function charts(tape,en){
+ const s=tape.samples,T=(fr,uk)=>en?uk:fr
+ const lanes=[],speeds=[],brakes=[],air=[]
+ let peak=0
+ for(let i=0;i<s.length;i+=6){
+  const q=sample(s,i*2/3)
+  peak=max(peak,q.v)
+  const x=round(i/(s.length-6)*400)
+  const y=round(84-clampLane(q.x)*2.1)
+  lanes.push(x+','+y)
+  speeds.push(x+','+round(48-min(1,q.v/93)*45))
+  if(q.brake)brakes.push('M'+x+' 51v5')
+  if(q.air)air.push('M'+x+' 113v4')
+ }
+ return `<div class="vx-chart" role="img" aria-label="${T('Vitesse et trajectoire','Speed and racing line')}">
+ <div>${T('Vitesse de pointe','Top speed')} <strong>${round(peak*3.6)} km/h</strong></div>
+ <svg viewBox="0 0 400 120" preserveAspectRatio="none" fill="none" stroke-width="2.1" stroke-linejoin="round"><path d="M0 48h400 M0 84h400" stroke="#7195ac55" stroke-dasharray="4,4"/><polyline points="${speeds.join(' ')}" stroke="var(--mint)"/><polyline points="${lanes.join(' ')}" stroke="var(--sun)"/><path d="${brakes.join('')}" stroke="#ff766e"/><path d="${air.join('')}" stroke="#8dbdff"/></svg>
+ <div><i>${T('Vitesse','Speed')}</i><i>${T('Frein','Brake')}</i><i>${T('Ligne','Line')}</i><i>${T('Saut','Jump')}</i></div></div>`
+}
+const clampLane=x=>max(-11,min(x,11))
+export function school(g){
+ const {h,en}=g,T=(fr,uk)=>en?uk:fr
+ const end=g.state==='finish',s=end?g.report?.lesson:g.incoming||h.tape
+ const same=!!s&&s.ms===h.tape?.ms&&s.samples===h.tape?.samples
+ const header=`<div class="vx-eyebrow">${h.t.spec.name[en]} ${s?' · '+vehicles[s.car].name+' · '+clock(s.ms/1000):''}</div>`
+ const expl=`<p>${T('En Course, Echo reprend ta ligne, tes freinages et tes sauts. Il adapte sa conduite au trafic. Une trajectoire par circuit, enregistrée sur cet appareil.','In Race, Echo uses your line, braking points and jumps, adjusting to traffic. One drive per track, saved on this device.')}</p>`
+ const keep=s&&h.tape&&!same?`<p>${T('Remplacera la conduite de','Replaces the drive of')} ${clock(h.tape.ms/1000)}.</p>`:''
+ const action=s&&!same?primary('teach',h.tape?T('Remplacer','Replace'):T('Créer mon double','Create my double'),'check'):
+   h.learner||same&&h.opts.echo?primary('vsEcho',T('Défier Echo','Race Echo'),'start'):primary('back',T('Retour','Back'),'left')
+ const toggles=h.tape&&same?selector(T('Echo en Course','Echo in Race'),'echo',[T('Non','Off'),T('Oui','On')],+h.opts.echo):''
+ const file=s?outline('exportLine',T('Exporter','Export'),'download'):''
+ const open=end?'':outline('importLine',T('Importer un fichier','Import file'),'plus')
+ const note=s?T('Le fichier contient seulement les données de conduite.','The file contains driving data only.'):T('Termine une course et ouvre « Mon double » sur le podium.','Finish a race and open “My double” on the podium.')
+ return frame(T('Pilote Echo','Echo driver'),header+(s?charts(s,en):'')+expl+keep+toggles+`<div class="vx-endlinks">${file}${open}</div><p>${note}</p>`,action,'vx-side vx-academy','back',en)
 }

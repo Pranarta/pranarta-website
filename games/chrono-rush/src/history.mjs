@@ -1,4 +1,5 @@
 import {route,layouts,valid,medal,STEP} from './course.mjs'
+import {lesson,readLog} from './lesson.mjs'
 import {makePack,paceOrder,cupPoints} from './pack.mjs'
 const {abs,min,max,floor,round}=Math
 const integer=(n,min,max,alt)=>Number.isInteger(n)&&n>=min&&n<=max?n:alt
@@ -25,7 +26,7 @@ export function userOptions(data={}){
   mode:drives.includes(data.mode)?data.mode:'race',view:integer(data.view,0,3,0),
   quality:integer(data.quality,-1,3,-1),tier:integer(data.tier,0,2,0),
   assist:integer(data.assist,0,2,1),reduced:typeof data.reduced==='boolean'?data.reduced:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  labels:data.labels!==false,guide:data.guide!==false,auto:data.auto!==false
+  labels:data.labels!==false,guide:data.guide!==false,echo:data.echo!==false,auto:data.auto!==false
  }
 }
 function goodCup(c){
@@ -60,6 +61,7 @@ export class History{
   this.current=this.duel?this.duel%3:integer(data.current,0,layouts.length-1,0)
   this.ghost=!this.duel&&data.ghost!==false
   this.records=layouts.map((_,i)=>valid(data.records?.[i],route(i))?data.records[i]:null)
+  this.lessons=layouts.map((_,i)=>lesson(info.lessons?.[i],route(i)))
   this.ranks=safeRows(info.ranks)
   this.cups=Array.from({length:4},(_,i)=>Array.from({length:3},(_,k)=>makeCup(info.cups?.[i]?.[k])))
   this.slots=(Array.isArray(info.slots)?info.slots:[info.pending]).slice(-48).filter(canRestore).map(slot=>({...slot,options:userOptions(slot.options)}))
@@ -77,6 +79,8 @@ export class History{
   if(value)this.slots.push(value)
  }
  get best(){return this.records[this.current]}
+ get tape(){return this.lessons[this.current]}
+ get learner(){return this.opts.mode==='race'&&this.opts.echo&&this.tape||null}
  get result(){return this.ranks[this.current][this.opts.tier]}
  get single(){return this.opts.mode==='time'}
  select(id){
@@ -93,7 +97,7 @@ export class History{
   if(this.duel)return
   try{
    this.api.save({v:1,current:this.current,records:this.records,ghost:this.ghost,tour:{
-    attempt:this.attempt,options:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
+    lessons:this.lessons,attempt:this.attempt,options:this.opts,ranks:this.ranks,cups:this.cups.map(a=>a.map(c=>({best:c.best,rounds:c.rounds}))),slots:this.slots,pending:null
    }})
    this.failed=!!this.api.temporary
   }catch{this.failed=true}
@@ -107,8 +111,8 @@ export class History{
   this.attempt=(this.attempt+1)>>>0
   return this.build(seed)
  }
- build(seed){
-  return makePack(this.t,{...this.opts,seed:seed??(31415+this.t.index*607),ghost:this.ghost?this.best:null})
+ build(seed,roster=null,tape=this.learner){
+  return makePack(this.t,{...this.opts,roster,lesson:tape,seed:seed??(31415+this.t.index*607),ghost:this.ghost?this.best:null})
  }
  store(pack){
   if(!pack||!pack.race||pack.player.done||pack.player.clock<.3||this.duel)return
@@ -122,7 +126,10 @@ export class History{
   for(const key of ['driver','mode','tier','assist','color','stripe','auto'])this.opts[key]=config[key]
   this.select(raw.index)
   if(this.current!==raw.index)return null
-  const pack=this.build(raw.seed)
+  const prev=[0,1,2,3,4].filter(i=>i!==config.driver)
+  prev.push((config.driver+raw.index+1)%5)
+  const pack=this.build(raw.seed,raw.list.map((r,i)=>integer(r.model,0,4,prev[i-1])),lesson(raw.tape,this.t))
+  pack.player.log=readLog(raw.log,this.t)
   for(let i=0;i<6;i++)readCar(pack.list[i],raw.list[i])
   pack.clock=pack.seconds=pack.player.clock
   pack.order.sort(paceOrder);pack.rank=pack.order.indexOf(pack.player)+1
@@ -160,15 +167,15 @@ export class History{
  }
 }
 const fields=['x','s','v','air','vy','dx','turn','boost','clock','ticks','respawn','check','pads','falls','hits','spin','dive','lean','stroke','compress','rejoin','tow','gear','shift','rpm','over','score','medal','wallUntil','collisionUntil']
-const brainFields=['next','target','cap','turnError','entropy','skip','lastPad','intent','defendUntil','until','cooldown','rival','flank','lane']
+const brainFields=['next','target','cap','turnError','entropy','skip','lastPad','intent','defendUntil','until','cooldown','rival','flank','lane','follow','imitate','taughtSpeed','taughtTurn','taughtBrake']
 function pick(a,keys){
  const obj={}
  for(const key of keys)if(Number.isFinite(a[key]))obj[key]=a[key]
  return obj
 }
 export function snapshot(pack,opts){
- return {index:pack.track.index,options:{...opts},seed:pack.seed,list:pack.list.map(r=>({
-  ...pick(r,fields),times:r.times.slice(),done:r.done,braking:!!r.braking,missed:r.missed==='gap'?'gap':'edge',
+ return {index:pack.track.index,log:pack.player.log,tape:pack.lesson,options:{...opts},seed:pack.seed,list:pack.list.map(r=>({
+  ...pick(r,fields),model:r.model,times:r.times.slice(),done:r.done,braking:!!r.braking,missed:r.missed==='gap'?'gap':'edge',
   mind:r.brain?pick(r.brain,brainFields):null
  }))}
 }

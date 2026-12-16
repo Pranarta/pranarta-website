@@ -17,6 +17,11 @@ for(let trial=0;trial<n;trial++)for(let tier=0;tier<3;tier++){
    let records=[]
    while(pack.clock<95&&pack.list.some(r=>!r.done)){
     let input={}
+    if(driverType==='key'){
+     const pad=t.pads.find(e=>e.pos>lead.s&&e.pos-lead.s<64)
+     const force=((pad?.x||0)-lead.x)*2.65-lead.dx*1.25+at(t.curve,lead.s+5)*350
+     input.left=force<-.35;input.right=force>.35
+    }
     if(driverType==='arcade'){
      const pad=t.pads.find(p=>p.pos>lead.s&&p.pos<lead.s+62)
      let desired=(pad?.x||0)-lead.x

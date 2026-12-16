@@ -64,3 +64,11 @@ Dans l’archive de sources, la démo `public/jeu/index.html` peut aussi être s
 ## Crédits
 
 Les noms et les performances des voitures sont fictifs. Les cinq modèles et leurs textures d’origine proviennent de [vinish.dev](https://vinish.dev/free-3d-models/realistic-cars) sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le jeu adapte les maillages, les matériaux et les habitacles. Les environnements lumineux et les textures de sol proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les attributions complètes et les licences de Three.js, meshoptimizer et Outfit sont dans [credits.txt](../../public/jeu/rush/credits.txt). Conserver ce fichier avec les ressources.
+
+## Echo
+
+Termine une course et ouvre **Mon double** sur le podium. Tu peux examiner ta vitesse et ta trajectoire, **Créer mon double** ou exporter la conduite en JSON. Le fichier contient le circuit, le modèle, le chrono et des mesures de pilotage tous les quatre mètres. Le jeu garde un profil par circuit sur cet appareil.
+
+En Course, ouvre le niveau des adversaires puis **Pilote Echo** pour importer une conduite ou la désactiver. Sur une grille neuve, Echo remplace Mika. Ses commandes sont recalculées en fonction du trafic et des contacts. Les mesures d’une partie interrompue sont conservées dans sa sauvegarde. Les défis et les coupes gardent leurs propres règles.
+
+Les adversaires utilisent des trajectoires de référence calculées avec la physique du jeu pour chaque paire voiture-circuit. Chaque pilote peut les abandonner à l'approche du trafic. Le test `tests/lessons.mjs` compare l’écart latéral moyen à voiture et grille identiques. Les tests de rythme acceptent `PILOT=arcade`, `PILOT=key` et `PILOT=passive`.

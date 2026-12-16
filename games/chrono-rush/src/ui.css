@@ -601,3 +601,19 @@ body.played:has(.vx) #top select option{background:#0d131d;color:white}
  .vx-analysis>div{display:none}
  .vx-analysis{padding-top:0}
 }
+
+.vx-endlinks{display:flex;align-items:center;gap:12px 19px;flex-wrap:wrap}
+.vx-endlinks .vx-tablelink{min-height:33px;padding:0}
+.vx-endlinks .vx-tablelink:first-child[data-cr=school]{color:var(--mint)}
+.vx .vx-academy .vx-pane{width:clamp(395px,37cqw,578px)}
+.vx-academy .vx-flow{gap:clamp(12px,2.1cqh,20px)}
+.vx-chart{background:linear-gradient(180deg,#26394f85,#2332433d);border-radius:11px;padding:14px}
+.vx-chart>svg{width:100%;height:clamp(76px,16cqh,146px);margin:7px 0}
+.vx-chart>div{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.vx-chart strong{color:var(--mint)}
+.vx-chart i{display:flex;align-items:center;gap:4px;font-size:13px;font-style:normal}
+.vx-chart i:before{content:'';background:var(--mint);width:7px;height:7px;border-radius:50%}
+.vx-chart i:nth-child(2):before{background:#ff766e}
+.vx-chart i:nth-child(3):before{background:var(--sun)}
+.vx-chart i:nth-child(4):before{background:#8dbdff}
+.vx .vx-academy .vx-endlinks .vx-outline{padding:0 12px;font-size:14px;min-height:41px;gap:6px}

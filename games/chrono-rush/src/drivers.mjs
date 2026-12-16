@@ -3,6 +3,8 @@
 // speed and predicted traffic. Only its steering, brake and throttle enter
 // the game. This code never writes to the pose, the race clock or the score.
 import {at} from './course.mjs'
+import {study} from './lesson.mjs'
+import {lines,interval} from './lines.mjs'
 const {abs,max,min,exp,floor,sqrt}=Math
 const clamp=(a,b,c)=>min(c,max(b,a))
 const mix=(a,b,t)=>a+(b-a)*t
@@ -20,11 +22,22 @@ export function brain(i,difficulty,seed=4837){
  const [pace,risk,side,line]=styles[i]
  let entropy=(seed^(i+1)*7168641)>>>0
  const rand=()=>((entropy=(Math.imul(entropy,1664525)+1013904223)>>>0)/4294967296)
- return {difficulty,carry:difficulty>0||risk>.78,pace:pace*[.925,.971,1][difficulty],risk,side,line,rand,bias:rand()*1.75-.875,
+ return {difficulty,carry:true,pace:1-(1-pace)*[1.07,.66,.06][difficulty]-[.017,.009,0][difficulty],risk,side,line,rand,bias:rand()*1.75-.875,
   get entropy(){return entropy},set entropy(v){entropy=v>>>0},
   next:0,target:0,cap:99,decision:'line',style:i,defendUntil:0,
   intent:0,until:0,cooldown:0,rival:-1,flank:0,lane:0,chosen:[],projections:[],skip:-1,
-  maxBrake:0,turnError:0,think:[22,16,11][difficulty],starts:[.094,.067,.042][difficulty]*(.53+.67*rand())}
+  maxBrake:0,turnError:0,think:[18,13,10][difficulty],starts:[.076,.042,.024][difficulty]*(.53+.67*rand())}
+}
+// A reference provides a sequence of targets, not a set of fixed poses.
+// Real cars can lose the line when they brake, pass or are squeezed out.
+function reference(b,s){
+ return (b.notes.charCodeAt(clamp(floor(s/interval),0,b.notes.length-1))-71)*1.5
+}
+export function prepareDriver(r){
+ const b=r.brain
+ if(!b)return
+ if(b.difficulty===2||b.difficulty===1&&r.id===5||b.difficulty===0&&r.id===4&&r.track.level===0)
+  b.notes=lines[r.track.index]?.[r.model]
 }
 function racingLine(t,s,b){
  const k=at(t.curve,s)
@@ -37,7 +50,7 @@ const lengths=[18,21,24]
 const dt=.094
 // Nonlinear model of the tyre limit. The reduced integration step predicts
 // the same banking/centripetal term as the 120 Hz solver for under 2.3 s.
-function evaluate(r,b,goal,cap,traffic,pad,jump,line,nominal,padWeight){
+function evaluate(r,b,goal,cap,traffic,pad,jump,line,nominal,padWeight,follow=false){
  const t=r.track,car=r.race,steps=lengths[b.difficulty],x0=r.x
  let x=x0,s=r.s,v=r.v,dx=r.dx,air=r.air,vy=r.vy,boost=r.boost,wheel=r.turn
  let danger=0,cost=0,stuck=0,pass=0,tow=0
@@ -48,15 +61,15 @@ function evaluate(r,b,goal,cap,traffic,pad,jump,line,nominal,padWeight){
   const time=(j+1)*dt
   const curve=at(t.curve,s)
   const turn=at(t.curve,s+5)*v*v*mass
-  const vmax=min(cap+(boost>0?15+b.difficulty*2:0),boost>0?car.nitro:car.top+2)
+  const vmax=min(cap+(boost>0?car.nitro-car.top:0),boost>0?car.nitro:car.top+2)
   const lift=cap>car.top*b.pace-2.27&&b.carry
-  const braking=!air&&v>vmax+(lift?32:5.5)
+  const braking=!air&&v>vmax+(lift?32:7.5)
   const accel=braking?car.brake:air?1.5:v>vmax?13:boost>0?31:car.power
   v+=clamp(vmax-v,-accel*dt,accel*dt)
   boost-=dt
   const pastPad=pad&&s>pad.pos&&b.difficulty!==0
-  const desired=pastPad?mix(goal,line,.76):goal
-  const command=clamp((turn+7.86*(desired-x)-3.36*dx)/(car.grip*(braking?1.2:1)),-1,1)
+  const desired=follow?reference(b,s):pastPad?mix(goal,line,.76):goal
+  const command=clamp((turn+(8.7+b.difficulty)*(desired-x)-(3.52+b.difficulty*.18)*dx)/(car.grip*(braking?1.2:1)),-1,1)
   const steer=mix(wheel,command,.554)
   wheel=mix(wheel,command,.788)
   v=max(0,v-max(0,abs(dx)-4.5)*.49*dt)
@@ -81,8 +94,8 @@ function evaluate(r,b,goal,cap,traffic,pad,jump,line,nominal,padWeight){
   }
   if(pad&&old<pad.pos&&s>=pad.pos){
    const off=abs(x-pad.x)
-   cost+=min(off,14)*.92*padWeight
-   if(!air&&off<3.42){boost=1.38;cost-=(b.difficulty===2?43:31)*padWeight}
+   cost+=min(off,14)*.72*padWeight
+   if(!air&&off<3.42){boost=1.38;cost-=(b.difficulty===2?78:55)*padWeight}
   }
   for(let k=0;k<count;k++){
    const pr=traffic[k],delta=pr.s[j]-s
@@ -101,10 +114,10 @@ function evaluate(r,b,goal,cap,traffic,pad,jump,line,nominal,padWeight){
   if(danger>360)break
  }
  cost+=danger*(1.84-b.risk)+stuck-pass-tow
- cost+=(b.intent===1?.4:b.intent===2?.32:.15)*costSq(goal-line)+.42*abs(goal-x0)+.41*abs(goal-b.target)
- cost+=.072*costSq(goal-b.target)*(danger<10?1:0)
+ cost+=(b.intent===1?.4:b.intent===2?.32:.15)*costSq(goal-line)+.42*abs(goal-x0)+.24*abs(goal-b.target)
+ cost+=.035*costSq(goal-b.target)*(danger<10?1:0)
  cost+=max(0,nominal-cap)*1.9
- cost-=(s-r.s)*.43
+ cost-=(s-r.s)*(.62+b.difficulty*.154)
  return cost
 }
 function predict(r,b,all){
@@ -206,13 +219,14 @@ function racecraft(r,b,all,line,pad,jump){
 }
 function choose(r,b,all){
  const t=r.track,s=r.s,skill=b.difficulty,car=r.race
- const normal=racingLine(t,s+min(43,max(24,r.v*.61)),b)
- const ahead=max(49,r.v*(1.45+skill*.23))
+ const imitate=b.tape&&r.ticks>=295
+ const normal=imitate?study(r,b):racingLine(t,s+min(43,max(24,r.v*.61)),b)
+ const ahead=max(56,r.v*(1.5+skill*.22))
  const pad=t.pads.find(p=>p.pos>s&&p.pos-s<ahead)
  const jump=t.jumps.find(q=>q.pos>s&&q.pos-s<119)
  if(pad&&b.lastPad!==pad.pos){
   b.lastPad=pad.pos
-  b.skip=b.rand()<[.47,.24,.012][skill]?pad.pos:-1
+  b.skip=b.rand()<[.105,.052,0][skill]?pad.pos:-1
  }
  const padWeight=pad&&b.skip!==pad.pos?1:0
  const line=racecraft(r,b,all,normal,padWeight?pad:null,jump)
@@ -222,7 +236,7 @@ function choose(r,b,all){
   let k=abs(at(t.curve,s+j))
   if(k>0){
    tightest=max(k,tightest)
-   let limit=sqrt((.78+.24*b.risk)*car.grip/(k*(.412+.042*t.level)))
+   let limit=sqrt((.845+.25*b.risk+.035*skill)*car.grip/(k*(.412+.042*t.level)))
    cap=min(cap,sqrt(limit*limit+max(j-16,0)*car.brake*1.35))
   }
  }
@@ -238,18 +252,36 @@ function choose(r,b,all){
  consider(line);consider(b.target);consider(r.x);consider(0)
  if(pad&&padWeight){consider(pad.x);consider(pad.x+2.12);consider(pad.x-2.12)}
  for(let j=1;j<=3;j++){consider(j*2.83*b.side);consider(-j*2.83*b.side)}
- const spread=[.92,.52,.16][skill]
+ const spread=[.63,.32,.11][skill]
  let best=Infinity,goal=line,chosenCap=cap
  for(let j=0;j<xs.length;j++){
   const x=xs[j]
   let v=evaluate(r,b,x,cap,traffic,pad,jump,line,cap,padWeight)+spread*b.rand()
   if(v<best){best=v;goal=x;chosenCap=cap}
  }
- if((best>-12||tightest>.013||abs(r.x)>8)&&r.v>32&&!jump&&!r.air){
+ if((best>-13||tightest>.014||abs(r.x)>8)&&r.v>32&&!jump&&!r.air){
   const slow=max(29,min(cap-6,r.v-6))
   for(let j=0;j<xs.length;j+=2){
     let v=evaluate(r,b,xs[j],slow,traffic,pad,jump,line,cap,padWeight)
     if(v<best){best=v;goal=xs[j];chosenCap=slow}
+  }
+ }
+ // A learned plan is just one more candidate. Prefer its longer horizon
+ // until the local search spots traffic, an off-line car or a safer pad.
+ b.follow=0
+ if(b.notes&&(r.id!==2||r.ticks>=302)){
+  const lane=reference(b,s)
+  const score=evaluate(r,b,lane,base,traffic,pad,jump,lane,base,padWeight,true)
+  const trust=b.intent?3:skill===2?22:skill===1?10:4
+  if(score<best+trust){
+   goal=lane;chosenCap=base;b.follow=1
+  }
+ }
+ b.imitate=0
+ if(imitate&&!b.intent){
+  const human=evaluate(r,b,normal,cap,traffic,pad,jump,normal,cap,padWeight)
+  if(human<best+32){
+   goal=normal;chosenCap=cap;b.imitate=1
   }
  }
  // Leave the launching lane open for a car accelerating from the row
@@ -301,12 +333,13 @@ export function drive(r,all,input={}){
  const mass=(.412+.042*t.level)
  const k=at(t.curve,r.s+4.82)
  const g=k*r.v*r.v*mass
- const err=clearLane(r,all,b.target)-r.x
+ const err=clearLane(r,all,b.follow&&b.notes?reference(b,r.s):b.target)-r.x
  let target=b.cap
- if(r.boost)target=min(car.nitro,b.cap+15+b.difficulty*2)
+ if(r.boost)target=min(car.nitro,b.cap+car.nitro-car.top)
  const danger=abs(r.x)>.84*10.94&&r.x*r.dx>0&&abs(r.dx)>3.5
  const run=t.jumps.find(j=>j.pos>=r.s&&j.pos<r.s+80)
  if(run)target=max(target,(run.end-run.pos)*.93+4)
+ if(b.imitate&&!run&&!r.air)target=min(target,b.taughtSpeed)
  if(danger&&!run)target=min(target,max(31,r.v-8))
  let close=false
  for(const a of all){
@@ -321,9 +354,10 @@ export function drive(r,all,input={}){
  // was giving away a half second on a long straight. The same coasting
  // loss applies to the player's car and to every rival.
  const lift=b.carry&&b.cap>car.top*b.pace-2.27
- const brake=!r.air&&(target<r.v-(close?1.4:lift?32:5.5)||danger&&!run)
- const servo=(g+err*7.86-r.dx*3.36)/(car.grip*(brake?1.2:1))
- input.steer=clamp(servo+b.turnError,-1,1)
+ const brake=!r.air&&(target<r.v-(close?1.4:lift?32:5.5)||danger&&!run||b.imitate&&b.taughtBrake&&!run)
+ const servo=(g+err*(8.7+b.difficulty)-r.dx*(3.52+b.difficulty*.18))/(car.grip*(brake?1.2:1))
+ const learned=b.imitate&&!close&&!danger?mix(servo,b.taughtTurn,.18):servo
+ input.steer=clamp(learned+b.turnError,-1,1)
  input.targetSpeed=target;input.brake=brake
  return input
 }

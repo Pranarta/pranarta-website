@@ -73,6 +73,7 @@ export class HUD{
  begin(){
   const {h,pack}=this.g
   this.staticMap=mapBase(pack.track)
+  this.tags[0].lastChild.textContent=pack.lesson?'Echo':gridNames[1]
   this.rank.hidden=!pack.race
   this.eventTime=-1;this.message.hidden=true;this.lights.hidden=true;this.el.hidden=false
   this.gas.hidden=h.opts.auto||!pack.race

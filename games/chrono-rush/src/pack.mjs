@@ -1,5 +1,6 @@
 import {launch,at,step,back,STEP,REPLAY,replay,medal} from './course.mjs'
-import {brain,drive,performanceData} from './drivers.mjs'
+import {brain,drive,performanceData,prepareDriver} from './drivers.mjs'
+import {learn} from './lesson.mjs'
 const {cos,sin,abs,max,min,exp,round,floor,sign,sqrt}=Math
 const clamp=(a,b,c)=>min(c,max(b,a))
 const mix=(a,b,t)=>a+(b-a)*t
@@ -7,25 +8,35 @@ export const cupPoints=[15,11,8,6,4,2]
 export const gridPlace=[[-3.65,0],[3.65,0],[-3.65,10],[3.65,10],[-3.65,20],[3.65,20]]
 export const paceOrder=(a,b)=>a.done&&b.done?a.clock-b.clock:a.done?-1:b.done?1:b.s-a.s||b.v-a.v||a.id-b.id
 const pitColors=[1,2,4,3,5,7,6,0]
-export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assist=1,ghost=null}={}){
+export function makePack(track,{mode='race',driver=0,color=0,tier=0,seed=82,assist=1,ghost=null,roster=null,lesson=null}={}){
  const race=mode!=='time'
  const list=[],paints=pitColors.filter(c=>c!==color)
  const models=[0,1,2,3,4].filter(i=>i!==driver)
  models.push((driver+1+track.index)%5)
+ // Give the front row a launch specialist and a fast GT. Alternate the
+ // inside line by seed, with room for a different winner on every grid.
+ const lineUp=(seed>>>5)%2
+ for(let k=0;k<2;k++){
+  const to=3+(k^lineUp),ideal=k===0?2:3
+  const i=models.indexOf(ideal)
+  if(i>=0)[models[i],models[to]]=[models[to],models[i]]
+ }
  for(let i=0;i<(race?6:1);i++){
   const r=launch(track)
-  const model=i?models[i-1]:driver
+  const model=i?(roster?.[i]??(lesson&&i===1?lesson.car:models[i-1])):driver
   if(race){
    const [x,s]=gridPlace[i]
    r.x=r.prevX=x;r.s=r.prevS=s
    r.race=performanceData[model]
   }
   Object.assign(r,{id:i,color:i?paints[i-1]:color,model,rejoin:0,spin:0,lean:0,dive:0,stroke:0,compress:0,
-   hits:0,tow:0,shift:0,gear:1,rpm:1070,over:0,slowTime:0,decision:'',controller:{},recordable:!i,
+   log:'',hits:0,tow:0,shift:0,gear:1,rpm:1070,over:0,slowTime:0,decision:'',controller:{},recordable:!i,
    brain:i?brain(i,tier,seed+track.index*389):null})
+  prepareDriver(r)
+  if(lesson&&i===1){r.brain.tape=lesson;r.brain.notes=null}
   list.push(r)
  }
- return {track,mode,assist,seed,tier,player:list[0],list,order:list.slice().sort(paceOrder),rank:race?5:1,race,seconds:0,clock:0,previousRank:5,
+ return {track,mode,assist,seed,tier,lesson,player:list[0],list,order:list.slice().sort(paceOrder),rank:race?5:1,race,seconds:0,clock:0,previousRank:5,
    ghost:!race&&ghost?{record:ghost,data:{s:0,x:0,air:0,dx:0,v:0,spin:0,lean:0}}:null}
 }
 function draft(r,all){
@@ -149,6 +160,7 @@ export function advance(pack,axes={},event=noop){
   })
   if(off&&!r.respawn)r.rejoin=1.26
   suspension(r,prev)
+  if(!r.id)learn(r)
  }
  if(pack.race){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)touch(list[i],list[j],event)

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "offline": "node standalone.mjs",
-    "test": "node tests/regression.mjs && node tests/launch.mjs && node tests/history.mjs && node tests/continuity.mjs && node tests/terrain.mjs",
+    "test": "node tests/regression.mjs && node tests/launch.mjs && node tests/history.mjs && node tests/continuity.mjs && node tests/lessons.mjs && node tests/terrain.mjs",
     "test:drivers": "node tests/pack.mjs 5"
   },
   "dependencies": {
