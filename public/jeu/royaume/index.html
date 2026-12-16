@@ -13,6 +13,9 @@
     #game { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
     #loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center;
       padding: 24px; background: linear-gradient(180deg,#102e3940,#123344af 60%,#102d39dc),url(../art/studio/belvedere.webp) center/cover no-repeat; }
+    #subtitle { font:600 clamp(10px,2.88vw,13.6px) system-ui;letter-spacing:.21em;color:#ffdc91;margin-bottom:1.2rem }
+    #amount { line-height:1.4;min-height:1.4em;font-size:.86rem;color:#fcf2d9;margin-top:8px;
+      text-shadow:0 2px 6px #04121f;font-variant-numeric:tabular-nums }
     #loading[hidden], [hidden] { display: none !important }
     #loading img { width: 82px; margin: 0 auto 14px; }
     h1 { font: 500 clamp(2.3rem, 6vw, 4.4rem)/1.05 Georgia, serif; margin: 0 0 16px; color:#fff1cd; text-shadow: 0 2px #845027,0 5px 14px #031722; }
@@ -56,26 +59,40 @@ const emporiumResource = (() => {
   const names = Object.keys(versions);
   const bytes = Object.fromEntries(names.map(name => [name, 0]));
   const total = Object.values(totalBytes).reduce((a,b) => a+b, 0);
-  const parts = 1024 * 1024;
+  // The byte range is computed from both exported packs by pack-prefix.py.
+  // Never request an older pack. Reuse an existing one only after validation.
+  const upgrade = {"pack":"campagne-aec4ffb591fd.pck","old":"34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d","header":[71,68,80,67,3,0,0,0,4,0,0,0,5,0,0,0,0,0,0,0,2,0,0,0,112,0,0,0,0,0,0,0,176,7,209,0,0,0,0,0],"end":12901688};
+  const blockBytes = 256 * 1024;
+  const largeBlock = 4 * blockBytes;
+  let reused = false;
   const waiting = new Set();
   const ready = new Map();
   const active = new Set(names.map(name => new URL("./" + name + "?sha256=" + versions[name], location.href).href));
-  let lastPercent = -1;
+  let lastStatus = "";
+  let showBytes = false;
   let cache;
   function show() {
     const n = Object.values(bytes).reduce((a,b) => a+b, 0);
     const percent = Math.floor(n*100/total);
-    const value = percent + 200*waiting.size;
-    if (lastPercent === value) return;
-    lastPercent = value;
+    const value = [percent,waiting.size,showBytes ? Math.floor(n/100000) : 0,reused].join("/");
+    if (lastStatus === value) return;
+    lastStatus = value;
     const en = document.documentElement.lang === "en";
     const progress = document.getElementById("progress");
     progress.max = total;
     progress.value = n;
+    const label = waiting.size
+      ? (en ? "Reconnecting" : "Reconnexion")
+      : reused ? (en ? "Updating the realm" : "Mise à jour du royaume")
+      : (en ? "Loading the realm" : "Chargement du royaume");
     document.getElementById("status").textContent = percent >= 100
       ? (en ? "Preparing the realm…" : "Préparation du royaume…")
-      : (waiting.size ? (en ? "Reconnecting" : "Reconnexion") : (en ? "Loading the realm" : "Chargement du royaume"))
-        + " · " + percent + (en ? "%" : " %");
+      : label + " · " + percent + (en ? "%" : " %");
+    const detail = document.getElementById("amount");
+    const mb = value => (value/1000000).toFixed(1).replace(".",en ? "." : ",");
+    detail.textContent = percent<100 && (showBytes || reused || waiting.size)
+      ? mb(n) + " / " + mb(total) + (en ? " MB" : " Mo")
+      : "";
   }
   async function check(data, sha) {
     if (!globalThis.crypto?.subtle) return true;
@@ -171,23 +188,48 @@ const emporiumResource = (() => {
     // The complete file is always checked before it is handed to the engine.
     async function discard() {
       if (!cache) return;
-      const deletion = [];
-      for (let i=0;i<size;i+=parts) deletion.push(cache.delete(blockKey(i)).catch(()=>{}));
-      await Promise.all(deletion);
+      try {
+        const base = new URL(key + "&part=",location.href).href;
+        const stale = (await cache.keys()).filter(row=>row.url.startsWith(base));
+        await Promise.all(stale.map(row=>cache.delete(row.url).catch(()=>{})));
+      } catch { /* Optional, stale fragments can be cleared after startup. */ }
     }
     try {
-      while (cache && offset+parts < size) {
+      if (cache && upgrade?.pack === name && upgrade.end < size) {
+        const prior = "./campagne-" + upgrade.old.slice(0,12) + ".pck?sha256=" + upgrade.old;
+        const source = await cache.match(prior);
+        if (source) {
+          const old = await source.arrayBuffer();
+          if (old.byteLength >= upgrade.end && await check(old,upgrade.old)) {
+            data.set(new Uint8Array(old,0,upgrade.end));
+            data.set(upgrade.header);
+            offset = upgrade.end;
+            reused = true;
+          }
+        }
+      }
+      while (cache && offset+blockBytes < size) {
         const stored = await cache.match(blockKey(offset));
         if (!stored) break;
         const buffer = new Uint8Array(await stored.arrayBuffer());
-        if (buffer.length !== parts) break;
+        // Keep 1 MiB blocks written by the previous loader usable.
+        if ((buffer.length !== blockBytes && buffer.length !== largeBlock) || offset+buffer.length >= size) break;
         data.set(buffer, offset);
-        offset += parts;
+        offset += buffer.length;
       }
     } catch {}
     bytes[name] = offset;
     show();
     let tries = 0, corrupt = 0, saved = offset, reached = offset;
+    async function checkpoint() {
+      if (!cache) return;
+      while (offset-saved >= blockBytes && saved+blockBytes < size) {
+        const length = offset-saved >= largeBlock && saved+largeBlock<size ? largeBlock : blockBytes;
+        await cache.put(blockKey(saved),new Response(data.slice(saved,saved+length))).catch(()=>{});
+        saved += length;
+      }
+    }
+    let fullOnly = false;
     while (offset < size) {
       const stop = new AbortController();
       let timer;
@@ -197,13 +239,17 @@ const emporiumResource = (() => {
       };
       try {
         arm();
-        const headers = offset ? { Range: "bytes=" + offset + "-" } : {};
+        const headers = !fullOnly && offset ? { Range: "bytes=" + offset + "-" } : {};
         const response = await fetch(file, {headers, signal:stop.signal, cache:"no-store"});
         if (response.status === 200) {
           // A server without byte ranges has sent the whole asset.
-          offset = 0;
-        } else if (response.status !== 206 ||
+          if (offset > 0) fullOnly = true;
+          if (upgrade?.pack === name) reused = false;
+          offset = saved = 0;
+        } else if (response.status !== 206 || fullOnly || !offset ||
           response.headers.get("content-range") !== "bytes " + offset + "-" + (size-1) + "/" + size) {
+          // A malformed partial response must not be joined to cached bytes.
+          if (response.status === 206 || response.status === 416) fullOnly = true;
           throw Error("Download unavailable");
         }
         const reader = response.body.getReader();
@@ -218,17 +264,15 @@ const emporiumResource = (() => {
           show();
           // Avoid unnecessary writes on fast links. A failed transfer also
           // checkpoints the part of the asset that was just received.
-          if (cache && offset-saved >= parts && performance.now()>2200) {
+          if (cache && offset-saved >= blockBytes && offset<size && performance.now()>2200) {
             clearTimeout(timer);
-            while (offset-saved >= parts) {
-              await cache.put(blockKey(saved),new Response(data.slice(saved,saved+parts))).catch(()=>{});
-              saved += parts;
-            }
+            await checkpoint();
           }
         }
         clearTimeout(timer);
         if (!await check(data, tag)) {
           offset = saved = reached = 0;
+          if (upgrade?.pack === name) reused = false;
           await discard();
           corrupt++;
           throw Error("File verification failed");
@@ -243,13 +287,8 @@ const emporiumResource = (() => {
           reached = offset;
           tries = 0;
         }
+        await checkpoint();
         if (tries++ >= 4 || corrupt >= 2) throw error;
-        if (cache) {
-          while (offset-saved >= parts) {
-            await cache.put(blockKey(saved),new Response(data.slice(saved,saved+parts))).catch(()=>{});
-            saved += parts;
-          }
-        }
         waiting.add(name);
         show();
         await pause(500*tries);
@@ -259,7 +298,6 @@ const emporiumResource = (() => {
     if (cache) {
       try {
         await cache.put(key,new Response(data));
-        if (saved) await discard();
       } catch { /* The game is also playable without persistent storage. */ }
     }
   }
@@ -272,16 +310,22 @@ const emporiumResource = (() => {
     return Promise.resolve(result);
   };
   get.prepare = async () => {
+    const slow = setTimeout(()=>{showBytes = true;show();},6500);
     try { cache = await assetCache(); } catch {}
     try {
       await Promise.all(names.map(load));
       if (!cache) return;
       try {
-        for (const old of await cache.keys()) {
-          if (!active.has(old.url)) await cache.delete(old);
-        }
+        // Cache API returns Request objects, the IndexedDB adapter returns
+        // URL records. Keep fallback data if storage could not accept an update.
+        const items = await cache.keys();
+        if (![...active].every(url=>items.some(item=>item.url===url))) return;
+        const folder = new URL("./",location.href).href;
+        const obsolete = items.filter(item=>item.url.startsWith(folder)
+          && !active.has(item.url) && /^(?:campagne-[0-9a-f]{12}[.]pck|royaume[.]wasm[.]bin)[?]sha256=/.test(item.url.slice(folder.length)));
+        await Promise.all(obsolete.map(item=>cache.delete(item.url).catch(()=>{})));
       } catch {}
-    } finally { cache?.close?.(); }
+    } finally { clearTimeout(slow);cache?.close?.(); }
   };
   return get;
 })();
@@ -292,10 +336,11 @@ const emporiumResource = (() => {
 <body>
   <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>
   <main id="loading">
-    <div id="subtitle" style="font:600 .85rem system-ui;letter-spacing:.28rem;color:#ffdc91;margin-bottom:1.2rem">◆ &nbsp; LA CLOCHE DES MARÉES &nbsp; ◆</div>
+    <div id="subtitle">◆ &nbsp; LA CLOCHE DES MARÉES &nbsp; ◆</div>
     <h1>War of Emporium</h1>
     <p id="status" role="status">Ouverture du royaume…</p>
     <progress id="progress" aria-label="Chargement du jeu"></progress>
+    <div id="amount"></div>
     <div id="actions" hidden><button id="again" type="button" onclick="location.reload()">Réessayer</button><a href="/jeux/emporium/coop?lang=fr" target="_top">Ouvrir la coop en ligne</a></div>
     <a id="credits" href="./licences.txt" target="_blank" rel="noopener">Crédits du jeu</a>
     <noscript>Activez JavaScript pour entrer dans le royaume.</noscript>

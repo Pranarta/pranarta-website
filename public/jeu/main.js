@@ -530,7 +530,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:coop?220:221})
+ const params=new URLSearchParams({slot,lang,v:coop?220:222})
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
