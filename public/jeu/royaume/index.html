@@ -10,7 +10,8 @@
     * { box-sizing: border-box }
     html, body { margin: 0; height: 100%; background: #111e21; color: #eff1db; }
     body { font: 1rem system-ui, sans-serif; }
-    #game { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    /* A mobile browser can otherwise keep the wider landscape canvas as its layout width. */
+    #game { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; outline: none; touch-action: none; }
     #loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center;
       padding: 24px; background: linear-gradient(180deg,#102e3940,#123344af 60%,#102d39dc),url(../art/studio/belvedere.webp) center/cover no-repeat; }
     #subtitle { font:600 clamp(10px,2.88vw,13.6px) system-ui;letter-spacing:.21em;color:#ffdc91;margin-bottom:1.2rem }
@@ -66,14 +67,14 @@ window.addEventListener("error", event => {
 }, true);
 // Cache only versioned game data. No profiles, network commands or invitations.
 const emporiumResource = (() => {
-  const versions = {"campagne-ab5c15c90991.pck": "ab5c15c90991701a3fe639476ceaa823bf484909baed0a7abd17ab3bf334af99", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
-  const totalBytes = { "campagne-ab5c15c90991.pck": 13728792, "royaume.wasm.bin": 9239552 };
+  const versions = {"campagne-035239b0eee9.pck": "035239b0eee93900540c48ab741cebe269bc47b3ebc678fa1f0486b36115a4c1", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
+  const totalBytes = { "campagne-035239b0eee9.pck": 13740920, "royaume.wasm.bin": 9239552 };
   const names = Object.keys(versions);
   const bytes = Object.fromEntries(names.map(name => [name, 0]));
   const total = Object.values(totalBytes).reduce((a,b) => a+b, 0);
   // The byte range is computed from both exported packs by pack-prefix.py.
   // Never request an older pack. Reuse an existing one only after validation.
-  const upgrade = {"pack":"campagne-ab5c15c90991.pck","header":[71,68,80,67,3,0,0,0,4,0,0,0,5,0,0,0,0,0,0,0,2,0,0,0,112,0,0,0,0,0,0,0,224,44,209,0,0,0,0,0],"bases":[{"old":"aec4ffb591fd4a8a8973dc45a39244f42159a793a7cc5eee63dca90a4e6b10b7","end":12916376},{"old":"34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d","end":12901688}]};
+  const upgrade = {"pack":"campagne-035239b0eee9.pck","header":[71,68,80,67,3,0,0,0,4,0,0,0,5,0,0,0,0,0,0,0,2,0,0,0,112,0,0,0,0,0,0,0,192,91,209,0,0,0,0,0],"bases":[{"old":"34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d","end":12901688},{"old":"aec4ffb591fd4a8a8973dc45a39244f42159a793a7cc5eee63dca90a4e6b10b7","end":12901688},{"old":"ab5c15c90991701a3fe639476ceaa823bf484909baed0a7abd17ab3bf334af99","end":12901688}]};
   const blockBytes = 256 * 1024;
   const largeBlock = 4 * blockBytes;
   let reused = false;
@@ -345,7 +346,7 @@ const emporiumResource = (() => {
 })();
   </script>
   <script defer src="./royaume.js"></script>
-  <script type="module" src="./lancement.mjs?build=ab5c15c90991-r1"></script>
+  <script type="module" src="./lancement.mjs?build=035239b0eee9-r1"></script>
 </head>
 <body>
   <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>
@@ -444,7 +445,7 @@ const emporiumResource = (() => {
           const bytes=Uint8Array.from(atob(edition.textContent.trim()),c=>c.charCodeAt(0));
           pane.srcdoc=new TextDecoder().decode(bytes).replace('<html lang="fr">','<html lang="fr" data-language="'+lang+'">');
         }else{
-          pane.src="./talents.html?lang="+lang+"&v=224";
+          pane.src="./talents.html?lang="+lang+"&v=226";
         }
         loading=setTimeout(()=>{if(panel===pane&&pane.hidden)retry.hidden=false},12000);
         space.append(pane);

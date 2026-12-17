@@ -20,7 +20,7 @@ const ishere=attr(ui,'HINTS')
 const portraits=(await src('scenery')).split('const PORTRAITS = {')[1].split('}')[0]
 const db={levels:attr(book,'LEVELS'),roles:[attr(await src('paths'),'NAMES'),attr(await src('paths','scripts_en'),'NAMES')],kinds:{}}
 const image=async (name,w,q)=>'data:image/webp;base64,'+(await sharp(path.join(from,'assets',name+'.png')).resize({width:w}).webp({quality:q}).toBuffer()).toString('base64')
-const sources=[['cast',await image('travelers',1152,90)],['bay',await image('belvedere',1590,78)]]
+const sources=[['cast',await image('travelers',886,81)],['bay',await image('belvedere',1400,74)]]
 for(const [id,d] of Object.entries(all)){
  const k=id.toLowerCase(), crop=portraits.split('"'+k+'": Rect2(')[1].split(')')[0].split(',').map(Number)
  const [x,y,w]=crop
@@ -29,7 +29,7 @@ for(const [id,d] of Object.entries(all)){
  d.sets=sets[id];d.pos=cols[id];d.hints=ishere[id]
  d.short={Warrior:'Guerrier',Archer:'Archer',Mage:'Mage',Priest:'Prêtre',Guardian:'Gardien'}[id]
  db.kinds[id]=d
- sources.push([id,await image('talents-'+k,520,87)])
+ sources.push([id,await image('talents-'+k,510,79)])
 }
 let shell=await fs.readFile(path.join(root,'shell.html'),'utf8'),code=await fs.readFile(path.join(root,'atlas.js'),'utf8')
 let css=await fs.readFile(path.join(root,'atlas.css'),'utf8')

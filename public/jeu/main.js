@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=224'
+import {catalog,ico} from './data.js?v=226'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary,guestNumber,guestScores,guestStats,guestRecords,postGuest,ghostRequest} from './club.js?v=217'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
 // Keep ordinary game links intact when an app strips everything after #.
@@ -545,7 +545,7 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:coop?220:224})
+ const params=new URLSearchParams({slot,lang,v:coop?220:226})
  const duo=notebookPlans()
  if(duo&&!coop&&!match)params.set('essai',duo)
  const room=new URLSearchParams(location.search).get('salon')

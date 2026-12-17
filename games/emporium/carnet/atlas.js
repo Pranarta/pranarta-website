@@ -9,9 +9,9 @@ const {solve,catalog}=buildModel(kinds)
 let saved={}
 try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
 let english=[0,1].includes(saved.lang)?saved.lang:+/^en\b/i.test(navigator.language)
-const language=new URL(location.href).searchParams.get('lang')
+const language=new URL(location.href).searchParams.get('lang')||document.documentElement.dataset.language
 if(['fr','en'].includes(language))english=+(language==='en')
-const shared=readPlans(location.hash)
+let shared=readPlans(location.hash)
 function readPlans(hash){
  if(hash.length>42 || !/^#[A-Za-z]+[.][0-5]{6}[+][A-Za-z]+[.][0-5]{6}$/.test(hash))return null
  const pair=hash.slice(1).split('+'),plans={}
@@ -24,11 +24,11 @@ function readPlans(hash){
  }
  return plans
 }
-if(shared)saved={...shared,side:'A'}
-let mobilePage=saved.side==='B'?'B':'A'
+let mobilePage
 const tr=(a,b)=>english?b:a, title=id=>tr(kinds[id].short,id)
-const state={},undo={A:[],B:[]}
-for(const s of pages){
+function makeBoard(saved){
+ const state={}
+ for(const s of pages){
  const id=ids.includes(saved[s]?.id)?saved[s].id:s==='A'?'Mage':'Warrior'
  const builds={}
  for(const k of ids){
@@ -37,7 +37,19 @@ for(const s of pages){
  }
  const prior=saved[s]?.row
  state[s]={id,builds,row:Number.isInteger(prior)&&prior>=0&&prior<6?prior:5}
+ }
+ return {state,undo:{A:[],B:[]},side:saved.side==='B'?'B':'A'}
 }
+// The local board remains intact, including its undo stacks, even without storage.
+const personal=makeBoard(saved)
+let state,undo
+function chooseBoard(){
+ const board=shared?makeBoard(shared):personal
+ state=board.state
+ undo=board.undo
+ mobilePage=board.side
+}
+chooseBoard()
 const current=s=>state[s].builds[state[s].id]
 const info=s=>catalog[state[s].id]
 const nameAt=(f,row,n)=>f.cells[f.offset(row)+n][english]
@@ -46,13 +58,15 @@ const desc=(f,row,i)=>f.cells[f.offset(row)+i][2+english]
 const safe=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 function store(){
  get('linkrow').hidden=true
+ get('play').href=trialURL()
  get('local').hidden=!shared
  if(shared){
    get('storage').textContent=tr('Aperçu partagé · tes choix personnels restent intacts.','Shared preview · your own plans are unchanged.')
-   get('local').href=location.href.split('#')[0]
+   get('local').href='#'
    get('local').textContent=tr('Mes voies','My plans')
    return
  }
+ personal.side=mobilePage
  let ok=true
  try{localStorage.setItem(key,JSON.stringify({...state,lang:english,side:mobilePage}))}catch{ok=false}
  get('storage').textContent=ok?tr('Choix mémorisés dans ce navigateur','Plans saved in this browser'):tr('Stockage indisponible · exporte tes choix','Storage unavailable · export your plans')
@@ -147,7 +161,9 @@ function paint(s){
  store()
 }
 const chainIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-4-3 2-2a5 5 0 0 1 7 7l-3 3m-10-4-3 3a5 5 0 0 0 7 7l2-2"/></svg>'
-const shareURL=()=> 'https://www.pranarta.com/jeux/emporium/talents#'+pages.map(s=>state[s].id+'.'+current(s).join('')).join('+')
+const codes=()=>pages.map(s=>state[s].id+'.'+current(s).join(''))
+const shareURL=()=> 'https://www.pranarta.com/jeux/emporium/talents#'+codes().join('+')
+const trialURL=()=> 'https://www.pranarta.com/jeux/emporium?lang='+(english?'en':'fr')+'&essai='+codes().join('~')
 let timer
 function restoreLabel(){
  const text=tr('Copier le lien','Copy link')
@@ -173,7 +189,14 @@ get('share').onclick=async()=>{
   get('pairURL').focus();get('pairURL').select()
  }
 }
-window.addEventListener('hashchange',()=>location.reload())
+window.addEventListener('hashchange',()=>{
+ const next=readPlans(location.hash)
+ if(!shared&&!next)return
+ clearTimeout(timer)
+ shared=next
+ chooseBoard()
+ render()
+})
 function render(){
  document.documentElement.lang=english?'en':'fr'
  restoreLabel()
@@ -182,19 +205,20 @@ function render(){
  const label=tr('Carnet des talents','Talent notebook')
  document.title='War of Emporium · '+label
  $('h1').textContent=label
- get('hint').textContent=tr('Choisis un talent. Les prérequis s’ajustent automatiquement.','Pick a talent to adjust its prerequisites automatically.')
+ get('hint').textContent=tr('Choisis tes talents, puis essaie les deux voies en combat.','Choose your talents, then try both paths in combat.')
  get('note').textContent=tr('Ce carnet est indépendant de tes sauvegardes.','This notebook is separate from your game saves.')
  get('en').textContent=english?'FR':'EN'
  get('en').title=tr('Read in English','Lire en français')
  get('save').innerHTML=saveIcon+tr('Exporter les deux voies','Export both paths')
  get('save').setAttribute('aria-label',get('save').textContent);get('save').title=get('save').textContent
- get('play').href='https://www.pranarta.com/jeux/emporium?lang='+document.documentElement.lang
- get('play').innerHTML=tr('Jouer','Play')+linkIcon
+ get('play').innerHTML=tr('Essayer','Try')+linkIcon
+ get('play').title=tr('Essayer A et B en combat au niveau 18','Try A and B in combat at level 18')
+ get('play').setAttribute('aria-label',get('play').title)
  for(const s of pages)paint(s)
 }
 get('en').onclick=()=>{english=1-english;render()}
 get('save').onclick=()=>{
- const content=['War of Emporium · '+$('h1').textContent,shareURL(),'','https://www.pranarta.com/jeux/emporium','']
+ const content=['War of Emporium · '+$('h1').textContent,shareURL(),'',tr('Essayer les deux voies en combat','Try both paths in combat'),trialURL(),'']
  for(const s of pages){
   const t=state[s],f=info(s),p=current(s),preset=f.sets.findIndex(q=>same(q,p))
   content.push(s+'   '+title(t.id)+' · '+f.title[english],summary(f,p))
@@ -209,8 +233,9 @@ get('save').onclick=()=>{
  document.body.append(link);link.click();link.remove()
 }
 for(const s of pages){
- const root=get(s),pane=state[s]
+ const root=get(s)
  root.onclick=event=>{
+  const pane=state[s]
   const b=event.target.closest('button')
   if(!b||b.disabled)return
   if(b.dataset.hero&&b.dataset.hero!==pane.id){
