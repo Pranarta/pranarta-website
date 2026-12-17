@@ -35,6 +35,18 @@
     button { background: #213b37; border: 1px solid #998e64; padding: .5rem 1rem; cursor: pointer; }
     #credits { position: absolute; right: 1rem; bottom: .75rem; color: #bfd0c7; font-size: .875rem; }
     #actions { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; }
+    #talents-book { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:#10232b;
+      border:0;margin:0;padding:0;color:#fffbef;overflow:hidden; }
+    #talents-book[open] { display:flex;flex-direction:column; }
+    #talents-book::backdrop { background:#10232b; }
+    #talents-book .book-tools { display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;
+      padding:3px clamp(8px,2.4vw,36px);font-size:clamp(11px,1.3vw,14px);border-bottom:1px solid #dfe5d522; }
+    #talents-book button { background:transparent;border:none;font-weight:600;min-height:36px;padding:5px 8px; }
+    #talents-book button:hover { color:white; }
+    #book-space { flex:1;min-height:0; }
+    #book-space iframe { width:100%;height:100%;border:0;display:block; }
+    #book-space iframe[hidden] { display:none; }
+
   </style>
   <script>
 // If the launch module or one of its imports is unavailable, the module's own
@@ -54,14 +66,14 @@ window.addEventListener("error", event => {
 }, true);
 // Cache only versioned game data. No profiles, network commands or invitations.
 const emporiumResource = (() => {
-  const versions = {"campagne-aec4ffb591fd.pck": "aec4ffb591fd4a8a8973dc45a39244f42159a793a7cc5eee63dca90a4e6b10b7", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
-  const totalBytes = { "campagne-aec4ffb591fd.pck": 13719272, "royaume.wasm.bin": 9239552 };
+  const versions = {"campagne-ab5c15c90991.pck": "ab5c15c90991701a3fe639476ceaa823bf484909baed0a7abd17ab3bf334af99", "royaume.wasm.bin": "7c43a1e58859db1d01ab6d94a06a082fecca8fc628b8c9f726bd797d9cb67fec"};
+  const totalBytes = { "campagne-ab5c15c90991.pck": 13728792, "royaume.wasm.bin": 9239552 };
   const names = Object.keys(versions);
   const bytes = Object.fromEntries(names.map(name => [name, 0]));
   const total = Object.values(totalBytes).reduce((a,b) => a+b, 0);
   // The byte range is computed from both exported packs by pack-prefix.py.
   // Never request an older pack. Reuse an existing one only after validation.
-  const upgrade = {"pack":"campagne-aec4ffb591fd.pck","old":"34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d","header":[71,68,80,67,3,0,0,0,4,0,0,0,5,0,0,0,0,0,0,0,2,0,0,0,112,0,0,0,0,0,0,0,176,7,209,0,0,0,0,0],"end":12901688};
+  const upgrade = {"pack":"campagne-ab5c15c90991.pck","header":[71,68,80,67,3,0,0,0,4,0,0,0,5,0,0,0,0,0,0,0,2,0,0,0,112,0,0,0,0,0,0,0,224,44,209,0,0,0,0,0],"bases":[{"old":"aec4ffb591fd4a8a8973dc45a39244f42159a793a7cc5eee63dca90a4e6b10b7","end":12916376},{"old":"34e7329ead3a31eac2f190cb2e01af836f68cd3385124d25070c020beeb6484d","end":12901688}]};
   const blockBytes = 256 * 1024;
   const largeBlock = 4 * blockBytes;
   let reused = false;
@@ -195,17 +207,19 @@ const emporiumResource = (() => {
       } catch { /* Optional, stale fragments can be cleared after startup. */ }
     }
     try {
-      if (cache && upgrade?.pack === name && upgrade.end < size) {
-        const prior = "./campagne-" + upgrade.old.slice(0,12) + ".pck?sha256=" + upgrade.old;
-        const source = await cache.match(prior);
-        if (source) {
+      if (cache && upgrade?.pack === name) {
+        for (const base of upgrade.bases) {
+          if (base.end >= size) continue;
+          const prior = "./campagne-" + base.old.slice(0,12) + ".pck?sha256=" + base.old;
+          const source = await cache.match(prior);
+          if (!source) continue;
           const old = await source.arrayBuffer();
-          if (old.byteLength >= upgrade.end && await check(old,upgrade.old)) {
-            data.set(new Uint8Array(old,0,upgrade.end));
-            data.set(upgrade.header);
-            offset = upgrade.end;
-            reused = true;
-          }
+          if (old.byteLength < base.end || !await check(old,base.old)) continue;
+          data.set(new Uint8Array(old,0,base.end));
+          data.set(upgrade.header);
+          offset = base.end;
+          reused = true;
+          break;
         }
       }
       while (cache && offset+blockBytes < size) {
@@ -331,7 +345,7 @@ const emporiumResource = (() => {
 })();
   </script>
   <script defer src="./royaume.js"></script>
-  <script type="module" src="./lancement.mjs?build=aec4ffb591fd-r1"></script>
+  <script type="module" src="./lancement.mjs?build=ab5c15c90991-r1"></script>
 </head>
 <body>
   <canvas id="game" tabindex="0" aria-label="War of Emporium, royaume d’aventure et siège du château"></canvas>
@@ -361,5 +375,94 @@ const emporiumResource = (() => {
       coop.href="/jeux/emporium/coop?lang=en";
     }
   </script>
+  <dialog id="talents-book" aria-label="Carnet des talents">
+    <div class="book-tools">
+      <button id="leave-book" type="button" autofocus>← Retour au jeu</button>
+      <span id="book-wait" role="status"></span>
+      <button id="book-retry" type="button" hidden>Réessayer</button>
+    </div>
+    <div id="book-space"></div>
+  </dialog>
+  <script>
+    // The notebook can only supply two build codes to the class trial.
+    // The game verifies the six prerequisites for each before showing them.
+    window.emporiumBook=(()=>{
+      const ui=id=>document.getElementById(id);
+      const dialog=ui("talents-book"), space=ui("book-space");
+      const wait=ui("book-wait"), retry=ui("book-retry");
+      const lang=document.documentElement.lang, en=lang==="en";
+      const title=en?"Talent notebook":"Carnet des talents";
+      dialog.setAttribute("aria-label",title);
+      if(en){
+        ui("leave-book").textContent="← Back to game";
+        retry.textContent="Retry";
+      }
+      let accept, loading, panel;
+      function fetchBook(){
+        clearTimeout(loading);
+        space.replaceChildren();
+        retry.hidden=true;
+        wait.textContent=en?"Opening…":"Ouverture…";
+        const pane=document.createElement("iframe");
+        panel=pane;
+        pane.title=title;
+        pane.hidden=true;
+        pane.allow="clipboard-write";
+        function unavailable(){
+          if(panel!==pane)return;
+          retry.hidden=false;
+          wait.textContent=en?"Check your connection":"Vérifie ta connexion";
+        }
+        pane.onload=()=>{
+          if(panel!==pane)return;
+          clearTimeout(loading);
+          const doc=pane.contentDocument, action=doc?.getElementById("play");
+          if(!action||!doc.getElementById("A-preset")){unavailable();return}
+          action.addEventListener("click",event=>{
+            event.preventDefault();
+            if(panel!==pane||!dialog.open||!accept)return;
+            const key=new URL(action.href).searchParams.get("essai")||"";
+            if(key.length>33||!/^[A-Za-z]+[.][0-5]{6}~[A-Za-z]+[.][0-5]{6}$/.test(key))return;
+            const send=accept;
+            accept=null;
+            dialog.close();
+            send(key);
+          });
+          doc.addEventListener("keydown",event=>{
+            if(event.key==="Escape"&&!event.defaultPrevented&&dialog.open){
+              event.preventDefault();
+              dialog.close();
+            }
+          });
+          wait.textContent="";
+          retry.hidden=true;
+          pane.hidden=false;
+        };
+        const edition=ui("bundled-carnet");
+        if(edition){
+          // This is the original static document bundled by assembler.py.
+          const bytes=Uint8Array.from(atob(edition.textContent.trim()),c=>c.charCodeAt(0));
+          pane.srcdoc=new TextDecoder().decode(bytes).replace('<html lang="fr">','<html lang="fr" data-language="'+lang+'">');
+        }else{
+          pane.src="./talents.html?lang="+lang+"&v=224";
+        }
+        loading=setTimeout(()=>{if(panel===pane&&pane.hidden)retry.hidden=false},12000);
+        space.append(pane);
+      }
+      retry.onclick=fetchBook;
+      ui("leave-book").onclick=()=>dialog.close();
+      dialog.onclose=()=>{
+        accept=null;
+        ui("game").focus({preventScroll:true});
+      };
+      return {present(callback){
+        if(dialog.open)return;
+        accept=callback;
+        dialog.showModal();
+        if(!panel||panel.hidden)fetchBook();
+      }};
+    })();
+  </script>
+
 </body>
 </html>

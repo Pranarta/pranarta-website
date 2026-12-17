@@ -1,5 +1,5 @@
 import "./sauvegardes.mjs?v=208";
-import { pack, packBytes, engineBytes } from "./version.mjs?build=aec4ffb591fd";
+import { pack, packBytes, engineBytes } from "./version.mjs?build=ab5c15c90991";
 
 const canvas = document.getElementById("game");
 const loading = document.getElementById("loading");

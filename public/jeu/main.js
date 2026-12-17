@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=223'
+import {catalog,ico} from './data.js?v=224'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary,guestNumber,guestScores,guestStats,guestRecords,postGuest,ghostRequest} from './club.js?v=217'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
 // Keep ordinary game links intact when an app strips everything after #.
@@ -33,9 +33,18 @@ const lang=[requested,storage[languageKey]].find(code=>code==='fr'||code==='en')
  (/^en(?:-|$)/i.test(preferred)?'en':'fr')
 const t=(f,e)=>lang==='en'?e:f
 const games=catalog(t)
+// Two trial builds carry one choice per level and no profile data. Godot checks
+// the class-specific prerequisites again before offering a trial.
+function notebookPlans(){
+ if(location.pathname!=='/jeux/emporium'||location.hash)return ''
+ const code=new URLSearchParams(location.search).get('essai')||''
+ const parts=code.split('~')
+ return parts.length===2&&parts.every(x=>/^(?:Warrior|Mage|Priest|Guardian|Archer)[.][0-5]{6}$/.test(x))?code:''
+}
 function rulesFor(id){
+ const pair=notebookPlans()
  const guide=id==='emporium'
-  ? `<p><a class="txt" href="/jeux/emporium/talents?lang=${lang}" target="_blank" rel="noopener noreferrer">${t('Comparer deux arbres de talents','Compare two talent trees')} ↗</a></p>`
+  ? `<p><a class="txt" href="/jeux/emporium/talents?lang=${lang}${pair?'#'+pair.replace('~','+'):''}" target="_blank" rel="noopener noreferrer">${t('Comparer deux arbres de talents','Compare two talent trees')} ↗</a></p>`
   : ''
  return guide+games[id].rules.split('\n\n').map(line=>`<p>${line}</p>`).join('')
 }
@@ -536,7 +545,9 @@ async function war(el,match,coop,token){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner()+'/'+(match?.id||'')))
  slot=[...new Uint8Array(hash)].slice(0,16).map(n=>n.toString(16).padStart(2,'0')).join('')}
  if(generation!==token)return
- const params=new URLSearchParams({slot,lang,v:coop?220:222})
+ const params=new URLSearchParams({slot,lang,v:coop?220:224})
+ const duo=notebookPlans()
+ if(duo&&!coop&&!match)params.set('essai',duo)
  const room=new URLSearchParams(location.search).get('salon')
  if(coop&&/^[a-f0-9]{8}$/i.test(room))params.set('salon',room)
  iframe.src=`/jeu/${coop?'game':'royaume'}/index.html?${params}`
@@ -609,6 +620,10 @@ async function render(){
  const keepView=page==='play'&&id==='emporium'&&(!param||param==='coop')&&!!$('.stage.is-full[data-game="emporium"]')
  closeView(true,keepView)
  const address=new URL(location.href)
+ if(address.searchParams.has('essai')&&!(page==='play'&&id==='emporium'&&!param&&notebookPlans())){
+   address.searchParams.delete('essai')
+   history.replaceState(null,'',address)
+ }
  if(!(page==='play'&&id==='emporium'&&param==='coop')&&(address.searchParams.has('salon')||address.searchParams.get('mode')==='coop')){
    address.searchParams.delete('salon')
    address.searchParams.delete('mode')
