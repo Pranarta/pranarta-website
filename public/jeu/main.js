@@ -1,5 +1,5 @@
 import {toggleView,closeView} from './plein-ecran.js?v=2'
-import {catalog,ico} from './data.js?v=221'
+import {catalog,ico} from './data.js?v=223'
 import {me,players,matches,best,limits,register,login,logout,hasSession,send,refresh,songRequest,storage,temporary,guestNumber,guestScores,guestStats,guestRecords,postGuest,ghostRequest} from './club.js?v=217'
 const $=q=>document.querySelector(q), main=$('#main'), modal=$('#modal'), top=$('#top')
 // Keep ordinary game links intact when an app strips everything after #.
@@ -33,6 +33,12 @@ const lang=[requested,storage[languageKey]].find(code=>code==='fr'||code==='en')
  (/^en(?:-|$)/i.test(preferred)?'en':'fr')
 const t=(f,e)=>lang==='en'?e:f
 const games=catalog(t)
+function rulesFor(id){
+ const guide=id==='emporium'
+  ? `<p><a class="txt" href="/jeux/emporium/talents?lang=${lang}" target="_blank" rel="noopener noreferrer">${t('Comparer deux arbres de talents','Compare two talent trees')} ↗</a></p>`
+  : ''
+ return guide+games[id].rules.split('\n\n').map(line=>`<p>${line}</p>`).join('')
+}
 const calm=['entrelacs','sudoku','clairbois','backgammon','handpan','orbites','code','sprint','prisme','pomme']
 const ids=[...new Set([...calm,...Object.keys(games)])].filter(k=>Object.hasOwn(games,k))
 const themes={
@@ -455,7 +461,7 @@ function scores(id){
    <div class="row"><h3>${t('Classement','Leaderboard')}${cutoff?' · Top 50':''}</h3><span>${guests}</span></div>
    ${waiting?`<p role="status">${loading}</p>`:table?`<ol>${table}</ol>`:empty(t('Aucun score publié','No scores yet'),t('La première place est libre.','The top spot is open.'))}
    <p class="sub">${explanation}</p></section>`
- shell(title,`<section class="panel">${stats}<details class="score-rules"${rulesOpen?' open':''}><summary>${t('Règles du jeu','How to play')}</summary><p>${games[id].rules}</p></details></section>`+
+ shell(title,`<section class="panel">${stats}<details class="score-rules"${rulesOpen?' open':''}><summary>${t('Règles du jeu','How to play')}</summary>${rulesFor(id)}</details></section>`+
    (online?ranking:linksPanel())+guestBanner(),link)
  if(!online)$('#sharedGame').value=id
 }
@@ -687,7 +693,7 @@ document.addEventListener('click',async e=>{
  if(action==='decline'){b.disabled=true;try{await send({op:'pass',match:arg});render()}catch{b.disabled=false;b.textContent=t('Réessayer','Try again')}}
  if(action==='sync'){
  b.disabled=true;try{await update();if(offline)toast(t('Connexion indisponible','Unable to connect'));if(route()[0]==='play')render()}finally{b.disabled=false}}
- if(action==='rules')info(games[arg].name,`<p>${games[arg].rules}</p><button class="pill" data-do="close">${t('Compris','Got it')}</button>`)
+ if(action==='rules')info(games[arg].name,`${rulesFor(arg)}<button class="pill" data-do="close">${t('Compris','Got it')}</button>`)
  if(action==='mute'){
   muted=!muted;storage['jeux:silent']=muted?'1':'0'
   for(const button of document.querySelectorAll('.playarea [data-do=mute]')){
