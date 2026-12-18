@@ -1,0 +1,70 @@
+<dialog id="studio" aria-labelledby="studioTitle">
+  <div class="cabinet">
+    <div class="console-bar">
+      <div class="studio-wordmark"><img src="assets/mark.svg" alt="" width="42" height="42"><span>Pranarta</span></div>
+      <h2 id="studioTitle" data-s="studio"></h2>
+      <div class="studio-file">
+        <button id="saveWav" data-title="download" disabled>
+          <svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> WAV
+        </button>
+        <button class="close" data-label="close" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+      </div>
+    </div>
+    <div class="table">
+      <div id="playArea">
+        <div id="wheel" data-instrument="0">
+          <div class="outer-rim"></div>
+          <div id="studioPan"><img id="panStill" src="assets/face.webp" alt="" loading="lazy" fetchpriority="low"></div>
+          <div id="platter" aria-hidden="true">
+            <div class="soundboard"></div>
+            <div class="label-disc"><span></span></div>
+            <div class="traces"></div>
+          </div>
+          <div id="keys"></div>
+        </div>
+        <div id="keyboardHint" class="caps"></div>
+      </div>
+      <div id="editor" hidden>
+        <div class="editor-bar">
+          <button id="prevBar" data-title="prevBar"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <strong id="whichBar"></strong>
+          <button id="nextBar" data-title="nextBar"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+        <div id="roll"></div>
+      </div>
+      <div id="deck">
+        <div class="deck-top">
+          <h3 id="partName"></h3>
+          <button id="editMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-s="grid"></span></button>
+        </div>
+        <div id="hintStudio" role="status" aria-live="polite"></div>
+        <div id="parts"></div>
+        <div id="settings">
+          <div class="tempo">
+            <button id="tempoDown" data-title="slower"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <label><input id="tempo" type="number" inputmode="numeric" min="50" max="160" value="88" aria-label="BPM"> bpm</label>
+            <button id="tempoUp" data-title="faster"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          </div>
+          <label class="picker"><select id="duration" data-title="bars"></select><i></i></label>
+          <label class="picker"><select id="beat" data-title="rhythm"></select><i></i></label>
+        </div>
+        <div id="transport">
+          <button id="record" aria-pressed="false"><i></i><span data-s="record"></span></button>
+          <button id="run" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><use href="#play"/></svg><span></span>
+          </button>
+          <button id="undo" class="tool" data-title="undo">
+            <svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 1 1 0 12h-2M9 4l-6 6 6 6"/></svg>
+          </button>
+          <button id="erase" class="tool" data-title="clear">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></svg>
+          </button>
+        </div>
+        <div class="deck-extra">
+          <button id="snap" aria-pressed="true"><i></i><span data-s="snap"></span></button>
+          <button id="clearTrack" data-s="clearTrack"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>

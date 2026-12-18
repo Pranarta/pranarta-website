@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#041211">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://www.pranarta.com/handpan">
+<meta property="og:url" content="https://www.pranarta.com/handpan">
+<meta property="og:site_name" content="Pranarta">
+<meta property="og:image" content="https://www.pranarta.com/handpan/art/icon512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Dix handpans virtuels à jouer du bout des doigts. Enregistrez une mélodie ou écoutez les créations de Pranarta.">
+<meta property="og:title" content="Pranarta · Handpan interactif">
+<meta property="og:description" content="Jouez sur dix handpans d’Ibiza et emportez votre mélodie en WAV ou en MIDI.">
+<meta property="og:type" content="website">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-title" content="Handpan">
+<title>Handpan · Pranarta</title>
+<link rel="icon" href="art/icon192.png">
+<link rel="apple-touch-icon" href="art/icon180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preload" as="script" href="app.js" fetchpriority="high">
+<link rel="preload" as="fetch" href="../assets/audio/metal.mp3" crossorigin fetchpriority="high">
+<link rel="stylesheet" href="app.css">
+<script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.offer=e})</script>
+</head>
+<body data-pan="0">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <path id="arrow" d="M3 12h17M13 5l7 7-7 7"/>
+  <path id="prev" d="M21 12H4m7-7-7 7 7 7"/>
+  <path id="down" d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+  <path id="chevron" d="m6 9 6 6 6-6"/>
+  <path id="cross" d="m5 5 14 14m0-14L5 19"/>
+  <path id="go" d="M6 4v16l13-8z" fill="currentColor" stroke="none"/>
+  <rect id="square" x="5.5" y="5.5" width="13" height="13" rx="1.5" fill="currentColor" stroke="none"/>
+  <path id="library" d="M2 15V9m5 10V5m5 17V2m5 15V7m5 8V9"/>
+  <path id="trash" d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15m-8 4 .3 7m3.7-7-.3 7"/>
+  <g id="show"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/></g>
+  <g id="info"><circle cx="12" cy="12" r="9.5"/><path d="M9 9c0-4 6-4 6-.6 0 2.5-3 2.6-3 5.2m0 3.2v.2"/></g>
+  <g id="save"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.5" fill="currentColor" stroke="none"/></g>
+  <path id="tick" d="m4 12 5 5L20 6"/>
+  <path id="phone" d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2Zm3 17h4"/>
+</defs></svg>
+<div class="light" aria-hidden="true"></div>
+<canvas id="pollen" aria-hidden="true"></canvas>
+<header>
+  <a id="home" href="../" data-label="home"><svg class="back"><use href="#prev"/></svg><img src="../assets/mark.svg" alt="" width="42" height="42"><span>Pranarta</span></a>
+  <div class="top-tools">
+    <label class="locale"><span id="flag">FR</span><svg><use href="#chevron"/></svg>
+      <select id="lang" data-label="language"><option lang="fr" value="fr">Français</option><option lang="en" value="en">English</option><option lang="es" value="es">Español</option></select>
+    </label>
+    <button id="help" data-label="help" aria-haspopup="dialog"><svg><use href="#info"/></svg></button>
+    <button id="install" aria-haspopup="dialog"><svg><use href="#down"/></svg><span data-i="install">Installer</span></button>
+  </div>
+</header>
+<main>
+  <section id="heading" aria-live="polite" aria-atomic="true">
+    <div class="kicker"><i></i><span data-i="title">Handpan interactif</span><i></i></div>
+    <div class="wheel">
+      <button id="previous" class="round" data-label="previous"><svg><use href="#prev"/></svg></button>
+      <div class="name"><h1 id="name">Mi Romanian Hijaz</h1><p id="scale" hidden></p></div>
+      <button id="next" class="round" data-label="next"><svg><use href="#arrow"/></svg></button>
+    </div>
+    <button id="picker" aria-haspopup="dialog"><span id="rank"></span><span class="division"></span><span data-i="allScales">Les 10 accordages</span><svg><use href="#chevron"/></svg></button>
+  </section>
+  <section id="player" data-label="playArea">
+    <div id="disc" role="group" data-label="playArea">
+      <div class="orbit" aria-hidden="true"></div>
+      <img id="fallback" src="art/pan0.webp" alt="" draggable="false" fetchpriority="high">
+      <canvas id="metal" aria-hidden="true"></canvas>
+      <div id="pads"></div>
+    </div>
+    <div class="tools">
+      <button id="listen"><svg><use href="#go"/></svg><span data-i="demo">Écouter</span></button>
+      <div class="meter" aria-hidden="true"></div>
+      <button id="labels" aria-pressed="false"><svg><use href="#show"/></svg><span data-i="notes">Notes</span></button>
+    </div>
+    <p id="tip" data-i="tip"></p>
+  </section>
+  <section id="settings" data-label="settings">
+    <div id="banks" role="group" data-label="banks"></div>
+    <div class="tones">
+      <h2 class="caps" data-i="tone">Timbre</h2>
+      <div id="colors" role="group" data-label="tone">
+        <button data-tone="0"><svg viewBox="0 0 24 24"><path d="M2 12h2m2-2v4m4-7v10m4-8v6m4-5v4m3-2h1"/></svg><span data-i="velvet">Feutré</span></button>
+        <button data-tone="1" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 11v2m4-5v8m4-13v18m4-15v12m4-10v8m4-6v4"/></svg><span data-i="natural">Naturel</span></button>
+        <button data-tone="2"><svg viewBox="0 0 24 24"><path d="M2 9v6m4-9v12m4-16v20m4-14v8m4-13v18m4-12v6"/></svg><span data-i="crystal">Cristal</span></button>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="record" class="gold"><svg><use href="#save"/></svg><span data-i="record">Enregistrer</span><time hidden>0:00</time></button>
+      <button id="takes" aria-haspopup="dialog"><svg><use href="#library"/></svg><span data-i="takes">Mes prises</span><small hidden></small></button>
+    </div>
+    <div id="status" role="status"></div>
+  </section>
+</main>
+<dialog aria-labelledby="modalName">
+  <div class="sheet">
+    <button class="round" id="close" data-label="close"><svg><use href="#cross"/></svg></button>
+    <div class="kicker">Pranarta <b>✦</b> Ibiza</div><h2 id="modalName"></h2>
+    <div id="content"></div>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Activez JavaScript pour jouer du handpan.</noscript>
+<script src="app.js"></script>
+<script src="render.js" async fetchpriority="low"></script>
+</body></html>

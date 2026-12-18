@@ -1,0 +1,27 @@
+Pranarta · Studio V4
+
+metal.mp3 — Pranarta, Tom Van Geem, from the handpan takes of Vacuum Master.
+Eleven isolated strikes, tuned and extended with resonant tails.
+The A3 and E5 pads use a neighboring recorded note, transposed.
+These recordings remain Pranarta material and are not part of the CC0 library.
+
+The following three orchestral recordings use CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+piano.mp3 — Versilian Community Sample Library
+Grand Piano, Steinway B, Sus, Close, velocity layer 3.
+14 notes from B♭2 through C5, in whole steps.
+https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
+
+violin.mp3 — Versilian Studios Chamber Orchestra 2, Community Edition
+Solo Violin, Arco Vib, piano dynamics, G3, A3, C4, E4, G4, A4, C5.
+Recorded by Sam Gossner and Simon Dalzell. Sample editing by Elan Hickler / Soundemote.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+
+flute.mp3 — Versilian Studios Chamber Orchestra 2, Community Edition
+Flute, sustained vibrato. E4, A4, C5, E5, A5, C6 and E6.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib
+
+Adaptations for the studio include trimming, mono downmix, EQ, level matching,
+note envelopes, room sound and MP3 encoding. The player transposes the nearest
+recording, adjusts tuning and adds stereo positioning.

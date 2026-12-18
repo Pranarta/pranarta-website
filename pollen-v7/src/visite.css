@@ -1,0 +1,277 @@
+#atmosphere,#evening,#stageMusic{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#atmosphere.loaded{opacity:1;transition:opacity .45s}
+#mistPoster{position:absolute;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#live img{opacity:0;transition:opacity .56s ease}
+#live img.active{opacity:1}
+
+/* The first scroll opens the artist's work. */
+.picture img{transform:translateX(var(--translation,0%)) scale(var(--scale,1))}
+#live{background:#0e100e}
+#live img{width:77%;object-position:58% 47%;mask-image:linear-gradient(270deg,transparent 1%,#000 34%)}
+#live img:nth-child(2){object-position:63% 38%}
+#live img:last-child{object-position:62% 36%}
+#live:after{transform:none;background:linear-gradient(0deg,#070e0fbb,transparent 30%,transparent 73%,#080d0ebf),linear-gradient(270deg,#0b100f 0%,#0d100fee 28%,transparent 62%)}
+#concert .block{right:7.8%;width:35%;max-width:740px}
+#concert h2{font-size:clamp(51px,min(6.6vw,11.3svh),144px);line-height:.92}
+#concert h2 em{display:block}
+#concert p{min-height:6.36em;margin:2.1svh 0 2.45svh;line-height:1.59;max-width:25.7em}
+.performances,.live-actions,.live-actions button,.song-links,.live-listen{display:flex;align-items:center}
+.performances{margin-top:3.3svh;gap:clamp(24px,2.1vw,49px);width:max-content;border-bottom:1px solid #efdcb234}
+.performances button{min-height:43px;position:relative;font-size:clamp(13px,1.08vw,21px);letter-spacing:.04em;opacity:.76;white-space:nowrap}
+.performances button:after{content:'';position:absolute;inset:auto 0 -1px;height:1px;transform:scaleX(0);transition:transform .39s ease;background:#f5d399}
+.performances button[aria-pressed=true]:after{transform:scaleX(1)}
+.performances button:hover,.performances [aria-pressed=true]{color:var(--sand);opacity:1}
+.live-actions{gap:clamp(18px,2.1vw,47px)}
+.live-actions button{white-space:nowrap;font-size:clamp(13px,1.01vw,18px);font-weight:550;min-height:46px;gap:12px}
+.live-actions .pill{background:#fbe0ad;color:#172125;transition:background .28s;border-radius:99px;padding:0 22px}
+.live-actions .pill:hover{background:#fff0d6}
+.live-actions svg{height:18px;width:18px;transition:transform .32s ease}
+.live-actions .pill:hover svg{transform:translateX(4px)}
+.live-actions .live-listen{gap:7px}
+.live-actions .live-listen[aria-pressed=true]{color:var(--sand)}
+#stageMusic{background:radial-gradient(ellipse 42% 71% at 31% 52%,#103733,#041718 62%,#020c0e 100%)}
+#orb{position:absolute;top:50%;left:31%;transform:translate(-50%,-50%);border-radius:50%;width:clamp(64px,min(6.8vw,10svh),136px);aspect-ratio:1;border:1px solid #ffde9a9c;display:grid;place-items:center;backdrop-filter:blur(8px);background:#031d1e55;transition:border-color .48s}
+#orb svg{width:31%;height:auto;color:#f6dfa9}
+#orb:before{content:'';position:absolute;inset:-12%;border:1px solid #ffecbc2b;border-radius:inherit;transition:transform .65s var(--ease)}
+#orb:hover{border-color:var(--sand)}
+#orb:hover:before{transform:scale(1.09)}
+#orb[aria-pressed=true]:before{animation:breathe 3s infinite linear}
+.song-links{gap:clamp(18px,1.92vw,37px)}
+.song-links .action{gap:8px;white-space:nowrap;letter-spacing:0}
+.song-links .action svg{transform:rotate(-46deg);width:18px}
+.song-links .action:hover svg{transform:translate(2px,-2px) rotate(-46deg)}
+#sound .block{right:8.6%;width:34.2%}
+#sound h2{margin-bottom:3.2svh}
+#sound h2 em{display:block}
+.tracks{margin-bottom:3.35svh}
+#evening{overflow:hidden}
+#evening img{position:absolute;width:100%;height:100%;object-fit:cover;mask-image:linear-gradient(90deg,transparent 18%,#000 63%)}
+.no-gl #orb{box-shadow:0 0 0 .45px #efcf97,0 0 52px 7vw #79e1b30f}
+.no-gl #orb:after{content:'';position:absolute;width:min(42vw,60svh);height:auto;aspect-ratio:1.7;background:url(assets/shape.webp) center/contain no-repeat;z-index:-1;opacity:.72}
+#stage.no-gl #atmosphere,.no-gl #atmosphere{display:none}
+#model{touch-action:pan-y pinch-zoom}
+#model .layer.lines{background:none;mask-image:none}
+.lines svg{width:100%;height:100%;fill:none;stroke:#e6d9a8;stroke-width:.7px;opacity:.72;transition:opacity .55s}
+#model .volume img{width:53%;margin-top:12%}
+#model.sliding .layer{transition-duration:.12s}
+#model[aria-pressed=true] .lines svg{opacity:.13}
+#model .type{padding-top:5.7%}
+#model .type b{letter-spacing:.134em}
+#model[aria-pressed=true] .type img{opacity:.95}
+#instrument{background:radial-gradient(ellipse 72% 91% at 29% 42%,#0d302bbd,#041715f1 57%,#020c0e 100%),url(assets/lame.jpg) center/cover;overflow:clip;touch-action:pinch-zoom;user-select:none}
+#instrument #world{display:block;touch-action:none}
+#instrument .solo-bar{position:absolute;inset:0;pointer-events:none}
+.solo-bar img{position:absolute;top:var(--edge);left:var(--pad);width:clamp(42px,4.1vw,80px)}
+.solo-bar .close{pointer-events:auto}
+#instrument #pan{position:absolute;inset:0;pointer-events:none}
+#instrument #pan button{pointer-events:auto}
+#instrument #imprint{display:none;position:absolute;left:31.2%;top:50%;width:min(49vw,79svh);transform:translate(-50%,-50%);pointer-events:none}
+.flat-player #instrument #imprint{display:block}
+.flat-player #instrument #world,.flat-player #studioPan #world{display:none}
+.menu-items{margin-left:58%;width:41%}
+.menu-items button{font-size:clamp(30px,min(3.55vw,6.1svh),80px)}
+.menu-items .social{margin-top:3.1svh}
+#menu nav .quick-studio{margin-top:1.5svh;line-height:1.4;min-height:39px}
+#menu nav .quick-studio small{width:15px}
+@media(min-aspect-ratio:101/100) and (max-width:1179px){
+  #sound .block{right:7.4%;width:36.4%}
+  #concert .block{width:38%;right:7.2%}
+  .song-links{gap:17px}
+  .song-links .action{gap:5px;font-size:clamp(11px,1.22vw,14px)}
+  .performances{gap:clamp(15px,2.65vw,30px)}
+  .live-actions .pill{padding:0 16px}
+}
+@media(max-aspect-ratio:101/100){
+ #concert .block,#sound .block{width:86%;right:7%;left:7%;max-width:660px;bottom:13.6%;top:auto}
+ #live img{width:100%;height:60%;mask-image:linear-gradient(0deg,transparent 0%,#000 45%);object-position:48% 51%}
+ #live img:nth-child(2){object-position:55% 36%}
+ #live img:last-child{object-position:55% 44%}
+ #live:after{background:linear-gradient(#050c0dbb,transparent 24%,#050c0d0a 40%,#070d0e 62%)}
+ #concert h2{font-size:min(11.9vw,7.3svh);line-height:.96}
+ #concert h2 em,#sound h2 em{display:inline}
+ #concert p{min-height:auto;max-width:31.6em;margin:1.72svh 0 2.28svh;line-height:1.52}
+ .performances{margin-top:1.42svh;gap:clamp(25px,7vw,55px)}
+ .performances button{min-height:38px;font-size:clamp(13px,2.03vw,17px)}
+ .live-actions{gap:24px}
+ .live-actions button{min-height:44px;font-size:clamp(13px,2.2vw,16px);gap:10px}
+ .live-actions .pill{padding:0 18px}
+ #stageMusic{background:radial-gradient(ellipse 79% 44% at 50% 29%,#103733,#041718 62%,#020c0e 100%)}
+ #sound .block{text-align:center;max-width:none}
+ #orb{top:29%;left:50%;width:clamp(52px,min(13.7vw,7.4svh),95px)}
+ #sound h2{margin-bottom:1.47svh}
+ .tracks{margin-bottom:2.7svh}
+ .song-links{justify-content:center;gap:clamp(18px,4.5vw,36px)}
+ #evening img{height:70%;mask-image:linear-gradient(0deg,transparent 13%,#000 42%)}
+ #instrument{background:radial-gradient(ellipse 81% 57% at 50% 31%,#0d302bbd,#041715ea 70%,#020c0e 100%),url(assets/lame.jpg) center 38%/155% auto no-repeat}
+ #instrument #imprint{left:50%;top:32.4%;width:min(83vw,39svh)}
+ .menu-items{margin-left:9%;width:86%}
+ .menu-items button{font-size:min(8.7vw,5.9svh)}
+}
+@media(max-width:550px){
+ .brand span{display:none}
+ .song-links .action{font-size:clamp(11px,3.3vw,15px)}
+ .song-links{gap:5vw}
+ .song-links .action svg{width:15px}
+ #live img{height:54%}
+ #concert .block{bottom:13.2%}
+ #concert h2{font-size:min(11.7vw,6.72svh)}
+ #concert p{font-size:14px}
+ .menu-items{margin-left:8%}
+ .menu-items button{font-size:min(8.55vw,5.8svh)}
+}
+@media(max-width:365px),(orientation:portrait) and (max-height:700px){
+ #live img{height:48%}
+ #concert .block,#sound .block{bottom:12.8%}
+ #concert h2{font-size:min(11.3vw,6.48svh)}
+ .performances{margin-top:.7svh;gap:6.4vw}
+ .performances button{min-height:34px;font-size:12px}
+ #concert p{margin:1.23svh 0 1.94svh;font-size:13px;line-height:1.4}
+ .live-actions{gap:14px}
+ .live-actions button{font-size:12px;min-height:38px;gap:6px}
+ .live-actions .pill{padding:0 12px}
+ .song-links{gap:14px}
+ .song-links .action{gap:4px}
+ #orb{width:min(14vw,7.5svh)}
+ .menu span{display:none}
+}
+@media(min-aspect-ratio:101/100) and (max-height:625px){
+  #concert .block{width:41%;right:6.8%}
+  #concert .block>small{display:none}
+  #concert h2{font-size:min(6.12vw,9.3svh)}
+  #concert h2 em{display:inline}
+  .performances{margin-top:1.15svh}
+  .performances button{min-height:31px;font-size:clamp(11px,1.38vw,14px)}
+  #concert p{margin:1.9svh 0 2svh;font-size:clamp(11px,min(1.59vw,3.2svh),16px);line-height:1.39;min-height:0}
+  .live-actions{gap:13px}
+  .live-actions .pill{padding:0 15px}
+  .live-actions button{min-height:34px;font-size:clamp(11px,1.42vw,14px);gap:6px}
+  .live-actions svg{width:15px}
+  #sound .block{width:40%;right:6.3%}
+  #sound h2{font-size:min(6vw,9.6svh);margin-bottom:1svh}
+  #sound h2 em{display:inline}
+  .tracks{margin-bottom:1.77svh}
+  .song-links .action{font-size:clamp(10px,1.39vw,14px);gap:4px}
+  .song-links .action svg{width:15px}
+  #sound .tracks button{padding:.8svh 0}
+  #orb{width:min(8vw,14svh)}
+  .menu-items{padding:5svh 0 3svh}
+  .menu-items img{width:34px;margin-bottom:1.37svh}
+  .menu-items button{font-size:min(4vw,6.4svh);line-height:1.26}
+ #menu nav :is(.quick-studio,.quick-pan){min-height:27px;font-size:min(21px,4.8svh);margin:0}
+  .menu-items .social{font-size:11px;gap:15px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ #concert .block,#sound .block{width:44%;right:4%}
+ .performances{gap:2.9vw}
+ .performances button{min-height:29px;font-size:11px}
+ #concert p{font-size:11px}
+ .live-actions{gap:11px}
+ .live-actions .pill{padding:0 11px}
+ .live-actions button{min-height:30px}
+ .live-actions svg{width:14px}
+ .song-links{gap:10px}
+ .song-links .action{font-size:10px}
+ .menu-items{margin-left:55%;width:44%}
+}
+
+
+/* Match the static render to the projection used by the 3D camera. */
+#fallback #mistPoster{width:min(61vw,81.34svh)}
+@media(max-aspect-ratio:101/100){
+ #fallback #mistPoster{width:min(104.7vw,72.25svh)}
+ #shade{background:linear-gradient(180deg,#01090c70,transparent 15%,transparent 80%,#01090e3b)}
+}
+@media(max-aspect-ratio:76/100),(max-width:620px) and (orientation:portrait){
+ #fallback #mistPoster{width:min(104.7vw,61svh)}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #stage[data-chapter=home] .tools{gap:20px}
+ #stage[data-chapter=home] .contact{display:none}
+ #home .mast{top:9.1%}
+ .paths{bottom:max(15.4%,55px);height:15.9svh}
+ .mast h1{font-size:min(8vw,13.2svh)}
+ #home .mast p{margin-top:1.04svh}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #home .mast{top:6.7%}
+ .paths{bottom:15%;height:15.2svh}
+ footer{height:31px}
+ #meter i{max-height:16px}
+}
+@media(max-aspect-ratio:101/100) and (max-height:690px){
+ #orb{top:27.5%}
+ #pan .block{top:54.2%}
+}
+@media(max-width:365px) and (orientation:portrait){
+ #player{gap:0}
+ #counter{gap:8px}
+ #counter i{width:26px}
+ #scroll{bottom:2px}
+ .menu{min-width:34px;justify-content:center}
+}
+#instrument{background-color:#020d0d}
+#instrument .solo-bar .close:focus-visible:not(:hover){outline-offset:3px;outline-width:1px}
+
+
+.tracks input[type=range]{appearance:none;display:block;padding:0;cursor:ew-resize;height:26px;margin:0;background:linear-gradient(to right,#ffdfa5 var(--played,0%),#d3d5ad4a var(--played,0%)) 0 50%/100% 1px no-repeat}
+.tracks input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:9px;border-radius:50%;background:#ffe5bd;box-shadow:0 0 15px #f4cd7da6;transition:scale .28s}
+.tracks input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;border:0;background:#ffe5bd}
+.tracks input[type=range]:active::-webkit-slider-thumb{scale:1.55}
+.tracks input[type=range]:focus-visible{outline:1px solid #ffdfa5;outline-offset:1px}
+.tracks button.on{border-bottom-color:transparent}
+@media(max-aspect-ratio:101/100){
+ #live img:nth-child(n+2){top:6.5%;height:52%;object-position:55% top;mask-image:linear-gradient(180deg,transparent 0%,black 11% 61%,transparent 100%)}
+ #live img:nth-child(3){top:6.8%;height:51%;object-position:54% top}
+ #live:after{background:linear-gradient(#050c0d80,transparent 18%,#050c0d0a 40%,#070d0e 62%)}
+}
+@media(max-aspect-ratio:101/100) and (max-height:700px){
+ #live img:nth-child(n+2){top:8%;height:40%}
+ .tracks input[type=range]{height:19px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .tracks input[type=range]{height:17px}
+}
+
+
+#menu .menu-items{padding-top:4svh;padding-bottom:4svh}
+#menu .menu-items>img{display:block;margin-bottom:2.55svh}
+#menu .menu-items .social{margin-top:3svh}
+@media(min-aspect-ratio:101/100){
+ #menu nav [data-go]{font-size:min(3.43vw,5.85svh);line-height:1.28}
+}
+@media(max-aspect-ratio:101/100){
+ #menu nav [data-go]{font-size:min(8vw,5.2svh);line-height:1.4}
+}
+@media(max-height:625px) and (orientation:landscape){
+ #menu .menu-items{padding:3svh 0}
+ #menu .menu-items>img{display:none}
+ #menu nav [data-go]{font-size:min(4vw,6.32svh);line-height:1.22}
+ #menu .menu-items .social{margin-top:1.4svh}
+}
+
+
+/* A direct way to play, without covering the particle sculpture. */
+header .play-pan{pointer-events:auto;color:#f5d399;display:inline-flex;align-items:center;gap:11px;min-height:44px;white-space:nowrap;letter-spacing:.13em}
+header .play-pan:hover{color:#fff2db}
+.play-pan svg{transition:transform .65s ease}
+.play-pan:hover svg{transform:rotate(45deg)}
+.play-pan em{display:none;font-style:normal}
+#stage:not([data-chapter=home]) .play-pan,#stage[data-chapter=home] .brand span{display:none}
+#menu nav .more-games,#menu nav .quick-studio{margin-top:.22em}
+#menu nav .quick-pan small{width:15px}
+@media(max-width:740px),(max-height:490px) {
+  header .play-pan{gap:7px;letter-spacing:.12em}
+  header .play-pan span{display:none}
+  header .play-pan em{display:inline}
+  header .play-pan svg{width:21px;height:21px}
+}
+@media(max-width:420px) {
+  #stage[data-chapter=home] .tools{gap:clamp(13px,5vw,24px)}
+}
+@media(max-width:355px) {
+  #stage[data-chapter=home] .menu span{display:none}
+}
+@media(max-height:625px) and (orientation:landscape) {
+ #menu nav .more-games,#menu nav .quick-studio{margin-top:0}
+ #menu nav [data-go]{line-height:1.14;font-size:min(3.9vw,6.1svh)}
+}

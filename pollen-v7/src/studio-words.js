@@ -1,0 +1,50 @@
+export const studioWords = {
+  fr:{
+    studio:'Le studio',names:['Handpan','Piano','Violon','Flûte'],download:'Télécharger la boucle en WAV',grid:'Grille',keys:'Instrument',
+    play:'Lecture',pause:'Pause',record:'Enregistrer',end:'Terminer',beat:['Sans rythme','House','Break','Baléares'],
+    ready:'Touchez le centre pour accentuer une note, le bord pour l’adoucir. Glissez pour les enchaîner.',
+    all:'Jouez avec la boucle. Coupez une piste pour la rejouer à votre façon.',
+    armed:'Jouez la première note pour lancer la boucle.',
+    rolling:'Enregistrement en cours. Jouez vos notes, puis touchez Terminer.',
+    more:'Choisissez un autre instrument pour ajouter une piste.',
+    edit:'Touchez une case pour ajouter ou retirer une note.',
+    mute:'Couper',unmute:'Réactiver',solo:'Écouter',undo:'Annuler la dernière action',
+    clear:'Effacer la boucle',clearTrack:'Effacer la piste',snap:'Caler sur le tempo',
+    demo:'Démo',noAudio:'Le son est indisponible sur ce navigateur.',saved:'Fichier WAV prêt.',unheard:'Activez une piste pour écouter la boucle.',
+    failed:'Le navigateur n’a pas pu exporter le son.',local:'Cette boucle restera dans cet onglet.',full:'Piste pleine. Retirez une note ou changez de piste.',
+    bar:'Mesure',bars:'Mesures',rhythm:'Rythme',prevBar:'Mesure précédente',nextBar:'Mesure suivante',slower:'Ralentir',faster:'Accélérer',
+    beyond:'Allongez la boucle pour retrouver les notes hors cadre.',keyHint:'Clavier  ·  Espace   1 — 9   A Z E',beatWord:'temps',tap:'Jouer',live:'Dans la boucle'
+  },
+  en:{
+    studio:'The studio',names:['Handpan','Piano','Violin','Flute'],download:'Download the loop as WAV',grid:'Grid',keys:'Instrument',
+    play:'Play',pause:'Pause',record:'Record',end:'Finish',beat:['No beat','House','Break','Balearic'],
+    ready:'Tap the centre for a stronger note, the edge for a softer one. Slide to play several notes.',
+    all:'Play along. Mute one part to play it your way.',
+    armed:'Play your first note to start the loop.',
+    rolling:'Recording. Play your notes, then tap Finish.',
+    more:'Choose another instrument to add a layer.',
+    edit:'Tap a cell to add or remove a note.',
+    mute:'Mute',unmute:'Unmute',solo:'Listen',undo:'Undo last change',
+    clear:'Clear loop',clearTrack:'Clear track',snap:'Snap to beat',
+    demo:'Demo',noAudio:'Audio is unavailable in this browser.',saved:'WAV file ready.',unheard:'Unmute a track to hear the loop.',
+    failed:'This browser could not export the audio.',local:'The loop will stay in this tab.',full:'Track full. Remove a note or switch tracks.',
+    bar:'Bar',bars:'Bars',rhythm:'Beat',prevBar:'Previous bar',nextBar:'Next bar',slower:'Slower',faster:'Faster',
+    beyond:'Extend the loop to hear the remaining notes.',keyHint:'Keyboard  ·  Space   1 — 9   Q W E',beatWord:'beat',tap:'Play',live:'In the loop'
+  },
+  es:{
+    studio:'El estudio',names:['Handpan','Piano','Violín','Flauta'],download:'Descargar el bucle en WAV',grid:'Cuadrícula',keys:'Instrumento',
+    play:'Reproducir',pause:'Pausa',record:'Grabar',end:'Terminar',beat:['Sin ritmo','House','Break','Balear'],
+    ready:'Toca el centro para acentuar la nota o el borde para suavizarla. Desliza el dedo para enlazarlas.',
+    all:'Toca con el bucle. Silencia una pista para tocarla a tu manera.',
+    armed:'Toca la primera nota para empezar el bucle.',
+    rolling:'Grabando. Toca las notas y pulsa Terminar.',
+    more:'Elige otro instrumento para añadir una pista.',
+    edit:'Toca una casilla para añadir o quitar una nota.',
+    mute:'Silenciar',unmute:'Activar',solo:'Escuchar',undo:'Deshacer el último cambio',
+    clear:'Borrar el bucle',clearTrack:'Borrar pista',snap:'Ajustar al tempo',
+    demo:'Demo',noAudio:'El sonido no está disponible en este navegador.',saved:'Archivo WAV listo.',unheard:'Activa una pista para escuchar el bucle.',
+    failed:'No se pudo exportar el sonido.',local:'El bucle se guardará en esta pestaña.',full:'Pista llena. Borra una nota o cambia de pista.',
+    bar:'Compás',bars:'Compases',rhythm:'Ritmo',prevBar:'Compás anterior',nextBar:'Compás siguiente',slower:'Más lento',faster:'Más rápido',
+    beyond:'Alarga el bucle para recuperar las notas restantes.',keyHint:'Teclado  ·  Espacio   1 — 9   Q W E',beatWord:'tiempo',tap:'Tocar',live:'En el bucle'
+  }
+}

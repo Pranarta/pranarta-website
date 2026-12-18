@@ -1,0 +1,364 @@
+/* The musical instrument and its four-track looper share the WebGL canvas. */
+#studio{
+  --accent:#f6d5a2;--active:#c2f2da;--red:#f0a182;--studio-line:#d8e6d32a;--fsize:clamp(13px,1vw,18px);
+  --surface:radial-gradient(ellipse at 29% 42%,#1436357d 0%,#041312a8 40%,#03110ffc 80%);
+  background:var(--surface),#031412 url(assets/lame.jpg) center/cover;
+  color:#fff1df;touch-action:pan-y;
+}
+#studio::backdrop{background:#031011;backdrop-filter:none}
+#studio:focus{outline:none}
+#studio[open]{animation:unfold .52s var(--ease)}
+@keyframes unfold{from{opacity:0;transform:scale(1.032)}to{opacity:1;transform:none}}
+#studio *{-webkit-user-select:none;user-select:none;box-sizing:border-box}
+#studio input{-webkit-user-select:text;user-select:text}
+#studio svg{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#studio button:disabled{opacity:.34;cursor:default}
+#studio button:focus-visible,#studio select:focus-visible{outline-offset:2px}
+.cabinet{margin:auto;position:relative;width:min(93vw,2050px);min-height:90svh;display:flex;flex-direction:column;align-items:stretch}
+.console-bar{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding-bottom:2svh;border-bottom:1px solid var(--studio-line)}
+.studio-wordmark,.studio-file{display:flex;align-items:center;gap:16px}
+.studio-wordmark{font:400 clamp(18px,1.66vw,28px) var(--name);text-transform:uppercase;letter-spacing:.15em}
+.studio-wordmark img{width:clamp(40px,3.8vw,72px);height:auto}
+#studioTitle{font:400 italic clamp(35px,min(3.55vw,6.3svh),86px)/1 var(--serif);letter-spacing:-.04em}
+.studio-file{justify-content:flex-end;gap:clamp(26px,3.1vw,60px)}
+#studio .close{position:static;width:44px;height:44px}
+#saveWav,#editMode,.tempo,.picker,#snap,#clearTrack{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:42px;font:550 var(--fsize)/1.2 Manrope;letter-spacing:.012em;
+}
+#saveWav{font-size:clamp(12px,1vw,19px);letter-spacing:.1em;color:var(--accent)}
+#saveWav:not(:disabled):hover{color:white}
+.table{flex:auto;display:grid;grid-template-columns:50% 43.5%;align-items:center;justify-content:space-between;padding:3vh 2.4vw 0 .45vw}
+#playArea{position:relative;display:grid;justify-items:center;align-content:center;isolation:isolate}
+#wheel{
+  position:relative;width:min(42vw,70svh,930px);aspect-ratio:1;border-radius:50%;
+  --sheen:#fadaa7;touch-action:none;cursor:pointer;-webkit-touch-callout:none;
+  box-shadow:0 12px 70px #000b,0 1px 3px #0008;
+}
+.outer-rim{pointer-events:none;position:absolute;inset:-3%;border-radius:50%;border:1px solid #d6bd864f}
+.outer-rim:before{content:'';position:absolute;inset:1.1%;border-radius:50%;background:repeating-conic-gradient(#fcd8a299 0deg .18deg,transparent .18deg 2deg);mask-image:radial-gradient(closest-side,transparent 99%,black 99.3%)}
+#keyboardHint{font-size:clamp(9px,.73vw,16px);font-weight:550;letter-spacing:.21em;color:#ffefcfab;white-space:pre;margin-top:5.25svh}
+@media (pointer:coarse){#keyboardHint{display:none}}
+#wheel #world,#wheel #studioPan,#panStill,#keys,#platter,.traces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:50%;touch-action:none}
+#wheel #world{transition:none}
+#wheel:not([data-instrument="0"]) #studioPan,#wheel[data-instrument="0"] #platter,#wheel:not(.still) #panStill{opacity:0}
+#studioPan,#platter{transition:opacity .42s var(--ease)}
+#platter{background:radial-gradient(circle,#060d0d,#111c1f 58%,#080d0e 70%);border:1px solid #e6c382b5;box-shadow:inset 0 0 0 3px #0f1714,inset 0 0 0 4px #b995602e,inset 0 0 0 7px #c4975944,inset 0 0 0 9px #0c1917}
+.soundboard{position:absolute;inset:2.7%;border-radius:50%;background:repeating-radial-gradient(circle at center,transparent 0 1px,#eca64812 1px 2px,transparent 3px 4px),conic-gradient(from 25deg,#f9c88b11,#8a9e8517,#fffbd036,#c3874c13,#ffefbb09,#9de6d542,#10101111,#f9c88b11);border:1px solid #f1b2754d}
+.label-disc{position:absolute;inset:25%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px #e1be7a77,0 0 0 6px #060e0e,0 0 0 7px #e1be7a4d,0 0 0 10px #dca35b1a}
+.label-disc span,.album{background-image:url(assets/trio.jpg);background-size:306% 102%;background-position:var(--photo,1%) center}
+.label-disc span{display:block;width:100%;height:100%;border-radius:50%;filter:brightness(.85)}
+.label-disc:after{content:'';position:absolute;inset:0;box-shadow:0 0 20px #000b inset;border-radius:50%}
+#wheel[data-instrument="2"],[data-voice="2"]{--photo:50%;--sheen:#f3b780}
+#wheel[data-instrument="3"],[data-voice="3"]{--photo:99%;--sheen:#abdecc}
+.traces i{
+ position:absolute;top:50%;left:50%;width:19.2%;height:19.8%;transform-origin:50% 241%;
+ transform:translate(-50%,-241%) rotate(var(--deg));border-radius:16% 16% 24% 24%;
+ background:linear-gradient(180deg,#b99a66,#fff3d4 10%,#f0dbb3 89%,#b5a381 93%,#65533d 95%,#301d10);
+ box-shadow:0 3px 8px #0009,inset 0 1px 3px #eecfa0;clip-path:polygon(0 0,100% 0,80% 100%,20% 100%);
+ transition:filter .25s;
+}
+.traces i.sounding{filter:brightness(1.55)}
+#wheel[data-instrument="1"] .traces :is(i:nth-child(4),i:nth-child(6),i:nth-child(11)){background:linear-gradient(160deg,#49443b,#030608 30% 87%,#5f4b39 89%,#141414 95%)}
+#wheel[data-instrument="2"] .traces i{
+ width:6.5%;border:none;clip-path:none;box-shadow:none;
+ background:repeating-linear-gradient(90deg,transparent 0 14%,#472513 15% 16%,#c88a55 17% 18%,#ffe0ab 19%,transparent 23% 32%);
+}
+#wheel[data-instrument="2"] .soundboard{background:repeating-radial-gradient(circle at center,#a35a220a 0 1px,#fff0cb0a 2px 3px),conic-gradient(from 21deg,#211609,#80361f,#4a2211,#843a15,#211609)}
+#wheel[data-instrument="3"] .traces i{border-radius:100%;width:16%;height:16%;transform-origin:50% 286%;transform:translate(-50%,-286%) rotate(var(--deg));background:conic-gradient(#40625f,#f4e3bf,#17201b,#a3b7ab,#f8e9c2,#40625f);clip-path:none}
+#wheel[data-instrument="3"] .traces i:before{content:'';position:absolute;inset:5%;border-radius:50%;border:1px solid #141919;box-shadow:0 0 5px #0008;background:radial-gradient(circle,#254546 10%,#0a1a1b 65%,#ddceb5 72%,#151815)}
+#keys .disc-key{
+ position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;
+ width:14%;height:14%;transform:translate(-50%,-50%);border-radius:50%;color:#ffebcb;
+}
+.disc-key span{
+ display:grid;place-items:center;aspect-ratio:1;width:70%;border-radius:50%;
+ font:570 clamp(12px,min(1.1vw,1.9svh),24px)/1 Manrope;letter-spacing:.015em;
+ background:radial-gradient(ellipse at 20% 20%,#112327c7,#051313da);box-shadow:0 0 0 1px #f4cd856b,0 4px 13px #0006;
+ transition:transform .22s var(--ease),color .19s,background .17s
+}
+.disc-key[data-key="0"] span{width:98%;font-size:clamp(15px,min(1.45vw,2.4svh),26px)}
+#wheel[data-instrument="1"] .disc-key:not([data-key="0"],.accidental) span{color:#181610;background:none;box-shadow:none}
+#wheel[data-instrument="1"] .accidental span{background:none;box-shadow:none}
+#wheel[data-instrument="3"] .disc-key:not([data-key="0"]) span{background:none;box-shadow:none}
+@media(hover:hover){
+ #keys .disc-key:hover span{transform:scale(1.12);box-shadow:0 0 0 1px var(--sheen),0 0 12px #fff3}
+}
+#studio #wheel #keys .disc-key.sounding span{
+ transform:scale(.92);background:var(--sheen);color:#082121;box-shadow:0 0 0 2px #111,0 0 0 3px var(--sheen),0 0 30px #fec07970;
+ transition-duration:.055s;
+}
+#deck{position:relative;font-size:var(--fsize);--divisions:8;--position:0%;max-width:780px}
+.deck-top,#settings,#transport,.deck-extra,.editor-bar{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.deck-top h3{margin:0;font:400 clamp(44px,min(5.1vw,8svh),110px)/1 var(--serif);letter-spacing:-.04em}
+#editMode{color:var(--accent)}
+#editMode[aria-pressed=true]{color:var(--active)}
+#editMode svg{width:17px}
+#hintStudio{display:flex;align-items:center;color:#e3ddcfcd;min-height:3.1em;font-size:clamp(13px,1.03vw,19px);line-height:1.5;margin:1.3svh 0 2svh;text-wrap:pretty}
+#studio.is-recording #hintStudio{color:#ffbf98}
+#parts{border-top:1px solid var(--studio-line)}
+.track-row{display:flex;align-items:stretch;position:relative;isolation:isolate;height:clamp(56px,min(8.7svh,6.4vw),120px);border-bottom:1px solid var(--studio-line)}
+.track-row:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#ffdf9940,#ffdf990b);border-left:2px solid #fedb9e;opacity:0;transition:opacity .35s}
+.track-row.selected:before{opacity:1}
+.instrument{display:grid;grid-template-columns:clamp(41px,min(6.4svh,4.8vw),88px) 25% minmax(0,1fr);align-items:center;gap:clamp(10px,1.1vw,26px);padding:0 0 0 clamp(5px,.75vw,18px);flex:1;min-width:0;text-align:left}
+.album{height:72%;aspect-ratio:1;border-radius:50%;display:block;filter:brightness(.78);transition:transform .35s,filter .35s;box-shadow:0 0 0 1px #ffe4c024}
+[data-voice="0"] .album{background:url(assets/hand.jpg) center/cover}
+.selected .album,.instrument:hover .album{filter:none;box-shadow:0 0 0 2px #191915,0 0 0 3px #e7c68da1}
+.instrument-name{font:480 clamp(21px,min(2.15vw,3.9svh),44px)/1 var(--serif);letter-spacing:-.03em}
+.selected .instrument-name{color:#ffdfac}
+.track-row.sounding .album{transform:scale(1.075);filter:brightness(1.14)}
+.mute{width:clamp(42px,4.2vw,86px);display:grid;place-items:center;opacity:.82}
+.mute[aria-pressed=true]{color:#ff997a}
+.muted .instrument{opacity:.56}
+.muted .audible,.track-row:not(.muted) .quiet{display:none}
+.score{height:51%;position:relative;display:block;background:repeating-linear-gradient(90deg,#ffdfb932 0 1px,transparent 1px calc(100% / var(--divisions)));border-right:1px solid #ffdfb932}
+.score:before{content:'';height:1px;position:absolute;top:50%;inset-inline:0;background:#f8dfbf2a}
+.score i{display:block;position:absolute;inset:0}
+.score b{width:clamp(3px,calc(85% / var(--divisions)),21px);height:3px;background:#ffe1a3;border-radius:2px;box-shadow:0 1px 3px #0004;position:absolute;left:var(--n);max-width:calc(100% - var(--n))}
+.score:after{content:'';position:absolute;top:-19%;bottom:-19%;width:1px;left:var(--position);background:#f9fff9;box-shadow:0 0 5px #d9ffdb;opacity:0}
+.is-playing .score:after{opacity:.88}
+.muted .score b{opacity:.44}
+#settings{padding:1.3svh 0 1.7svh;gap:clamp(3px,.5vw,16px)}
+.tempo{gap:2px}
+.tempo button{width:clamp(25px,2.4vw,47px);height:40px;display:grid;place-items:center}
+.tempo label,.picker{white-space:nowrap;position:relative;font-variant-numeric:tabular-nums}
+.tempo input{outline-offset:1px;appearance:textfield;min-width:0;width:3.2ch;color:inherit;font:inherit;background:transparent;border:0;text-align:right;padding:0}
+.tempo input::-webkit-inner-spin-button,.tempo input::-webkit-outer-spin-button{appearance:none;display:none}
+.picker select{appearance:none;cursor:pointer;border:0;color:inherit;background:transparent;height:42px;padding-right:17px;font:inherit}
+.picker i{pointer-events:none;position:absolute;right:3px;top:44%;content:'';width:6px;height:6px;transform:rotate(45deg);border-right:1px solid;border-bottom:1px solid}
+.picker option{background:#112424}
+#transport{gap:clamp(7px,1.1vw,27px)}
+#transport button{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:clamp(45px,6svh,66px);border-radius:50px}
+#record,#run{flex:1;font-size:clamp(14px,1.04vw,21px);font-weight:570}
+#record{background:#edca96;color:#182321;min-width:34%}
+#record:hover{background:#ffe5bd}
+#record i{width:11px;height:11px;border-radius:50%;background:#922f1e}
+#record[aria-pressed=true]{color:#fff2e2;background:#a53723}
+#record[aria-pressed=true] i{border-radius:2px;background:#fff2e2}
+#run,.tool{border:1px solid #ffe6bc5e}
+#run[aria-pressed=true]{color:var(--active);border-color:#bceac2c9}
+#run svg{fill:currentColor;stroke:none;width:17px}
+.tool{aspect-ratio:1}
+.tool:enabled:hover,#run:hover{border-color:var(--accent)}
+#settings svg{height:16px}
+.deck-extra{margin-top:1.05svh;color:#e3dacaaf}
+#snap,#clearTrack{font-size:clamp(12px,.94vw,17px)}
+#snap i{height:17px;width:29px;background:#899b922a;border-radius:20px;position:relative;transition:background .3s}
+#snap i:after{content:'';display:block;position:absolute;left:3px;top:3px;background:#e4e6d6;width:11px;height:11px;border-radius:50%;transition:transform .25s}
+#snap[aria-pressed=true] i{background:#397c63}
+#snap[aria-pressed=true] i:after{transform:translateX(12px)}
+#snap[aria-pressed=true]{color:#d8ead8}
+
+#editor{display:flex;flex-direction:column;gap:12px;padding:0 5.2%;height:min(68svh,51vw);min-height:320px}
+.editor-bar{justify-content:center;height:36px;flex-shrink:0;gap:18px}
+.editor-bar strong{font:500 14px Manrope;font-variant-numeric:tabular-nums}
+.editor-bar button{display:grid;place-items:center;width:40px;height:40px}
+#roll{flex:1;display:grid;grid-template-columns:46px repeat(8,1fr);gap:4px;touch-action:manipulation}
+.column{display:grid;grid-template-rows:16px repeat(13,1fr);gap:4px}
+.column small,.column span{display:grid;place-items:center;font-size:12px;font-variant-numeric:tabular-nums;line-height:1;text-align:right}
+.column span{justify-content:flex-end;margin-right:6px;color:#efdfc6}
+.column small{color:#e0bb83}
+.column .cell{background:#a2e8de0c;border:1px solid #fff4d419;border-radius:4px;transition:background .1s}
+.column:nth-child(even) .cell{background:#c9e6d81a}
+.column.playing .cell{background:#88c6bc38}
+.column .cell:hover{border-color:var(--active)}
+.column .cell[aria-pressed=true]{background:#e2bb82;box-shadow:0 1px 5px #020d0f66}
+.column.playing .cell[aria-pressed=true]{background:#d7ffec}
+@media(min-aspect-ratio:101/100) and (max-width:1150px){
+  #studio{--fsize:12px}
+  .table{padding:2svh 0 0;grid-template-columns:48% 49%}
+  #deck{padding:0 1%}
+  #wheel{width:min(40vw,70svh)}
+  .disc-key span{font-size:clamp(10px,1.12vw,13px)}
+  .track-row{height:clamp(52px,8.35svh,82px)}
+  .deck-top h3{font-size:min(5.5vw,7.8svh)}
+  #record,#run{min-width:0;font-size:13px}
+  #transport button{gap:7px}
+}
+@media(min-aspect-ratio:101/100) and (max-height:650px){
+  .cabinet{min-height:94svh;width:94vw}
+  .console-bar{padding-bottom:1svh}
+  .studio-wordmark img{width:32px}
+  .studio-wordmark{font-size:16px}
+  #studioTitle{font-size:30px}
+  #studio .close{height:34px;width:34px}
+  .table{grid-template-columns:44% 54%;padding:1.75svh 0 0}
+  #wheel{width:min(37vw,72svh)}
+  #keyboardHint{font-size:8px;margin-top:3svh}
+  .disc-key span{font-size:clamp(9px,2.52svh,13px)}
+  .disc-key[data-key="0"] span{font-size:12px}
+  #studio{--fsize:11px}
+  .track-row{height:clamp(34px,10.4svh,60px)}
+  .instrument-name{font-size:clamp(18px,4.1svh,24px)}
+  #transport button{height:37px;gap:6px;font-size:12px}
+  #settings{padding:.68svh 0}
+  #settings *,#settings button,.deck-extra button{min-height:0}
+  #settings select,.tempo button,.deck-extra button{height:34px}
+  #settings svg{height:14px}
+  #studio .deck-extra{margin-top:0}
+  .deck-extra button{font-size:11px!important}
+  #hintStudio{margin:0 0 1.5svh;font-size:12px;min-height:2.55em;line-height:1.3}
+  #editMode{min-height:32px;font-size:12px}
+  .deck-top{position:relative}
+  .deck-top h3{font-size:clamp(23px,6svh,34px)}
+  #editor{height:78svh;min-height:270px;gap:2px;padding:0 1.5% 0 0}
+  #roll{gap:2px;grid-template-columns:34px repeat(8,1fr)}
+  .editor-bar{height:28px}
+  .column{gap:2px}
+  .column span,.column small{font-size:10px}
+}
+@media(min-aspect-ratio:101/100) and (max-height:460px){
+  #studioTitle{font-size:25px}
+  .studio-wordmark span{font-size:13px}
+  #studio .close{height:31px;width:31px}
+  .table{padding-top:.6svh}
+  .console-bar{padding-bottom:0}
+  .track-row{height:clamp(30px,9svh,40px)}
+  #keyboardHint{display:none}
+  #hintStudio{font-size:11px;margin:0 0 .8svh}
+  #settings select,.tempo button,.deck-extra button{height:30px}
+  #settings{padding:.55svh 0}
+  #transport button{height:34px;font-size:11px}
+  #transport .tool{width:34px}
+  #transport .tool svg,.mute svg{width:16px}
+  .deck-top h3{font-size:25px}
+  #editor{min-height:246px}
+}
+@media(min-aspect-ratio:101/100) and (max-width:735px){
+  #studio{--fsize:10px}
+  .instrument{grid-template-columns:26px 28% minmax(0,1fr)}
+  .instrument-name{font-size:16px}
+  #transport button{gap:5px;font-size:10px}
+  .tempo button{width:20px}
+  .picker select{padding-right:12px}
+  .picker i{right:1px}
+  .mute{width:31px}
+  #studio .mute svg{width:16px}
+  .disc-key span{font-size:8.5px}
+  #saveWav{font-size:10px}
+}
+@media(max-aspect-ratio:101/100){
+ #studio{--fsize:clamp(12px,2.5vw,17px);--surface:radial-gradient(ellipse at 38% 36%,#0525218c 0%,#041312d4 45%,#03110ffc 80%)}
+ .cabinet{min-height:100%;margin:0 auto;width:min(90%,650px);padding:max(1.7svh,env(safe-area-inset-top)) 0 max(1.7svh,env(safe-area-inset-bottom))}
+ .console-bar{grid-template-columns:1fr auto auto;padding-bottom:1.1svh;gap:clamp(10px,2.6vw,24px)}
+ .studio-wordmark img{width:clamp(35px,8vw,48px)}
+ .studio-wordmark span{display:none}
+ #studioTitle{font-size:clamp(28px,6.6vw,46px);grid-row:1;grid-column:2;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1.16}
+ .studio-file{gap:2.8vw}
+ #studio .close{width:37px;height:37px}
+ #saveWav{gap:5px;letter-spacing:.04em}
+ #saveWav svg,.tool svg{width:16px}
+ .table{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:space-evenly;gap:1.5svh;padding:1.4svh 0 0}
+ #wheel{width:min(78vw,35.8svh,480px)}
+ .disc-key span{font-size:clamp(10px,min(2.85vw,1.28svh),16px);width:84%}
+ .disc-key[data-key="0"] span{font-size:clamp(12px,1.8svh,20px)}
+ #keyboardHint{display:none}
+ #deck{justify-self:stretch}
+ .deck-top{height:clamp(32px,4.45svh,59px)}
+ .deck-top h3{font-size:clamp(30px,4.44svh,58px)}
+ #hintStudio{min-height:2.8em;font-size:clamp(12px,1.48svh,17px);line-height:1.36;margin:.53svh 0 .8svh}
+ .track-row{height:clamp(40px,5.87svh,74px)}
+ .instrument{gap:2.6vw;grid-template-columns:clamp(32px,4.6svh,54px) 25.5% minmax(0,1fr);padding-left:7px}
+ .instrument-name{font-size:clamp(21px,2.91svh,36px)}
+ .album{height:71%}
+ .mute{width:44px}
+ #studio .mute svg{width:18px}
+ #settings{padding:.48svh 0 .93svh;gap:3px}
+ #settings select,.tempo button,.picker,.tempo{height:40px;min-height:0}
+ .tempo button{width:26px}
+ #settings select{padding-right:13px}
+ .picker i{right:1px}
+ #transport{gap:2vw}
+ #transport button{height:clamp(44px,5.52svh,63px);gap:7px}
+ #record,#run{min-width:0;font-size:clamp(12px,1.58svh,18px)}
+ #record{flex:1.09}
+ .deck-extra{margin-top:.55svh}
+ #snap,#clearTrack{min-height:34px;font-size:clamp(11px,1.48svh,16px)}
+ #editor{height:max(41.8svh,327px);min-height:0;gap:7px;padding:0}
+ #roll{grid-template-columns:30px repeat(8,1fr);gap:3px}
+ .column{gap:3px}
+ .column small,.column span{font-size:10px}
+ #studio:has(#editor:not([hidden])) #hintStudio{min-height:1.32em}
+ #studio:has(#editor:not([hidden])) .track-row{height:clamp(35px,4.77svh,52px)}
+}
+@media(max-aspect-ratio:101/100) and (max-height:750px){
+  .cabinet{padding:max(8px,env(safe-area-inset-top)) 0 max(7px,env(safe-area-inset-bottom));width:92%}
+  .console-bar{padding-bottom:3px}
+  #wheel{width:min(65vw,34.8svh)}
+  .table{padding-top:1.65svh;gap:1.1svh}
+  .track-row{height:clamp(36px,5.6svh,44px)}
+  .deck-top{height:31px}
+  .deck-top h3{font-size:28px}
+  #hintStudio{margin:3px 0 5px;min-height:2.55em;font-size:11.5px;line-height:1.27}
+  #settings{padding:2px 0 5px}
+  #settings select,.tempo button,.picker,.tempo{height:34px}
+  #transport button{height:38px;gap:6px;font-size:12px}
+  #snap,#clearTrack{min-height:30px;font-size:11px}
+  .deck-extra{margin:0}
+  .disc-key span{width:94%;font-size:9px}
+}
+@media(max-width:365px){
+  #studio{--fsize:11px}
+  #studioTitle{font-size:25px;left:43%}
+  #studio .close{width:32px;height:32px}
+  .studio-file{gap:9px}
+  .studio-wordmark img{width:32px}
+  #saveWav{font-size:10px}
+  #settings button{width:22px}
+  #transport button{font-size:11px;gap:5px}
+  .tool{width:36px}
+  .instrument-name{font-size:19px}
+  #snap,#clearTrack{min-height:28px}
+  #wheel{width:min(70vw,33svh)}
+}
+@media(prefers-reduced-motion:reduce){.track-row.sounding .album{transform:none}}
+
+/* The editor uses almost half the mobile screen. Tracks become tabs so
+   the player can change instruments while keeping all the keys in reach. */
+#studio:has(#editor:not([hidden])){--surface:linear-gradient(#041613eb,#021011eb)}
+#editor:has(.playing) .column.playing small{color:#bcf5dc}
+@media(max-aspect-ratio:101/100){
+ #studioTitle{left:46%}
+ .instrument{grid-template-columns:clamp(30px,4.6svh,54px) min(30%,105px) minmax(0,1fr)}
+ .instrument-name{font-size:clamp(19px,min(5.8vw,2.88svh),33px)}
+ #studio:has(#editor:not([hidden])) .table{padding-top:.7svh}
+ #studio:has(#editor:not([hidden])) #parts{display:grid;grid-template-columns:repeat(4,1fr)}
+ #studio:has(#editor:not([hidden])) .instrument{display:flex;padding:0;justify-content:center}
+ #studio:has(#editor:not([hidden])) .instrument-name{font-size:clamp(17px,4.8vw,29px)}
+ #studio:has(#editor:not([hidden])) .track-row{height:clamp(38px,5.75svh,63px)}
+ #studio:has(#editor:not([hidden])) .track-row:before{border-left:0;border-bottom:1px solid #fedb9e}
+ #studio:has(#editor:not([hidden])) :is(.mute,.album,.score){display:none}
+ #studio:has(#editor:not([hidden])) #hintStudio{min-height:1.55em}
+ #editor{height:clamp(302px,53.8svh,640px)}
+ .column small,.column span{font-size:11px}
+}
+@media(max-aspect-ratio:101/100) and (max-height:750px){
+  #editor{height:calc(100svh - 322px);min-height:275px;gap:4px}
+  .editor-bar{height:28px}
+  .column{gap:2px}
+  .column span{font-size:10px}
+  .track-row .instrument{gap:2vw;grid-template-columns:31px min(30%,98px) minmax(0,1fr)}
+}
+@media(max-aspect-ratio:101/100) and (max-height:622px){
+  #studioTitle{left:43.5%;font-size:24px}
+  .table{padding-top:7px;gap:4px}
+  #hintStudio{font-size:10.8px;margin:2px 0 4px;line-height:1.19;min-height:2.5em}
+  #settings select,.tempo button,.picker,.tempo{height:31px}
+  #settings{padding:1px 0 3px}
+  .deck-top{height:26px}
+  .deck-top h3{font-size:24px}
+  .track-row{height:34px}
+  #wheel{width:min(70vw,32svh)}
+  #snap,#clearTrack{min-height:26px}
+  .cabinet{padding-top:5px;padding-bottom:5px}
+  #editor{height:calc(100svh - 276px);min-height:242px}
+  #editor .column{grid-template-rows:12px repeat(13,1fr)}
+  .editor-bar{height:23px}
+  #studio:has(#editor:not([hidden])) .track-row{height:33px}
+  .mute{width:37px}
+}
+@media(max-aspect-ratio:101/100) and (min-width:620px){
+ .cabinet{min-height:96svh}
+ .album{max-width:100%;height:auto;max-height:80%}
+ .instrument{grid-template-columns:4.7svh 24% minmax(0,1fr)}
+}

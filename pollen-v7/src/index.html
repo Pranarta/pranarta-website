@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030f10">
+<link rel="canonical" href="https://www.pranarta.com/">
+<meta property="og:url" content="https://www.pranarta.com/">
+<meta property="og:site_name" content="Pranarta">
+<meta property="og:image" content="https://www.pranarta.com/assets/live-show.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="referrer" content="no-referrer">
+<title>Pranarta — Handpan &amp; massage crânien à Ibiza</title>
+<meta name="description" content="Pranarta à Ibiza. Concerts de handpan, DJ sets, cours de musique, massage crânien The Emerald Touch et création de sites web avec Tom Van Geem.">
+<meta property="og:title" content="Pranarta · Handpan &amp; massage crânien à Ibiza">
+<meta property="og:description" content="Concerts de handpan, DJ sets et massage crânien The Emerald Touch à Ibiza, par Tom Van Geem.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" as="font" href="assets/fonts/title.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="script" href="main.js" fetchpriority="high">
+<link rel="preload" as="image" href="assets/lame.jpg" fetchpriority="high">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+<path id="arrow" d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<path id="play" d="M7.5 4.5L19 12 7.5 19.5z" fill="currentColor"/>
+<path id="pause" d="M6.5 5h3.5v14H6.5zm7.5 0h3.5v14H14z" fill="currentColor"/>
+<path id="cross" d="M4 4l16 16M20 4 4 20" fill="none" stroke="currentColor" stroke-width="1.2"/>
+</defs></svg>
+<div id="journey" aria-hidden="true"></div>
+<main id="stage">
+  <div id="fallback" aria-hidden="true"><img id="mistPoster" src="assets/shape.webp" alt="" fetchpriority="high"></div>
+  <div id="pictures" aria-hidden="true">
+    <div class="picture" id="live">
+      <img class="active" src="assets/live-show.jpg" alt="">
+      <img data-photo="about-villa.jpg" data-at="1" alt="" fetchpriority="low">
+      <img data-photo="gallery-2.jpg" data-at="1" alt="" fetchpriority="low">
+    </div>
+    <div class="picture" id="touch"><img src="assets/head-massage.jpg" alt=""></div>
+    <div class="picture" id="portrait"><img data-photo="hero-crowd.jpg" data-at="3" alt="" fetchpriority="low"></div>
+    <div id="evening"><img data-photo="ibiza.jpg" data-at="5" alt="" fetchpriority="low"></div>
+    <div id="stageMusic"></div>
+  </div>
+  <canvas id="atmosphere" aria-hidden="true"></canvas>
+  <div id="shade"></div>
+  <section id="home" class="chapter current">
+    <div class="mast">
+      <h1>Pranarta</h1>
+      <p class="caps"><button data-go="4">Tom Van Geem</button><i></i>Ibiza</p>
+    </div>
+    <div class="paths">
+      <button class="path sound-entry" id="hint" data-go="1">
+        <span class="detail"><img src="assets/live-show.jpg" alt="" fetchpriority="high"></span>
+        <span class="path-title"><small class="caps" data-i="liveLabel">Handpan live</small><em data-i="liveName">Concerts &amp; DJ sets</em></span>
+        <svg viewBox="0 0 24 24"><use href="#arrow"/></svg>
+      </button>
+      <span class="pin" aria-hidden="true"></span>
+      <button class="path touch-entry" data-go="2">
+        <span class="detail"><img src="assets/head-massage.jpg" alt=""></span>
+        <span class="path-title"><small class="caps" data-i="tag">Massage crânien</small><em>The Emerald Touch</em></span>
+        <svg viewBox="0 0 24 24"><use href="#arrow"/></svg>
+      </button>
+    </div>
+  </section>
+  <section class="chapter" id="concert" inert>
+    <div class="block right">
+      <small class="caps" data-i="liveLabel"></small>
+      <h2 aria-live="polite"></h2>
+      <div class="performances" role="group" data-label="liveName">
+        <button data-set="0" aria-pressed="true"></button>
+        <button data-set="1" aria-pressed="false"></button>
+        <button data-set="2" aria-pressed="false"></button>
+      </div>
+      <p></p>
+      <div class="live-actions">
+        <button class="pill" data-book="live"><span data-i="booklive"></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button class="live-listen"><svg viewBox="0 0 24 24"><use href="#play"/></svg><span data-i="sample"></span></button>
+      </div>
+    </div>
+  </section>
+  <section class="chapter" id="body" inert>
+    <div class="block">
+      <small class="caps" data-i="sub4"></small>
+      <h2 data-i="massageTitle"></h2>
+      <div class="signature"><em>The Emerald Touch</em></div>
+      <p data-i="p4"></p>
+      <div class="touch-actions">
+        <button class="primary" data-book="touch"><span data-i="booktouch"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+        <button class="session-open" aria-haspopup="dialog"><span data-i="details"></span><span aria-hidden="true">+</span></button>
+      </div>
+    </div>
+  </section>
+  <section class="chapter" id="sound" inert>
+    <button id="orb" aria-pressed="false" data-label="listen"><svg viewBox="0 0 24 24"><use href="#play"/></svg></button>
+    <div class="block right">
+      <small class="caps" data-i="sub3"></small>
+      <h2 data-i="h3"></h2>
+      <div class="tracks"></div>
+      <div class="song-links">
+        <a class="action" data-player href="/handpan"><span data-i="playName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <button class="action" data-studio aria-haspopup="dialog"><span data-i="make"></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section class="chapter" id="about" inert>
+    <div class="block">
+      <small class="caps" data-i="sub2"></small>
+      <h2>Tom <em>Van Geem</em></h2>
+      <p data-i="p2"></p>
+      <div class="about-links">
+        <button class="action" data-book="lessons"><span data-i="lessons"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+        <button class="action" data-go="3"><span data-i="concert"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+    <button class="more" id="galleryButton"><span class="thumb"><img data-photo="gallery-2.jpg" data-at="3" alt=""></span><span data-i="gallery"></span><span>+</span></button>
+  </section>
+  <section class="chapter" id="digital" inert>
+    <button id="model" data-label="layers" aria-pressed="false">
+      <span class="perspective">
+        <span class="layer land"></span>
+        <span class="layer lines"><svg viewBox="0 0 480 270" preserveAspectRatio="none" aria-hidden="true"></svg></span>
+        <span class="layer volume"><img src="assets/shape.webp" alt=""></span>
+        <span class="layer type"><img src="assets/mark.svg" alt=""><b>Pranarta</b><span>Tom Van Geem &nbsp; ◇ &nbsp; Ibiza</span></span>
+      </span>
+      <span class="assemble caps" data-i="layers"></span>
+    </button>
+    <div class="block right">
+      <small class="caps" data-i="sub5"></small>
+      <h2 data-i="h5"></h2>
+      <p data-i="p5"></p>
+      <button class="action" data-book="web"><span data-i="bookweb"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+    </div>
+  </section>
+  <section class="chapter" id="contact" inert>
+    <div class="block">
+      <small class="caps">Ibiza &nbsp; / &nbsp; <span data-i="contact"></span></small>
+      <h2 data-i="h6"></h2>
+      <p data-i="p6"></p>
+      <button class="action" data-book="other"><span data-i="talk"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+      <div class="social"></div>
+    </div>
+  </section>
+  <nav id="progress"></nav>
+  <header>
+    <button class="brand" data-go="0" aria-label="Pranarta"><img src="assets/mark.svg" alt=""><span>Pranarta</span></button>
+    <div class="tools caps">
+      <a class="play-pan" data-player href="/handpan" data-label="playName">
+        <svg viewBox="0 0 32 32" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="4"/>
+          <g fill="currentColor" stroke="none"><circle cx="16" cy="6.8" r="1.6"/><circle cx="22.5" cy="9.5" r="1.6"/><circle cx="25.2" cy="16" r="1.6"/><circle cx="22.5" cy="22.5" r="1.6"/><circle cx="16" cy="25.2" r="1.6"/><circle cx="9.5" cy="22.5" r="1.6"/><circle cx="6.8" cy="16" r="1.6"/><circle cx="9.5" cy="9.5" r="1.6"/></g>
+        </svg><span data-i="playName">Jouer du handpan</span><em></em>
+      </a>
+      <div class="language">
+       <button id="lang" aria-haspopup="true" aria-expanded="false" aria-controls="options">FR</button>
+       <div id="options" hidden><button lang="fr">FR</button><button lang="en">EN</button><button lang="es">ES</button></div>
+      </div>
+      <button class="contact" data-book="other" data-i="contact">Contact</button>
+      <button class="menu" aria-haspopup="dialog" data-label="menu" aria-label="Menu"><span>Menu</span><i></i></button>
+    </div>
+  </header>
+  <footer>
+    <div id="player">
+      <button id="listen" aria-pressed="false"><span id="meter" aria-hidden="true"></span><span id="listentext" class="caps">Écouter</span></button>
+      <button id="nextTrack" data-label="nexttrack" hidden><svg viewBox="0 0 24 24"><use href="#play"/><path d="M20 5v14" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+    <button id="scroll" class="caps"><span data-i="scroll">Défiler pour explorer</span><svg viewBox="0 0 20 34"><path d="M10 1v30M4 25l6 6 6-6" fill="none" stroke="currentColor"/></svg></button>
+    <button id="counter" data-label="next"><span>01</span><i></i><span>07</span></button>
+  </footer>
+</main>
+<dialog id="menu" aria-label="Menu"><div class="sheet">
+  <button class="close" data-label="close" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+  <div class="menu-visual"><img src="assets/head-massage.jpg" alt=""></div>
+  <div class="menu-items"><img src="assets/mark.svg" alt=""><nav></nav><div class="social"></div></div>
+</div></dialog>
+<dialog id="session" aria-labelledby="session-title"><div class="sheet">
+  <button class="close" data-label="close" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+  <div class="session-image"><img data-photo="session.jpg" data-at="2" alt="" fetchpriority="low"></div>
+  <div class="session-inner">
+    <small class="caps">The Emerald Touch &nbsp; / &nbsp; Ibiza</small>
+    <h2 id="session-title" data-i="sessionTitle"></h2>
+    <div class="session-notes">
+      <div><h3 data-i="method"></h3><p data-i="methodCopy"></p></div>
+      <div><h3 data-i="setting"></h3><p data-i="settingCopy"></p></div>
+      <div><h3 data-i="combined"></h3><p data-i="combinedCopy"></p></div>
+    </div>
+    <div class="touch-actions">
+      <button class="primary" data-book="touch"><span data-i="booktouch"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+      <button class="session-open" data-book="combined" data-i="addsound"></button>
+    </div>
+  </div>
+</div></dialog>
+<dialog id="booking" aria-labelledby="messageTitle"><div class="sheet">
+  <button class="close" data-label="close" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+  <small class="caps">Pranarta &nbsp; / &nbsp; Ibiza</small>
+  <h2 id="messageTitle" data-i="talk"></h2>
+  <label for="topic" class="caps" data-i="topic"></label>
+  <select id="topic"><option value="touch" data-i="touchTopic"></option><option value="combined" data-i="combined"></option><option value="live" data-i="live"></option><option value="lessons" data-i="lessons"></option><option value="web" data-i="web"></option><option value="other" data-i="other"></option></select>
+  <label for="message" class="caps" data-i="message"></label>
+  <textarea id="message" rows="3" maxlength="850"></textarea>
+  <div class="choices"><a id="wa" class="action" target="_blank" rel="noopener">WhatsApp ↗</a><a id="email" class="action">E-mail ↗</a></div>
+  <div class="email"><span>pranarta7@gmail.com</span><button id="copy" data-i="copy"></button></div>
+</div></dialog>
+<dialog id="gallery" data-label="gallery"><div class="sheet">
+  <button class="close" data-label="close" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+  <figure><img alt=""><figcaption><button id="back" data-label="back"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button><span></span><button id="forward" data-label="next"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button></figcaption></figure>
+</div></dialog>
+<dialog id="instrument" aria-labelledby="solo-title">
+  <img id="imprint" src="assets/face.webp" alt="" loading="lazy" fetchpriority="low">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div id="notes"></div><div id="echo" aria-hidden="true"></div>
+  <div class="solo-bar"><img src="assets/mark.svg" alt="Pranarta"><button class="close" data-label="close" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></div>
+  <section id="pan">
+    <div class="block right">
+      <small class="caps" data-i="tuning"></small>
+      <h2 id="solo-title" data-i="h1"></h2>
+      <p data-i="p1"></p>
+      <button id="openStudio" class="enter-studio" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10V9a5 5 0 0 1 5-5h11l-3-3m3 3-3 3M21 14v1a5 5 0 0 1-5 5H5l3 3m-3-3 3-3M8 11v2m4-4v6m4-4v2"/></svg>
+        <span data-i="openStudio"></span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg>
+      </button>
+      <div class="choices"><button class="action" id="demo"><svg viewBox="0 0 24 24"><use href="#play"/></svg><span data-i="demo"></span></button><button id="names" data-i="names" aria-pressed="false"></button></div>
+    </div>
+  </section>
+</dialog>
+<!--studio-->
+<noscript style="position:fixed;bottom:1.5rem;left:1.5rem;z-index:10">Pranarta — Tom Van Geem · Ibiza · <a href="/sound">Handpan</a> · <a href="/body">The Emerald Touch</a> · <a href="mailto:pranarta7@gmail.com">pranarta7@gmail.com</a></noscript>
+<script src="main.js"></script>
+</body></html>

@@ -1,0 +1,18 @@
+{
+  "name": "pranarta-ibiza",
+  "version": "7.2.0",
+  "private": true,
+  "scripts": {
+    "build": "node release.cjs",
+    "test": "node test-midi.mjs",
+    "portable": "node release.cjs && node portable.cjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "serve": "14.2.8"
+  },
+  "type": "module"
+}
