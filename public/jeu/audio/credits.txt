@@ -15,3 +15,11 @@ https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae
 Adaptations for the studio include trimming, mono downmix, EQ, level matching,
 note envelopes, room sound and MP3 encoding. The player transposes the nearest
 recording, adjusts tuning and adds stereo positioning.
+
+flutes.mp3 — Pranarta studio, two hybrid flute voices
+The two sets of 12 notes combine original harmonic synthesis, shaped pitch
+and breath envelopes, and the air component of CC0 orchestral flute takes.
+The low wood flute and bansuri are interpretations of these timbres.
+Source for the breath and pressure variations, Versilian Studios Chamber
+Orchestra 2 Community Edition, Flute, sustained vibrato, CC0 1.0.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib

@@ -13,7 +13,7 @@ const nextConfig = {
   },
   async redirects() {
     // Keep the catalogue, language preferences and shared game links on one URL.
-    return [{ source: '/games', destination: '/jeux', permanent: true }]
+    return ['/game', '/games'].map(source => ({ source, destination: '/jeux', permanent: true }))
   },
   async rewrites() {
     // Keep old bookmarks, assets and API paths under /jeu/.

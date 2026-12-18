@@ -1,6 +1,6 @@
 import {normalize,grid as patternGrid,hit,toggle,events,mixdown,wave,loopBars} from './handpan-loops.js?v=207';
-import {instrument as voiceSample,drum,rhythm,loadAcoustic} from './handpan-sounds.js?v=206';
-import {gallery} from './handpan-gallery.js?v=207';
+import {instrument as voiceSample,drum,rhythm,loadAcoustic} from './handpan-sounds.js?v=229';
+import {gallery} from './handpan-gallery.js?v=229';
 
 const KEYS = 'ASDFGHJKL';
 const SCALES = [
@@ -510,6 +510,26 @@ const STYLE=`
 
 .panmusic .pm-mixer{display:grid;gap:8px;margin:6px 0 8px;min-width:0}
 .panmusic .pm-layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.panmusic .pm-flutes{display:flex;align-items:stretch;gap:3px;padding:3px;border-radius:22px;background:#dfeeed}
+.panmusic .pm-flutes button{flex:1;min-height:33px;padding:4px 3px;border-radius:20px;
+ display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;color:#184441;font-size:14px}
+.panmusic .pm-flutes button:first-child{flex:1.35}
+.panmusic .pm-flutes button[aria-pressed=true]{color:#fff;background:#11595a;box-shadow:0 2px 3px #09282b26}
+.panmusic .pm-flutes svg{width:15px;height:15px;display:none}
+.panmusic .pm-flutes [aria-pressed=true] svg{display:block;color:#a6f6e1}
+@container (max-width:380px){
+ .panmusic .pm-flutes button{font-size:13px}
+ .panmusic .pm-flutes [aria-pressed=true] svg{display:none}
+ .panmusic .pm-flutes button:first-child{flex:1.52}
+}
+.stage.is-full .panmusic:has(.pm-flutes:not([hidden])) .pm-hint{display:none}
+@media(max-height:740px){
+ .stage.is-full .panmusic .pm-flutes button{min-height:28px;font-size:13px}
+}
+@container (max-width:210px){
+ .panmusic .pm-steel .pm-pad kbd{display:none}
+ .panmusic .pm-steel .pm-pad{font-size:13px}
+}
 .panmusic .pm-layer{background:#102329;position:relative;overflow:hidden;isolation:isolate;
  color:#fffcf6;border-radius:13px;font-size:clamp(13px,1.6vw,15px);height:clamp(82px,10.5vh,102px);
  display:grid;align-content:end;gap:4px;padding-bottom:7px}
@@ -687,6 +707,9 @@ const STYLE=`
  .stage.is-full .panmusic.pm-pattern .pm-board{padding-block:3px;margin:2px 0}
  .stage.is-full .panmusic.pm-pattern .pm-grid-head{margin-bottom:2px}
 }
+@media(orientation:landscape) and (max-height:355px){
+ .stage.is-full .panmusic.pm-pattern:has(.pm-flutes:not([hidden])){row-gap:2px}
+}
 
 `;
 
@@ -700,16 +723,20 @@ export function mount(root,api) {
   const state={...normalize(saved),volume:Number.isInteger(saved?.volume)?clamp(saved.volume,0,100):76,
     snap:saved?.snap??Boolean(saved?.pattern),muted:[0,1,2,3].map(i=>!!saved?.muted?.[i])};
   state.bars??=[2,2,2,2];
+  // An existing melody must keep its original sound on the first visit after the update.
+  state.flute=['native','bansuri','classic'].includes(saved?.flute)?saved.flute:
+    state.tracks[3].length?'classic':'native';
   const barName=n=>n+t(n===1?' mesure':' mesures',n===1?' bar':' bars');
   let part=[0,1,2,3].includes(saved?.part)?saved.part:0;
   const labels=['Handpan','Piano',t('Violon','Violin'),t('Flûte','Flute')];
+  const flutes={native:t('Amérindienne','Native American'),bansuri:'Bansuri',classic:t('Originale','Original')};
   const lit=['#79fcdf','#d4b8ff','#ffc67e','#84e0ff'];
   const scaleNames=en ? ['D minor · Kurd','D major','A minor · Amara','F pentatonic','C harmonic minor']
     : ['Ré mineur · Kurd','Ré majeur','La mineur · Amara','Fa pentatonique','Do mineur harmonique'];
   const names=en?'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' '):SPELLING;
   const midi=k=>SCALES[state.scale][k];
   const note=k=>names[midi(k)%12];
-  const octave=k=>Math.floor(midi(k)/12)-1;
+  const octave=k=>Math.floor(midi(k)/12)-1+(mode==='studio'&&part===3&&state.flute==='bansuri'?1:0);
   const sayNote=k=>note(k)+octave(k);
   const title=str=>`title="${str}" aria-label="${str}"`;
   const btn=(name,text,svg,style='',label='')=>`<button type="button" class="${style}" data-cmd="${name}" ${label?title(label):''}>${svg?icon(svg):''}${text}</button>`;
@@ -745,6 +772,9 @@ export function mount(root,api) {
       <div class="pm-mixer">
         <div class="pm-layers" role="group" aria-label="${t('Pistes','Tracks')}">
           ${labels.map((v,i)=>`<button type="button" class="pm-layer" style="--lit:${lit[i]}" data-track="${i}"><span class="pm-portrait" aria-hidden="true"></span><b>${v}<small></small></b><span aria-hidden="true" class="pm-strip"></span></button>`).join('')}
+        </div>
+        <div class="pm-flutes" role="group" aria-label="${t('Timbre de la flûte','Flute tone')}" hidden>
+          ${Object.entries(flutes).map(([id,label])=>`<button type="button" data-flute="${id}">${icon('volume')}${label}</button>`).join('')}
         </div>
         <div class="pm-stripRow">
           <div class="pm-snap" role="group" aria-label="${t('Quantification','Quantization')}">
@@ -796,6 +826,7 @@ export function mount(root,api) {
   const buttons=Object.fromEntries(array('[data-cmd]').map(el=>[el.dataset.cmd,el]));
   const pads=array('.pm-pad'), grid=$('.pm-notes'), columns=array('.pm-count');
   const layers=array('.pm-layer'),pages=array('.pm-pages button'),lengthControl=$('.pm-length');
+  const fluteBar=$('.pm-flutes'),fluteChoices=array('[data-flute]');
   const cells=array('.pm-step'); const steps=EMPTY().map(()=>Array(9));
   cells.forEach(el=>steps[el.dataset.pos][el.dataset.key]=el);
   const instrument=$('.pm-steel'), tempo=$('.pm-tempo input'), volume=$('.pm-level'), scale=$('select');
@@ -815,7 +846,7 @@ export function mount(root,api) {
   let context=null, master=null, clickSound=null;
   const cache=new Map(), voices=new Set(), scheduled=[];
   const loading=new Map();
-  for(const track of [1,2]){
+  for(const track of [1,2,3]){
     loading.set(track,loadAcoustic(track).then(ready=>{
       loading.delete(track);
       if(disposed)return;
@@ -866,10 +897,10 @@ export function mount(root,api) {
   function showAudioError(){
     report(t('Audio indisponible. Autorisez le son dans votre navigateur.','Audio unavailable. Please allow audio in your browser.'));
   }
-  function sample(key,track,scaleIndex=state.scale){
-    const pitch=SCALES[scaleIndex][key],id=track+'-'+(track===4?'':pitch)+'-'+key;
+  function sample(key,track,scaleIndex=state.scale,flute=state.flute){
+    const pitch=SCALES[scaleIndex][key],id=track+'-'+(track===4?'':pitch)+'-'+key+(track===3?'-'+flute:'');
     if(!cache.has(id)){
-      const data=track===4?drum(key):track?voiceSample(pitch,key,track):synthesize(pitch,key);
+      const data=track===4?drum(key):track?voiceSample(pitch,key,track,flute):synthesize(pitch,key);
       if(cache.size>=48)cache.delete(cache.keys().next().value);
       cache.set(id,{data});
     }
@@ -902,7 +933,7 @@ export function mount(root,api) {
     v.source.stop(now+.04);voices.delete(v);
   }
   function tone(key,when=0,category='music',gain=1,track=mode==='game'?0:part) {
-    if(context)trigger(noteBuffer(key,track),when,gain,category);
+    if(context)trigger(noteBuffer(key,track),when,gain,track===3&&category==='music'?'flute':category);
   }
   function tick(when,accent){
     if(!clickSound) {
@@ -927,15 +958,18 @@ export function mount(root,api) {
     if(master) master.gain.setTargetAtTime(state.volume/100,context.currentTime,.01);
     if(state.volume)previousVolume=state.volume;
   }
-  function updateNotes(){
-    scale.value=state.scale;
-    cache.clear();
+  function labelNotes(){
     pads.forEach((pad,key)=>{
       pad.classList.toggle('pm-accidental',[1,3,6,8,10].includes(midi(key)%12));
       pad.querySelector('span').textContent=note(key);
       pad.setAttribute('aria-label',sayNote(key)+' · '+KEYS[key]);
     });
     array('.pm-note').forEach((el,i)=>el.innerHTML=note(8-i)+'<sup>'+octave(8-i)+'</sup>');
+  }
+  function updateNotes(){
+    scale.value=state.scale;
+    cache.clear();
+    labelNotes();
     paintGrid();
   }
   function setPage(n){
@@ -1027,8 +1061,14 @@ export function mount(root,api) {
   }
   function showInstrument(){
     const voice=mode==='game'?0:part;
+    const flute=voice===3?state.flute:'';
+    if(instrument.dataset.voice===String(voice)&&instrument.dataset.fluteVoice===flute)return;
     instrument.dataset.voice=voice;
-    instrument.setAttribute('aria-label',labels[voice]+' · Notes');
+    instrument.dataset.fluteVoice=flute;
+    fluteBar.hidden=!flute;
+    for(const choice of fluteChoices)pressed(choice,choice.dataset.flute===state.flute);
+    instrument.setAttribute('aria-label',labels[voice]+(flute?' · '+flutes[flute]:'')+' · Notes');
+    labelNotes();
   }
   function drawPattern(){
     showInstrument();
@@ -1078,6 +1118,7 @@ export function mount(root,api) {
     if(!hasAudio())return null;
     const out=normalize(state);
     out.tracks=out.tracks.map((_,i)=>state.muted[i]?[]:activeTrack(i));
+    if(out.tracks[3].length&&state.flute!=='classic')out.flute=state.flute;
     if(out.bars.every(n=>n===2))delete out.bars;
     return out;
   }
@@ -1164,6 +1205,7 @@ export function mount(root,api) {
     if(!audio())return false;
     stopPreview();
     const clean=normalize(song), line=events(clean,rhythm);
+    clean.flute=Object.hasOwn(flutes,song.flute)?song.flute:'classic';
     const pending=[...loading].filter(([track])=>clean.tracks[track].length);
     if(pending.length){
       const version=previewVersion;
@@ -1175,7 +1217,7 @@ export function mount(root,api) {
   }
   function playPreview(clean,line){
     // Fold tails exactly as for WAV, then let Web Audio loop seamlessly.
-    const {left,right,peak}=mixdown(clean,line,(track,key)=>sample(key,track,clean.scale).data);
+    const {left,right,peak}=mixdown(clean,line,(track,key)=>sample(key,track,clean.scale,clean.flute).data);
     const data=context.createBuffer(2,left.length,SAMPLE_RATE);
     if(peak>1){
       for(let i=0;i<left.length;i++){left[i]/=peak;right[i]/=peak}
@@ -1301,6 +1343,15 @@ export function mount(root,api) {
   function select(index){
     part=index;setPage(lastPage[part]);drawPattern();save();
   }
+  function chooseFlute(name){
+    if(part!==3||mode!=='studio'||!Object.hasOwn(flutes,name))return;
+    state.flute=name;
+    showInstrument();setPage(page);save();
+    // Keep the transport running. Let the next note use the chosen voice.
+    for(const v of voices)if(v.category==='flute')fade(v);
+    if(playing)reschedule();
+    if(!playing&&audio()){tone(4);light(4)}
+  }
   function command(name){
     if(name.startsWith('page')){setPage(Number(name.slice(4))-1);return}
     switch(name){
@@ -1368,7 +1419,8 @@ export function mount(root,api) {
   on(mountNode,'click',e=>{
     const button=e.target.closest('button');
     if(!button || button.disabled)return;
-    if(button.dataset.track!=null)select(+button.dataset.track);
+    if(button.dataset.flute)chooseFlute(button.dataset.flute);
+    else if(button.dataset.track!=null)select(+button.dataset.track);
     else if(button.dataset.cmd)command(button.dataset.cmd);
     else if(button.dataset.pos!=null) {
       edit(+button.dataset.pos,+button.dataset.key);

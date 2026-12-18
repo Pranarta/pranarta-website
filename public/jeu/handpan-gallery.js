@@ -185,7 +185,8 @@ function composition(value){
      !Array.isArray(tracks)||tracks.length!==4||!tracks.every((track,i)=>Array.isArray(track)&&track.length<=144&&
        track.every(note=>Number.isInteger(note)&&note>=0&&note<barsFor(value,i)*32768*9)))return null
   if(!beat&&!tracks.some(track=>track.length))return null
-  return {bpm,scale,beat,tracks:tracks.map(track=>track.slice()),...(bars?{bars:bars.slice()}:{})}
+  const flute=tracks[3].length&&['native','bansuri'].includes(value.flute)?value.flute:null
+  return {bpm,scale,beat,tracks:tracks.map(track=>track.slice()),...(bars?{bars:bars.slice()}:{}),...(flute?{flute}:{})}
 }
 
 // Each note in the two-bar loop has a 16-bit phase and one of nine pitches.
@@ -264,7 +265,7 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   const count=()=>items.filter(own).length
   const loginButton=(direct=false)=>button(t('Connexion','Sign in'),()=>{close();login(draft,direct)},'main')
   const shareButton=(entry,compact=false)=>button(t('Partager le lien','Share link'),()=>{
-    close();share(entry.id)
+    close();share(entry.id,entry.song.flute)
   },compact?'':'main','share',compact)
   function notify(message='',action=null,error=false){
     note.replaceChildren()
@@ -326,7 +327,10 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
   function info(entry){
     const details=el('div'),line=el('div','line')
     line.append(el('bdi','',entry.author),el('span','bpm',entry.song.bpm+' BPM'))
-    const parts=voices.flatMap((voice,i)=>entry.song.tracks[i].length?[voice+(entry.song.bars?' ×'+entry.song.bars[i]:'')]:[])
+    const names=voices.slice()
+    if(entry.song.flute==='native')names[3]=t('Flûte amérindienne','Native American flute')
+    if(entry.song.flute==='bansuri')names[3]='Bansuri'
+    const parts=names.flatMap((voice,i)=>entry.song.tracks[i].length?[voice+(entry.song.bars?' ×'+entry.song.bars[i]:'')]:[])
     if(entry.song.beat)parts.push(beats[entry.song.beat])
     details.append(line,el('p','instruments',parts.join('\u00a0· ')))
     return details
@@ -393,13 +397,16 @@ export function gallery(root,{en,request,author,preview,stop,song,share,login}){
     const box=el('div','confirm'),summary=el('article','entry')
     const heading=el('h3','',remove?t('Retirer ce mix ?','Remove this mix from the gallery?'):
       t('Publier dans la galerie ?','Publish to the gallery?'))
-    const explain=remove?t('Son lien ne fonctionnera plus. Ta composition dans le studio restera intacte.',
+    let explain=remove?t('Son lien ne fonctionnera plus. Ta composition dans le studio restera intacte.',
       'Its link will stop working. Your studio composition will stay intact.'):author?
       t('Tout le monde pourra écouter et partager ce mix sous ton pseudo. Seules les pistes audibles seront publiées. Tu pourras retirer le mix à tout moment.',
         'Anyone can listen to and share this mix under your public name. Only audible tracks are published. You can remove the mix at any time.'):
       t('Connecte-toi ou crée un compte pour publier sous ton pseudo. Ton mix reste privé jusqu’à ta confirmation.',
         'Sign in or create an account to post under your nickname. Your mix stays private until you confirm.')
     if(!remove){
+      if(snapshot.song.flute)explain+=t(
+        ' Le lien de partage et le WAV gardent le timbre choisi. Sur un autre appareil, la galerie seule utilise la flûte originale.',
+        ' The share link and WAV keep your flute tone. On another device, the gallery alone uses the original flute.')
       summary.classList.add('hg-audition')
       const label=t('Écouter mon mix','Preview my mix')
       const play=button(label,()=>listen(snapshot,summary,play,label),'play','play',true)

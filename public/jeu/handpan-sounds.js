@@ -81,10 +81,11 @@ const size=2048,mask=size-1
 const sine=Float32Array.from({length:size},(_,i)=>Math.sin(i*turn/size))
 // A single phase drives all overtones through vibrato and the initial
 // pitch approach. A second wavetable lets the high register swell later.
-function sustained(f,bow,rnd){
+function sustained(f,bow,rnd,flute='classic'){
   const core=new Float32Array(size),air=new Float32Array(size)
   const out=sample(bow?1.64:1.42)
-  const pipe=[1,.316,.172,.051,.021,.014,.009]
+  const pipe=flute==='native'?[1,.18,.07,.043,.028,.019,.022]:
+    flute==='bansuri'?[1,.26,.139,.068,.024,.021,.011]:[1,.316,.172,.051,.021,.014,.009]
   const formant=(x,center,width)=>1/(1+((x-center)/width)**2)
   let power=0
   for(let k=1;k<=(bow?38:pipe.length);k++){
@@ -117,7 +118,8 @@ function sustained(f,bow,rnd){
     const noise=(rough-breath)*(bow ? .075+.35*a : .081+.48*a)+edge*(bow ? .08 : .36)
     const volume=(1-a)*r*(1+.062*vibrato+.57*texture)
     out[i]=volume*(amplitude*(low+color*high)+noise)
-    phase+=increment*(1+depth*vibrato-(bow ? .022 : .032)*a+.045*texture)
+    const glide=flute==='bansuri'?.057*Math.exp(-i/2450):0
+    phase+=increment*(1+depth*vibrato-(bow ? .022 : .032)*a+.045*texture-glide)
     if(phase>=size)phase-=size
     a*=attack
     if(i>hold)r*=release
@@ -130,7 +132,9 @@ function sustained(f,bow,rnd){
 // Recording sources and adaptations are documented in audio/credits.txt.
 const banks = {
   1:{file:'piano',seconds:3.2,roots:[46,48,50,52,54,56,58,60,62,64,66,68,70,72]},
-  2:{file:'violin',seconds:1.8,roots:[55,57,60,64,67,69,72]}
+  2:{file:'violin',seconds:1.8,roots:[55,57,60,64,67,69,72]},
+  // Two consecutive banks, indexed by pad pitch. Bansuri sounds an octave higher.
+  3:{file:'flutes',seconds:1.72,roots:[45,48,50,53,55,57,60,62,65,67,69,72],sets:2}
 }
 async function decode(bank){
   const controller=new AbortController()
@@ -143,7 +147,7 @@ async function decode(bank){
     // Keep WAV and speaker playback at the same pitch on 48 kHz devices.
     const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext
     const pcm=await new Offline(1,1,rate).decodeAudioData(bytes)
-    const expected=Math.round(bank.seconds*rate)*bank.roots.length
+    const expected=Math.round(bank.seconds*rate)*bank.roots.length*(bank.sets||1)
     if(pcm.sampleRate!==rate||pcm.length<expected-512||pcm.length>expected+4096)return false
     // Some decoders retain the MP3 encoder's leading delay.
     bank.data=pcm.getChannelData(0).subarray(pcm.length>=expected+1105?1105:0)
@@ -161,10 +165,11 @@ export function loadAcoustic(id){
   })
   return bank.loading
 }
-function recorded(note,id){
+function recorded(note,id,flute){
   const {data,seconds,roots}=banks[id]
   const root=roots.reduce((a,b)=>Math.abs(note-a)<=Math.abs(note-b)?a:b)
-  const width=Math.round(rate*seconds),start=width*roots.indexOf(root)
+  const slot=roots.indexOf(root)+(id===3&&flute==='bansuri'?roots.length:0)
+  const width=Math.round(rate*seconds),start=width*slot
   // Keep the original key, even for the low pads below the violin's open G.
   // The recorded middle C on the violin is about 16 cents sharp.
   const step=2**((note-root-(id===2&&root===60 ? .16 : 0))/12)
@@ -179,10 +184,11 @@ function recorded(note,id){
 
 // IDs 1 piano, 2 violin, 3 flute. Use the same left/right placement as
 // the circular keyboard. Keep the centre note centred on every scale.
-export function instrument(note,pad,id){
-  const f=440*2**((note-69)/12),rnd=noise(3731+note*397+id*233)
-  const acoustic=banks[id]?.data
-  const data=acoustic ? recorded(note,id) : id===1 ? piano(f,pad,rnd) : sustained(f,id===2,rnd)
+export function instrument(note,pad,id,flute='classic'){
+  const pitch=id===3&&flute==='bansuri'?note+12:note
+  const f=440*2**((pitch-69)/12),rnd=noise(3731+note*397+id*233)
+  const acoustic=banks[id]?.data&&(id!==3||flute!=='classic')
+  const data=acoustic ? recorded(note,id,flute) : id===1 ? piano(f,pad,rnd) : sustained(f,id===2,rnd,id===3?flute:'classic')
   const pan=pad?(pad%2?-1:1)*.12*Math.sin((Math.ceil(pad/2)-.5)*Math.PI/4):0
   return space(data,pan,acoustic ? .46 : id===1 ? .81 : .91)
 }

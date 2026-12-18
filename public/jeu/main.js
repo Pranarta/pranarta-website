@@ -602,13 +602,34 @@ async function gamePage(id,param,token){
    const carry=me ? guestMix?.mix : null
    const direct=Boolean(carry&&guestMix.direct)
    guestMix=null
-   api.music={request:songRequest,author:players.get(me)||'',
-     share:id=>{if(/^[0-9a-f]{32}$/.test(id))shareGame('#play/handpan/m'+id)},
+   // The gallery service stores notes only. Keep the optional flute voice in
+   // the public fragment and remember the author's choice for future shares.
+   const focus=musicLink.length===33?musicLink.slice(1):''
+   const fluteName=value=>value==='native'||value==='bansuri'?value:''
+   const linkedFlute=focus&&fluteName(route()[3])
+   const request=async(op,fields)=>{
+     const result=await songRequest(op,fields)
+     if(accountKey!==owner())return result
+     if(op==='publishSong'&&result.id&&fluteName(fields.song.flute)){
+       try{put('flute/'+result.id,fields.song.flute)}catch{}
+     }
+     if(op==='removeSong')try{storage.removeItem('jeux:club:'+accountKey+'flute/'+fields.id)}catch{}
+     for(const entry of result.items){
+       if(!entry?.song?.tracks?.[3]?.length)continue
+       const flute=(entry.id===focus&&linkedFlute)||
+         (op==='publishSong'&&entry.id===result.id&&fluteName(fields.song.flute))||
+         (entry.mine&&fluteName(get('flute/'+entry.id,'')))
+       if(flute)entry.song.flute=flute
+     }
+     return result
+   }
+   api.music={request,author:players.get(me)||'',
+     share:(id,flute)=>{if(/^[0-9a-f]{32}$/.test(id))shareGame('#play/handpan/m'+id+(fluteName(flute)?'/'+flute:''))},
      login:(mix,direct)=>{guestMix={mix,direct};account(direct)},
-     open:!!musicLink||!!carry,focus:musicLink.length===33?musicLink.slice(1):'',carry,direct}
+     open:!!musicLink||!!carry,focus,carry,direct}
  }
  if(id==='emporium'){let done=await war(el,match,coop,token);if(token===generation)clean=done;return}
- const module=await import('./'+id+'.js?v='+(id==='chrono'?220:id==='handpan'?228:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
+ const module=await import('./'+id+'.js?v='+(id==='chrono'?220:id==='handpan'?229:['kart','pomme','prisme','crash','ricochet'].includes(id)?202:200))
  if(token===generation)clean=module.mount(el,api)
  }catch(err){
  console.error(err);el.innerHTML=empty(t('Chargement interrompu','Could not load the game'),t('Vérifie ta connexion.','Check your connection.'),`<button class="pill" data-do="sync">${t('Réessayer','Retry')}</button>`)
