@@ -196,6 +196,7 @@ function drawPan(canvas) {
 }
 
 const ICONS={
+  drums:'<ellipse cx="12" cy="11" rx="9" ry="3.5"/><path d="M3 11v6c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-6M7 14v5m10-5v5M3 3l7 7M21 3l-7 7"/>',
   steps:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
   loop:'<path d="M4 10V8c0-2 2-4 4-4h11m-3-3 3 3-3 3M20 14v2c0 2-2 4-4 4H5m3 3-3-3 3-3"/><path d="M8 11v2m4-4v6m4-4v2"/>',
   challenge:'<path d="M8 6.3a3 3 0 0 1 4-3 3 3 0 0 1 4 3A4 4 0 0 1 19 13a4.5 4.5 0 0 1-3 7 3 3 0 0 1-4 .2A3 3 0 0 1 8 20a4.5 4.5 0 0 1-3-7 4 4 0 0 1 3-6.7ZM12 3.3v17M8 6a5 5 0 0 0 1 3m7-3a5 5 0 0 1-1 3M5 13h2m12 0h-2M9 17a3 3 0 0 0 3-3 3 3 0 0 0 3 3"/>',
@@ -250,7 +251,8 @@ const STYLE=`
  font-size:clamp(.93rem,4cqw,1.45rem);line-height:1.06;font-weight:760;
  transform:translate(-50%,-50%)!important;gap:.68cqw;touch-action:none;
 }
-.panmusic .pm-pad:first-of-type {width:33%;height:33%;font-size:clamp(1.3rem,5.4cqw,1.88rem)}
+.panmusic .pm-pad[data-pad="0"]{width:41%;height:41%;font-size:clamp(16px,4.6cqw,26px);
+ background:radial-gradient(closest-side,#0c191ddd 41%,#0b1417d9 44%,#eac492aa 45%,transparent 46%)}
 .panmusic .pm-pad :is(span,kbd){pointer-events:none;position:relative}
 .panmusic .pm-pad kbd {font:inherit;color:#ffe0a6;font-size:clamp(.75rem,2.95cqw,1.08rem);font-weight:600;}
 .panmusic .pm-pad:focus-visible {outline-color:#fff8df}
@@ -508,15 +510,16 @@ const STYLE=`
 
 .panmusic .pm-mixer{display:grid;gap:8px;margin:6px 0 8px;min-width:0}
 .panmusic .pm-layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.panmusic .pm-layer{background:#fffcf6;border:1px solid #d9dbd1;position:relative;overflow:hidden;
- color:#293a3c;border-radius:13px;font-size:clamp(13px,1.6vw,15px);height:57px;display:grid;align-content:center;gap:6px}
-.panmusic .pm-layer[aria-pressed=true]{background:#173c41;border-color:#173c41;color:#fafaf5;box-shadow:0 2px 6px #19181d18}
-.panmusic .pm-layer b{font-weight:680;line-height:1.15}
+.panmusic .pm-layer{background:#102329;position:relative;overflow:hidden;isolation:isolate;
+ color:#fffcf6;border-radius:13px;font-size:clamp(13px,1.6vw,15px);height:clamp(82px,10.5vh,102px);
+ display:grid;align-content:end;gap:4px;padding-bottom:7px}
+.panmusic .pm-layer[aria-pressed=true]{background:#103937;box-shadow:inset 0 0 0 2px var(--lit),0 0 0 1px #0f2929}
+.panmusic .pm-layer b{font-weight:680;line-height:1.15;text-shadow:0 1px 4px #000}
 .panmusic .pm-layer .pm-strip{height:13px;position:relative;margin:0 9px;
  background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 12.5%) center/100% 2px no-repeat}
-.panmusic .pm-layer i{display:block;position:absolute;border-radius:2px;min-width:3px;height:7px;background:var(--tone)}
-.panmusic .pm-layer[aria-pressed=true] i{background:var(--lit)}
-.panmusic .pm-layer[aria-pressed=true]:before{content:'';position:absolute;inset:auto 10% 0;height:3px;background:var(--lit);border-radius:4px}
+.panmusic .pm-layer i{display:block;position:absolute;border-radius:2px;min-width:3px;height:7px;background:var(--lit)}
+.panmusic .pm-layer[aria-pressed=true]:before{content:'';position:absolute;right:7px;top:7px;
+ width:8px;height:8px;background:var(--lit);border-radius:50%;box-shadow:0 0 0 2px #122321cc}
 .panmusic .pm-layer.silent b{text-decoration:line-through;opacity:.72}
 .panmusic .pm-layer.silent .pm-strip{opacity:.35}
 .panmusic .pm-layer:after{content:'';position:absolute;bottom:5px;height:23px;width:2px;background:currentColor;left:var(--now,-5%);opacity:.65}
@@ -537,9 +540,37 @@ const STYLE=`
 .panmusic .pm-head{flex-wrap:nowrap}
 .panmusic .pm-head .pm-title{font-size:18px}
 .panmusic .pm-board{margin-block:8px}
-.panmusic [data-voice="1"] canvas{filter:hue-rotate(29deg)}
-.panmusic [data-voice="2"] canvas{filter:hue-rotate(163deg)}
-.panmusic [data-voice="3"] canvas{filter:hue-rotate(310deg)}
+/* The same Pranarta studio artwork identifies the track and its playable centre. */
+.panmusic :is([data-track="0"],[data-voice="0"]){--portrait:url('/jeu/art/studio/handpan-touch.webp') center / cover}
+.panmusic :is([data-track="2"],[data-voice="2"]){--crop:50%}
+.panmusic :is([data-track="3"],[data-voice="3"]){--crop:99%}
+.panmusic .pm-portrait{position:absolute;pointer-events:none;
+ background:var(--portrait,url('/jeu/art/studio/ensemble.webp') var(--crop,1%) center / 306% auto) no-repeat}
+.panmusic .pm-layer .pm-portrait{z-index:-1;inset:0 0 13px;border-radius:inherit;opacity:.83;
+ mask-image:linear-gradient(black 32%,#000b 57%,transparent 94%)}
+.panmusic .pm-layer[aria-pressed=true] .pm-portrait{inset:2px 2px 13px;opacity:1;border-radius:11px}
+.panmusic .pm-layer.silent .pm-portrait{filter:grayscale(1);opacity:.5}
+.panmusic .pm-steel>.pm-portrait{inset:29.5%;border-radius:50%;
+ box-shadow:inset 0 0 2cqw #0009,0 0 0 .28cqw #dfb875,0 0 0 1cqw #0e171c,0 0 0 1.2cqw #ba9455}
+.panmusic .pm-steel:not([data-voice="0"]) canvas{display:none}
+.panmusic .pm-steel:not([data-voice="0"]){
+ background:radial-gradient(closest-side,transparent 95%,#c8a572 95.3% 95.7%,#111b1b 96% 98%,#dfbd83 98.3% 98.9%,#0e1718 99.3%),
+ repeating-radial-gradient(circle,#fff1 0 .5px,transparent 1px 4px),var(--body,#10191a)}
+.panmusic .pm-steel[data-voice="2"]{--body:conic-gradient(#4c1f0e,#a54f1f,#5b200b,#ba622e,#4c1f0e)}
+.panmusic .pm-steel[data-voice="3"]{--body:conic-gradient(#0b2225,#256061,#071719,#1f5350,#0b2225)}
+.panmusic .pm-face{position:absolute;pointer-events:none;transform:rotate(var(--angle));z-index:-1}
+.panmusic [data-voice="1"] .pm-face{width:135%;height:88%;border-radius:10%;pointer-events:auto;
+ clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);box-shadow:inset 0 .6cqw 1cqw #76431d88;
+ background:linear-gradient(#b79165,#f4dbae 9%,#fff6df 85%,#d1ac76 96%,#634321)}
+.panmusic [data-voice="1"] .pm-accidental .pm-face{background:linear-gradient(#0b0908,#312924 12%,#100e0e 84%,#514b43 94%,#0e0b0a)}
+.panmusic [data-voice="1"] .pm-pad:not([data-pad="0"],.pm-accidental){color:#241b13;text-shadow:none}
+.panmusic [data-voice="1"] .pm-pad:not([data-pad="0"],.pm-accidental) kbd{color:#734914}
+.panmusic [data-voice="2"] .pm-face{inset:0;
+ background:radial-gradient(closest-side,#432813,#231209 65%,#f2c080 67%,#391a0b 70%,transparent 72%),
+ repeating-linear-gradient(90deg,transparent 0 12%,#361608 13% 17%,#fdd698 18% 21%,transparent 22% 25%) center/33% 98% no-repeat}
+.panmusic [data-voice="3"] .pm-face{width:83%;height:83%;border-radius:50%;
+ background:radial-gradient(closest-side,#0b2528 65%,#f8eaca 68%,#70634e 73%,transparent 75%),conic-gradient(#948066,#fff6d8,#72604a,#fffff1,#948066);
+ box-shadow:0 .6cqw 1.3cqw #061012}
 .panmusic .pm-board .pm-step[aria-pressed=true]:after{left:var(--offset,50%)}
 .stage.is-full .panmusic:not(.pm-portable){gap:8px 26px;padding-block:7px}
 .stage.is-full .panmusic:not(.pm-portable) .pm-step{height:clamp(17px,calc((var(--game-h) - 516px)/9),34px)}
@@ -553,7 +584,7 @@ const STYLE=`
   .panmusic:not(.pm-portable) .pm-tempo{order:-1}
 }
 @media(max-width:460px),(max-height:490px) and (orientation:landscape){
- .panmusic .pm-layer{font-size:13px;height:45px;gap:3px;border-radius:10px}
+ .panmusic .pm-layer{font-size:13px;height:72px;gap:3px;border-radius:10px}
  .panmusic .pm-layer .pm-strip{margin:0 6px;height:11px}
  .panmusic .pm-stripRow{gap:4px;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr) 38px}
  .panmusic .pm-head{gap:0}
@@ -614,13 +645,26 @@ const STYLE=`
 .panmusic .pm-layer[aria-pressed=true] small{background:var(--lit);color:#082c2b}
 .panmusic .pm-layer .pm-strip{overflow:hidden}
 .panmusic .pm-mixer{container-type:inline-size}
-@container (max-width:467px){
+.panmusic .pm-drums{display:flex;align-items:center;position:relative;min-width:0}
+.panmusic .pm-drums svg{position:absolute;left:9px;color:#186961;pointer-events:none;width:18px}
+.panmusic .pm-drums select{height:100%;padding-left:32px}
+.stage.is-full .panmusic .pm-layer{height:clamp(57px,calc(var(--game-h) - 685px),86px)}
+@media(max-height:650px){
+ .stage.is-full .panmusic .pm-layer{height:45px;padding-bottom:4px}
+ .stage.is-full .panmusic .pm-layer .pm-portrait{inset:0;mask-image:linear-gradient(#000a,transparent 93%)}
+}
+@container (max-width:486px){
  .panmusic .pm-size .pm-brief{display:block}
  .panmusic .pm-size .pm-long{display:none}
- .panmusic .pm-mixer .pm-stripRow{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr) minmax(0,1fr) 36px;gap:4px}
- .panmusic .pm-mixer .pm-beat{font-size:13px;padding:0 16px 0 7px;background-position:right 3px center}
+ .panmusic .pm-mixer .pm-stripRow{grid-template-columns:minmax(0,1.02fr) minmax(0,.92fr) minmax(0,1.06fr) 36px;gap:4px}
+ .panmusic .pm-drums svg{left:6px;width:15px}
+ .panmusic .pm-mixer .pm-beat{font-size:13px;padding:0 16px 0 24px;background-position:right 3px center}
  .panmusic .pm-mixer .pm-snap button{font-size:13px}
  .panmusic .pm-mixer .pm-size{font-size:13px;gap:3px}
+}
+@container (max-width:355px){
+ .panmusic .pm-drums svg{display:none}
+ .panmusic .pm-mixer .pm-beat{padding-left:7px}
 }
 @container (max-width:339px){
  .panmusic .pm-size svg{display:none}
@@ -659,7 +703,6 @@ export function mount(root,api) {
   const barName=n=>n+t(n===1?' mesure':' mesures',n===1?' bar':' bars');
   let part=[0,1,2,3].includes(saved?.part)?saved.part:0;
   const labels=['Handpan','Piano',t('Violon','Violin'),t('Flûte','Flute')];
-  const colors=['#10746c','#674cbc','#be5c22','#1364ad'];
   const lit=['#79fcdf','#d4b8ff','#ffc67e','#84e0ff'];
   const scaleNames=en ? ['D minor · Kurd','D major','A minor · Amara','F pentatonic','C harmonic minor']
     : ['Ré mineur · Kurd','Ré majeur','La mineur · Amara','Fa pentatonique','Do mineur harmonique'];
@@ -676,9 +719,10 @@ export function mount(root,api) {
   mountNode.setAttribute('aria-label','Handpan');
   mountNode.innerHTML=`<style>${STYLE}</style>${tabs}
     <div class="pm-left">
-      <div class="pm-steel" role="group" aria-label="${t('Notes du handpan','Handpan notes')}">
+      <div class="pm-steel" role="group">
         <canvas aria-hidden="true"></canvas>
-        ${PADS.map(([x,y],i)=>`<button type="button" class="pm-pad" data-pad="${i}" aria-keyshortcuts="${KEYS[i]}" style="left:${50+50*x}%;top:${50+50*y}%"><span></span><kbd>${KEYS[i]}</kbd></button>`).join('')}
+        <div class="pm-portrait" aria-hidden="true"></div>
+        ${PADS.map(([x,y,angle],i)=>`<button type="button" class="pm-pad" data-pad="${i}" aria-keyshortcuts="${KEYS[i]}" style="left:${50+50*x}%;top:${50+50*y}%;--angle:${angle}rad">${i?'<i class="pm-face" aria-hidden="true"></i>':''}<span></span><kbd>${KEYS[i]}</kbd></button>`).join('')}
       </div>
       <div class="pm-row pm-controls">
         <select aria-label="${t('Gamme','Scale')}">${scaleNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
@@ -700,7 +744,7 @@ export function mount(root,api) {
       </div>
       <div class="pm-mixer">
         <div class="pm-layers" role="group" aria-label="${t('Pistes','Tracks')}">
-          ${labels.map((v,i)=>`<button type="button" class="pm-layer" style="--tone:${colors[i]};--lit:${lit[i]}" data-track="${i}"><b>${v}<small></small></b><span aria-hidden="true" class="pm-strip"></span></button>`).join('')}
+          ${labels.map((v,i)=>`<button type="button" class="pm-layer" style="--lit:${lit[i]}" data-track="${i}"><span class="pm-portrait" aria-hidden="true"></span><b>${v}<small></small></b><span aria-hidden="true" class="pm-strip"></span></button>`).join('')}
         </div>
         <div class="pm-stripRow">
           <div class="pm-snap" role="group" aria-label="${t('Quantification','Quantization')}">
@@ -711,9 +755,11 @@ export function mount(root,api) {
             ${icon('loop')}<span class="pm-long" aria-hidden="true"></span><span class="pm-brief" aria-hidden="true"></span>
             <select class="pm-length">${LENGTHS.map(n=>`<option value="${n}">${barName(n)}</option>`).join('')}</select>
           </label>
-          <select class="pm-beat" aria-label="${t('Rythme électro','Drum beat')}">
-            ${[t('Sans beat','No beat'),'House','Breakbeat','Garage'].map((v,i)=>`<option value="${i}">${v}</option>`).join('')}
-          </select>
+          <label class="pm-drums">${icon('drums')}
+            <select class="pm-beat" aria-label="${t('Rythme de batterie','Drum beat')}">
+              ${[t('Sans beat','No beat'),'House','Breakbeat','Garage'].map((v,i)=>`<option value="${i}">${v}</option>`).join('')}
+            </select>
+          </label>
           ${btn('silence','','volume','pm-silence')}
         </div>
       </div>
@@ -885,6 +931,7 @@ export function mount(root,api) {
     scale.value=state.scale;
     cache.clear();
     pads.forEach((pad,key)=>{
+      pad.classList.toggle('pm-accidental',[1,3,6,8,10].includes(midi(key)%12));
       pad.querySelector('span').textContent=note(key);
       pad.setAttribute('aria-label',sayNote(key)+' · '+KEYS[key]);
     });
@@ -978,8 +1025,13 @@ export function mount(root,api) {
       any?t('Ajoute une piste ou enregistre ton mix en WAV.','Layer another track or save your mix as WAV.'):
       t('Choisis la durée de la boucle, puis touche Enregistrer.','Choose the loop length, then tap Record.');
   }
+  function showInstrument(){
+    const voice=mode==='game'?0:part;
+    instrument.dataset.voice=voice;
+    instrument.setAttribute('aria-label',labels[voice]+' · Notes');
+  }
   function drawPattern(){
-    instrument.dataset.voice=mode==='game'?0:part;
+    showInstrument();
     const bars=state.bars[part];
     lengthControl.value=bars;
     lengthControl.setAttribute('aria-label',t('Longueur de boucle','Loop length')+' · '+labels[part]);
@@ -1226,7 +1278,7 @@ export function mount(root,api) {
     if(mode==='game'&&next==='studio')finish('stopped');
     if(mode!==next)stop();
     mode=next;
-    instrument.dataset.voice=mode==='game'?0:part;
+    showInstrument();
     const studio=mode==='studio';
     pressed(buttons.game,!studio);layout();
     $('.pm-edit').hidden=!studio;$('.pm-game').hidden=studio;
